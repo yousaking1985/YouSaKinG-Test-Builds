@@ -15,7 +15,7 @@ jobs:
           W=src/app/src/main/assets/www
           echo "$(cd $W && md5sum yk57.js index.html)"
           test "$(md5sum < $W/yk57.js | cut -d' ' -f1)" = "32295e28570d0f0c808310c54b1181e7"
-          test "$(md5sum < $W/index.html | cut -d' ' -f1)" = "bba0ce487cd41386aeeeba211d0dcb27"
+          test "$(md5sum < $W/index.html | cut -d' ' -f1)" = "d573d9a69837b23e16353c246a67c94b"
           python3 - <<'PY'
           import re,glob
           for p in glob.glob('src/app/src/main/res/values*/strings.xml'):
