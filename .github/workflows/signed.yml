@@ -15,7 +15,7 @@ jobs:
     if: github.actor == 'yousaking1985'
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
     steps:
       - uses: actions/checkout@v4
       - name: Unpack source
@@ -83,8 +83,3 @@ jobs:
           name: YouSaKinG-${{ inputs.version_name }}-code${{ inputs.version_code }}
           path: out/*.apk
           retention-days: 7
-      - name: Temporary release holding the APK (deleted after publishing)
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release create "tmp-${{ inputs.version_name }}-code${{ inputs.version_code }}-${{ github.run_number }}" out/*.apk --title "temporary build, will be deleted" --notes "temporary" --prerelease
