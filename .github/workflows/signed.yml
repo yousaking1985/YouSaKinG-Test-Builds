@@ -6,6 +6,10 @@ on:
         description: "versionCode (must be higher than the published one)"
         required: true
         default: "96"
+      version_name:
+        description: "versionName"
+        required: true
+        default: "5.1"
 jobs:
   signed:
     if: github.actor == 'yousaking1985'
@@ -17,16 +21,20 @@ jobs:
       - name: Unpack source
         env:
           VC: ${{ inputs.version_code }}
+          VN: ${{ inputs.version_name }}
         run: |
           case "$VC" in ''|*[!0-9]*) echo "versionCode must be a number"; exit 1;; esac
+          case "$VN" in ''|*[!0-9.]*) echo "versionName must be like 5.1"; exit 1;; esac
           cat srcb64/p*.txt | base64 -d > src.zip
           unzip -q src.zip -d src
           W=src/app/src/main/assets/www
           test "$(md5sum < $W/yk57.js | cut -d' ' -f1)" = "32295e28570d0f0c808310c54b1181e7"
-          test "$(md5sum < $W/index.html | cut -d' ' -f1)" = "bba0ce487cd41386aeeeba211d0dcb27"
+          test "$(md5sum < $W/index.html | cut -d' ' -f1)" = "1bd3d3f8a81a2aa5d34d011fb88c1682"
           G=src/app/build.gradle
           sed -i "s/applicationId '\([^']*\)\.test'/applicationId '\1'/" $G
           sed -i "s/versionCode [0-9]*/versionCode $VC/" $G
+          sed -i "s/versionName '[^']*'/versionName '$VN'/" $G
+          sed -i "/finalizedBy('ykDumpApk')/d" $G
           sed -i "s/keyAlias 'test'/keyAlias System.getenv('KEY_ALIAS')/" $G
           sed -i "s/keyPassword System.getenv('TEST_KS_PASS')/keyPassword System.getenv('KEY_PASS')/" $G
           sed -i "s/storePassword System.getenv('TEST_KS_PASS')/storePassword System.getenv('KS_PASS')/" $G
@@ -53,7 +61,7 @@ jobs:
       - name: Check the signature matches the published APK
         run: |
           mkdir out
-          cp src/app/build/outputs/apk/release/*.apk out/YouSaKinG-5.0-signed-code${{ inputs.version_code }}.apk
+          cp src/app/build/outputs/apk/release/*.apk out/YouSaKinG-${{ inputs.version_name }}.apk
           curl -sL -o pub.apk https://github.com/yousaking1985/YouSaKinG-Updates/releases/download/v5.0/YouSaKinG-5.0.apk
           AS=$(ls -d $ANDROID_HOME/build-tools/*/apksigner | tail -1)
           $AS verify --print-certs pub.apk | grep -i "SHA-256" | head -1 | sed 's/^/published: /'
@@ -62,8 +70,16 @@ jobs:
           B=$($AS verify --print-certs out/*.apk | grep -i "SHA-256" | head -1 | awk '{print $NF}')
           test "$P" = "$B" && echo "SIGNER MATCHES PUBLISHED APK" || { echo "SIGNER DIFFERS"; exit 1; }
           sha256sum out/*.apk
+          AAPT=$(ls -d $ANDROID_HOME/build-tools/*/aapt2 | tail -1)
+          $AAPT dump badging out/*.apk | grep -E "^package:|application-label:'" | head -3
+          mkdir chk && cd chk && unzip -q ../out/*.apk
+          echo "index.html in APK: $(md5sum < assets/www/index.html | cut -d' ' -f1)"
+          echo "yk57.js in APK: $(md5sum < assets/www/yk57.js | cut -d' ' -f1)"
+          echo "update link in dex:"; cat classes*.dex | strings | grep -o "github.com/yousaking1985/YouSaKinG-Updates[a-zA-Z0-9_./-]*" | sort -u
+          cat classes*.dex | strings | grep -c "Updates-test-disabled" || true
+          echo "dump task removed: $(grep -c ykDumpApk ../src/app/build.gradle || true) refs left (finalizer)"
       - uses: actions/upload-artifact@v4
         with:
-          name: YouSaKinG-5.0-signed-code${{ inputs.version_code }}
+          name: YouSaKinG-${{ inputs.version_name }}-code${{ inputs.version_code }}
           path: out/*.apk
           retention-days: 7
