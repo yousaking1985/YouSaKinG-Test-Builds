@@ -10,6 +10,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Unpack source and check
         run: |
+          cat srcb64/p*.txt | base64 -d > src.zip
           unzip -q src.zip -d src
           W=src/app/src/main/assets/www
           echo "$(cd $W && md5sum yk57.js index.html)"
