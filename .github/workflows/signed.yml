@@ -1,0 +1,69 @@
+name: Signed APK (real key)
+on:
+  workflow_dispatch:
+    inputs:
+      version_code:
+        description: "versionCode (must be higher than the published one)"
+        required: true
+        default: "96"
+jobs:
+  signed:
+    if: github.actor == 'yousaking1985'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack source
+        env:
+          VC: ${{ inputs.version_code }}
+        run: |
+          case "$VC" in ''|*[!0-9]*) echo "versionCode must be a number"; exit 1;; esac
+          cat srcb64/p*.txt | base64 -d > src.zip
+          unzip -q src.zip -d src
+          W=src/app/src/main/assets/www
+          test "$(md5sum < $W/yk57.js | cut -d' ' -f1)" = "32295e28570d0f0c808310c54b1181e7"
+          test "$(md5sum < $W/index.html | cut -d' ' -f1)" = "bba0ce487cd41386aeeeba211d0dcb27"
+          G=src/app/build.gradle
+          sed -i "s/applicationId '\([^']*\)\.test'/applicationId '\1'/" $G
+          sed -i "s/versionCode [0-9]*/versionCode $VC/" $G
+          sed -i "s/keyAlias 'test'/keyAlias System.getenv('KEY_ALIAS')/" $G
+          sed -i "s/keyPassword System.getenv('TEST_KS_PASS')/keyPassword System.getenv('KEY_PASS')/" $G
+          sed -i "s/storePassword System.getenv('TEST_KS_PASS')/storePassword System.getenv('KS_PASS')/" $G
+          grep -n "applicationId\|versionCode" $G | cut -c1-80
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build and sign
+        working-directory: src
+        env:
+          SIGN_KS_B64: ${{ secrets.SIGN_KS_B64 }}
+          KS_PASS: ${{ secrets.SIGN_KS_PASS }}
+          KEY_ALIAS: ${{ secrets.SIGN_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.SIGN_KEY_PASS }}
+        run: |
+          printf '%s' "$SIGN_KS_B64" | base64 -d > "$RUNNER_TEMP/real.p12"
+          export TEST_KS="$RUNNER_TEMP/real.p12"
+          gradle assembleRelease --no-daemon --stacktrace
+          rm -f "$RUNNER_TEMP/real.p12"
+      - name: Check the signature matches the published APK
+        run: |
+          mkdir out
+          cp src/app/build/outputs/apk/release/*.apk out/YouSaKinG-5.0-signed-code${{ inputs.version_code }}.apk
+          curl -sL -o pub.apk https://github.com/yousaking1985/YouSaKinG-Updates/releases/download/v5.0/YouSaKinG-5.0.apk
+          AS=$(ls -d $ANDROID_HOME/build-tools/*/apksigner | tail -1)
+          $AS verify --print-certs pub.apk | grep -i "SHA-256" | head -1 | sed 's/^/published: /'
+          $AS verify --print-certs out/*.apk | grep -i "SHA-256" | head -1 | sed 's/^/built:     /'
+          P=$($AS verify --print-certs pub.apk | grep -i "SHA-256" | head -1 | awk '{print $NF}')
+          B=$($AS verify --print-certs out/*.apk | grep -i "SHA-256" | head -1 | awk '{print $NF}')
+          test "$P" = "$B" && echo "SIGNER MATCHES PUBLISHED APK" || { echo "SIGNER DIFFERS"; exit 1; }
+          sha256sum out/*.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: YouSaKinG-5.0-signed-code${{ inputs.version_code }}
+          path: out/*.apk
+          retention-days: 7
