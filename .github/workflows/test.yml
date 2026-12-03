@@ -31,11 +31,21 @@ jobs:
           grep -rIn "YouSaKinG-Updates" src | cut -c1-180
           grep -n "applicationId\|versionCode" src/app/build.gradle | cut -c1-80
           grep -n "android:label" src/app/src/main/AndroidManifest.xml
-      - name: Throwaway test signing key (made fresh on every run, never stored)
+      - name: Test signing key (a fixed test-only key kept in repo secrets, so Test builds install over each other)
+        env:
+          FKS: ${{ secrets.TEST_KS_B64 }}
+          FKP: ${{ secrets.TEST_KS_PASS }}
         run: |
-          P=$(openssl rand -hex 16)
-          echo "::add-mask::$P"
-          keytool -genkeypair -keystore "$PWD/test.p12" -storetype PKCS12 -alias test -keyalg RSA -keysize 2048 -validity 3650 -storepass "$P" -keypass "$P" -dname "CN=YouSaKinG Test"
+          if [ -n "$FKS" ] && [ -n "$FKP" ]; then
+            echo "$FKS" | base64 -d > "$PWD/test.p12"
+            P="$FKP"
+            echo "signing with the fixed test key"
+          else
+            P=$(openssl rand -hex 16)
+            echo "::add-mask::$P"
+            keytool -genkeypair -keystore "$PWD/test.p12" -storetype PKCS12 -alias test -keyalg RSA -keysize 2048 -validity 3650 -storepass "$P" -keypass "$P" -dname "CN=YouSaKinG Test"
+            echo "no fixed key found: throwaway key"
+          fi
           echo "TEST_KS=$PWD/test.p12" >> "$GITHUB_ENV"
           echo "BN=$((25 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
           echo "TEST_KS_PASS=$P" >> "$GITHUB_ENV"
