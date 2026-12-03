@@ -52,7 +52,7 @@ jobs:
       - name: Name and compare with the published APK
         run: |
           mkdir out
-          cp src/app/build/outputs/apk/release/*.apk out/YouSaKinG-test-5.0-b${{ env.BN }}-dragname.apk
+          cp src/app/build/outputs/apk/release/*.apk out/YouSaKinG-test-5.0-b${{ env.BN }}-folders-handle.apk
           ls -la out
           curl -sL -o pub.apk https://github.com/yousaking1985/YouSaKinG-Updates/releases/download/v5.0/YouSaKinG-5.0.apk
           sha256sum pub.apk
@@ -69,5 +69,5 @@ jobs:
           echo "--- end ---"
       - uses: actions/upload-artifact@v4
         with:
-          name: YouSaKinG-test-5.0-b${{ env.BN }}-dragname
+          name: YouSaKinG-test-5.0-b${{ env.BN }}-folders-handle
           path: out/*.apk
