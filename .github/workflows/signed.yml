@@ -5,17 +5,17 @@ on:
       version_code:
         description: "versionCode (must be higher than the published one)"
         required: true
-        default: "96"
+        default: "97"
       version_name:
         description: "versionName"
         required: true
-        default: "5.1"
+        default: "5.2"
 jobs:
   signed:
     if: github.actor == 'yousaking1985'
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - name: Unpack source
@@ -29,7 +29,7 @@ jobs:
           unzip -q src.zip -d src
           W=src/app/src/main/assets/www
           test "$(md5sum < $W/yk57.js | cut -d' ' -f1)" = "32295e28570d0f0c808310c54b1181e7"
-          test "$(md5sum < $W/index.html | cut -d' ' -f1)" = "1bd3d3f8a81a2aa5d34d011fb88c1682"
+          test "$(md5sum < $W/index.html | cut -d' ' -f1)" = "12f3ca933b77af15b02dd55f9af2bf50"
           G=src/app/build.gradle
           sed -i "s/applicationId '\([^']*\)\.test'/applicationId '\1'/" $G
           sed -i "s/versionCode [0-9]*/versionCode $VC/" $G
@@ -83,3 +83,8 @@ jobs:
           name: YouSaKinG-${{ inputs.version_name }}-code${{ inputs.version_code }}
           path: out/*.apk
           retention-days: 7
+      - name: Temporary release holding the APK (deleted after publishing)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "tmp-${{ inputs.version_name }}-code${{ inputs.version_code }}-${{ github.run_number }}" out/*.apk --title "temporary build, will be deleted" --notes "temporary" --prerelease
