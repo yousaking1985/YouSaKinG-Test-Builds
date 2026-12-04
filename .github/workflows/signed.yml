@@ -5,11 +5,11 @@ on:
       version_code:
         description: "versionCode (must be higher than the published one)"
         required: true
-        default: "99"
+        default: "100"
       version_name:
         description: "versionName"
         required: true
-        default: "5.3"
+        default: "5.3.1"
 jobs:
   signed:
     if: github.actor == 'yousaking1985'
@@ -29,7 +29,7 @@ jobs:
           unzip -q src.zip -d src
           W=src/app/src/main/assets/www
           test "$(md5sum < $W/yk57.js | cut -d' ' -f1)" = "32295e28570d0f0c808310c54b1181e7"
-          test "$(md5sum < $W/index.html | cut -d' ' -f1)" = "4333550910911b8ae640cae795566edb"
+          test "$(md5sum < $W/index.html | cut -d' ' -f1)" = "87a4b70e4923bd8c811cf03937a2cba6"
           G=src/app/build.gradle
           sed -i "s/applicationId '\([^']*\)\.test'/applicationId '\1'/" $G
           sed -i "s/versionCode [0-9]*/versionCode $VC/" $G
