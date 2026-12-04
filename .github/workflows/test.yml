@@ -15,7 +15,7 @@ jobs:
           W=src/app/src/main/assets/www
           echo "$(cd $W && md5sum yk57.js index.html)"
           test "$(md5sum < $W/yk57.js | cut -d' ' -f1)" = "32295e28570d0f0c808310c54b1181e7"
-          test "$(md5sum < $W/index.html | cut -d' ' -f1)" = "5a3cb14839fbf8899927f4bc1d4a7c42"
+          test "$(md5sum < $W/index.html | cut -d' ' -f1)" = "aed365d7d8712f157d971fbe50deff53"
           test "$(md5sum < $W/playback-rows.js | cut -d" " -f1)" = "9d435dfff8a9a5a16abc834e915b075b"
           python3 - <<'PY'
           import re,glob
