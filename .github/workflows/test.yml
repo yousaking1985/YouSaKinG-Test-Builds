@@ -15,7 +15,7 @@ jobs:
           W=src/app/src/main/assets/www
           echo "$(cd $W && md5sum yk57.js index.html)"
           test "$(md5sum < $W/yk57.js | cut -d' ' -f1)" = "32295e28570d0f0c808310c54b1181e7"
-          test "$(md5sum < $W/index.html | cut -d' ' -f1)" = "ed4a49d12df3869044dd66956cacdbfc"
+          test "$(md5sum < $W/index.html | cut -d' ' -f1)" = "a3c32e5d1cd306d5f3937a83414efd2e"
           test "$(md5sum < $W/playback-rows.js | cut -d" " -f1)" = "9d435dfff8a9a5a16abc834e915b075b"
           python3 - <<'PY'
           import re,glob
@@ -30,8 +30,8 @@ jobs:
           PY
           grep -rIl "YouSaKinG-Updates" src | while read f; do sed -i 's#YouSaKinG-Updates#YouSaKinG-Updates-test-disabled#g' "$f"; echo "update url neutralised in $f"; done
           grep -rIn "YouSaKinG-Updates" src | cut -c1-180
-          sed -i -E "s/versionName +[\"'][^\"']*[\"']/versionName \"5.3.1\"/" src/app/build.gradle
-          grep -c 'versionName "5.3.1"' src/app/build.gradle | sed 's/^/versionName set to 5.3.1 (lines): /'
+          sed -i -E "s/versionName +[\"'][^\"']*[\"']/versionName \"5.3.4\"/" src/app/build.gradle
+          grep -c 'versionName "5.3.4"' src/app/build.gradle | sed 's/^/versionName set to 5.3.4 (lines): /'
           grep -n "applicationId\|versionCode" src/app/build.gradle | cut -c1-80
           grep -n "android:label" src/app/src/main/AndroidManifest.xml
       - name: Test signing key (a fixed test-only key kept in repo secrets, so Test builds install over each other)
@@ -65,7 +65,7 @@ jobs:
       - name: Name and compare with the published APK
         run: |
           mkdir out
-          cp src/app/build/outputs/apk/release/*.apk out/YouSaKinG-test-5.2-b${{ env.BN }}.apk
+          cp src/app/build/outputs/apk/release/*.apk out/YouSaKinG-test-5.3.4-b${{ env.BN }}.apk
           ls -la out
           curl -sL -o pub.apk https://github.com/yousaking1985/YouSaKinG-Updates/releases/download/v5.0/YouSaKinG-5.0.apk
           sha256sum pub.apk
@@ -82,5 +82,5 @@ jobs:
           echo "--- end ---"
       - uses: actions/upload-artifact@v4
         with:
-          name: YouSaKinG-test-5.2-b${{ env.BN }}
+          name: YouSaKinG-test-5.3.4-b${{ env.BN }}
           path: out/*.apk
