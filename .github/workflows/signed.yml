@@ -29,7 +29,7 @@ jobs:
           unzip -q src.zip -d src
           W=src/app/src/main/assets/www
           test "$(md5sum < $W/yk57.js | cut -d' ' -f1)" = "32295e28570d0f0c808310c54b1181e7"
-          test "$(md5sum < $W/index.html | cut -d' ' -f1)" = "ed4a49d12df3869044dd66956cacdbfc"
+          test "$(md5sum < $W/index.html | cut -d' ' -f1)" = "16d394170fdcd11e12d0ed5b54ce3d5c"
           G=src/app/build.gradle
           sed -i "s/applicationId '\([^']*\)\.test'/applicationId '\1'/" $G
           sed -i "s/versionCode [0-9]*/versionCode $VC/" $G
