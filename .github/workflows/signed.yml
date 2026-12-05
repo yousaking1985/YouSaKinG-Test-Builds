@@ -5,12 +5,6 @@ on:
       version_code:
         description: "versionCode (must be higher than the published one)"
         required: true
-on:
-  workflow_dispatch:
-    inputs:
-      version_code:
-        description: "versionCode (must be higher than the published one)"
-        required: true
         default: "102"
       version_name:
         description: "versionName"
