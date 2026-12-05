@@ -5,6 +5,12 @@ on:
       version_code:
         description: "versionCode (must be higher than the published one)"
         required: true
+on:
+  workflow_dispatch:
+    inputs:
+      version_code:
+        description: "versionCode (must be higher than the published one)"
+        required: true
         default: "102"
       version_name:
         description: "versionName"
@@ -29,7 +35,7 @@ jobs:
           unzip -q src.zip -d src
           W=src/app/src/main/assets/www
           test "$(md5sum < $W/yk57.js | cut -d' ' -f1)" = "2c652140d4e32c608ae35b9f949fc4f2"
-          test "$(md5sum < $W/index.html | cut -d' ' -f1)" = "09d42b21447871d2e2ccbee76ed4c9b8"
+          test "$(md5sum < $W/index.html | cut -d' ' -f1)" = "68462309d36abb6cda9382815fe1d821"
           G=src/app/build.gradle
           sed -i "s/applicationId '\([^']*\)\.test'/applicationId '\1'/" $G
           sed -i "s/versionCode [0-9]*/versionCode $VC/" $G
