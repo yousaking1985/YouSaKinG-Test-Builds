@@ -28,8 +28,8 @@ jobs:
           cat srcb64/p*.txt | base64 -d > src.zip
           unzip -q src.zip -d src
           W=src/app/src/main/assets/www
-          test "$(md5sum < $W/yk57.js | cut -d' ' -f1)" = "32295e28570d0f0c808310c54b1181e7"
-          test "$(md5sum < $W/index.html | cut -d' ' -f1)" = "65ab11f29be117e250d4563e625f1674"
+          test "$(md5sum < $W/yk57.js | cut -d' ' -f1)" = "2c652140d4e32c608ae35b9f949fc4f2"
+          test "$(md5sum < $W/index.html | cut -d' ' -f1)" = "09d42b21447871d2e2ccbee76ed4c9b8"
           G=src/app/build.gradle
           sed -i "s/applicationId '\([^']*\)\.test'/applicationId '\1'/" $G
           sed -i "s/versionCode [0-9]*/versionCode $VC/" $G
