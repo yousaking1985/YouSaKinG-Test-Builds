@@ -8,6 +8,9 @@ on:
 on:
   workflow_dispatch:
     inputs:
+on:
+  workflow_dispatch:
+    inputs:
       version_code:
         description: "versionCode (must be higher than the published one)"
         required: true
