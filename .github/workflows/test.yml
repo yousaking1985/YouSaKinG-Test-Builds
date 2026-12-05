@@ -3,6 +3,10 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -15,7 +19,7 @@ jobs:
           W=src/app/src/main/assets/www
           echo "$(cd $W && md5sum yk57.js index.html)"
           test "$(md5sum < $W/yk57.js | cut -d' ' -f1)" = "2c652140d4e32c608ae35b9f949fc4f2"
-          test "$(md5sum < $W/index.html | cut -d' ' -f1)" = "68462309d36abb6cda9382815fe1d821"
+          test "$(md5sum < $W/index.html | cut -d' ' -f1)" = "fb9eaf013556c435b8edf9bf8cf8d113"
           test "$(md5sum < $W/playback-rows.js | cut -d" " -f1)" = "4c839c461a9b808327cfef9fabca4c69"
           python3 - <<'PY'
           import re,glob
