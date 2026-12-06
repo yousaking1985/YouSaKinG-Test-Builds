@@ -1,9 +1,11 @@
-# updfix.py: make the background update check actually reach the phone.
-# 1) UpdateReceiver: one-shot RTC_WAKEUP alarm via setAndAllowWhileIdle, re-armed after every run,
-#    lastCheck/lastResult/lastError kept in SharedPreferences "yk_upd", and "notified" written only
-#    after the notification really reached the shade (permission + channel checked first).
-# 2) MainActivity.onResume: re-arm the alarm and run a foreground check at most every 5 minutes.
-import base64, io, sys, hashlib
+# updfix.py: make the background update check actually reach the phone, plus a Test-only
+# "tap the version 5 times" notification test.
+# 1) UpdateReceiver: one-shot RTC_WAKEUP alarm via setAndAllowWhileIdle, re-armed after every run;
+#    lastCheck/lastResult/lastError in SharedPreferences "yk_upd"; "notified" written only after the
+#    notification really reached the shade (permission + channel checked first); testNotify() helper.
+# 2) MainActivity: onResume re-arms the alarm and checks at most every 5 minutes; a JS bridge method
+#    testNotify() and a hook that runs only when the package id ends with .test (tap #ver five times).
+import base64, io, sys
 
 RECEIVER = """
 cGFja2FnZSBjb20uWW91U2FLaW5HLmFwcDsKCmltcG9ydCBhbmRyb2lkLmFwcC5BbGFybU1hbmFnZXI7CmltcG9ydCBhbmRyb2lk
@@ -79,52 +81,65 @@ U2hhcmVkUHJlZmVyZW5jZXMgc3AgPSBjLmdldFNoYXJlZFByZWZlcmVuY2VzKFBSRUZTLCBDb250ZXh0
 CiAgICAgICAgICAgIGlmIChzcC5nZXRMb25nKCJub3RpZmllZCIsIDApID49IHZjKSB7CiAgICAgICAgICAgICAgICBub3RlKGMs
 ICJhbHJlYWR5LW5vdGlmaWVkIiwgbnVsbCk7CiAgICAgICAgICAgICAgICByZXR1cm47CiAgICAgICAgICAgIH0KICAgICAgICAg
 ICAgU3RyaW5nIG5hbWUgPSBvLm9wdFN0cmluZygidmVyc2lvbk5hbWUiLCBTdHJpbmcudmFsdWVPZih2YykpOwogICAgICAgICAg
-ICBTdHJpbmcgd2h5ID0gbm90aWZ5VXNlcihjLCBuYW1lKTsKICAgICAgICAgICAgaWYgKHdoeSA9PSBudWxsKSB7CiAgICAgICAg
-ICAgICAgICAvLyBvbmx5IHJlbWVtYmVyIGl0IG9uY2UgdGhlIG5vdGlmaWNhdGlvbiByZWFsbHkgcmVhY2hlZCB0aGUgc2hhZGUK
-ICAgICAgICAgICAgICAgIHNwLmVkaXQoKS5wdXRMb25nKCJub3RpZmllZCIsIHZjKS5hcHBseSgpOwogICAgICAgICAgICAgICAg
-bm90ZShjLCAibm90aWZpZWQiLCBudWxsKTsKICAgICAgICAgICAgfSBlbHNlIHsKICAgICAgICAgICAgICAgIG5vdGUoYywgImJs
-b2NrZWQiLCB3aHkpOwogICAgICAgICAgICB9CiAgICAgICAgfSBjYXRjaCAoVGhyb3dhYmxlIHQpIHsKICAgICAgICAgICAgbm90
-ZShjLCAiZXJyb3IiLCB0LmdldENsYXNzKCkuZ2V0U2ltcGxlTmFtZSgpICsgIjogIiArIHQuZ2V0TWVzc2FnZSgpKTsKICAgICAg
-ICB9IGZpbmFsbHkgewogICAgICAgICAgICBpZiAoaCAhPSBudWxsKSB7CiAgICAgICAgICAgICAgICB0cnkgeyBoLmRpc2Nvbm5l
-Y3QoKTsgfSBjYXRjaCAoVGhyb3dhYmxlIGlnbm9yZWQpIHsgfQogICAgICAgICAgICB9CiAgICAgICAgfQogICAgfQoKICAgIC8q
-KiBSZXR1cm5zIG51bGwgd2hlbiB0aGUgbm90aWZpY2F0aW9uIHdhcyBwb3N0ZWQsIG9yIGEgc2hvcnQgcmVhc29uIHdoZW4gaXQg
-Y291bGQgbm90IGJlLiAqLwogICAgcHJpdmF0ZSBzdGF0aWMgU3RyaW5nIG5vdGlmeVVzZXIoQ29udGV4dCBjLCBTdHJpbmcgbmFt
-ZSkgewogICAgICAgIHRyeSB7CiAgICAgICAgICAgIE5vdGlmaWNhdGlvbk1hbmFnZXIgbm0gPSAoTm90aWZpY2F0aW9uTWFuYWdl
-cikgYy5nZXRTeXN0ZW1TZXJ2aWNlKENvbnRleHQuTk9USUZJQ0FUSU9OX1NFUlZJQ0UpOwogICAgICAgICAgICBpZiAobm0gPT0g
-bnVsbCkgcmV0dXJuICJubyBOb3RpZmljYXRpb25NYW5hZ2VyIjsKICAgICAgICAgICAgaWYgKEJ1aWxkLlZFUlNJT04uU0RLX0lO
-VCA+PSAzMwogICAgICAgICAgICAgICAgICAgICYmIGMuY2hlY2tTZWxmUGVybWlzc2lvbigiYW5kcm9pZC5wZXJtaXNzaW9uLlBP
-U1RfTk9USUZJQ0FUSU9OUyIpICE9IGFuZHJvaWQuY29udGVudC5wbS5QYWNrYWdlTWFuYWdlci5QRVJNSVNTSU9OX0dSQU5URUQp
-IHsKICAgICAgICAgICAgICAgIHJldHVybiAicGVybWlzc2lvbiBkZW5pZWQiOwogICAgICAgICAgICB9CiAgICAgICAgICAgIGlm
-IChCdWlsZC5WRVJTSU9OLlNES19JTlQgPj0gMjQgJiYgIW5tLmFyZU5vdGlmaWNhdGlvbnNFbmFibGVkKCkpIHJldHVybiAibm90
-aWZpY2F0aW9ucyBvZmYiOwogICAgICAgICAgICBib29sZWFuIGFyID0gTG9jYWxlLmdldERlZmF1bHQoKS5nZXRMYW5ndWFnZSgp
-LmVxdWFscygiYXIiKTsKICAgICAgICAgICAgaWYgKEJ1aWxkLlZFUlNJT04uU0RLX0lOVCA+PSAyNikgewogICAgICAgICAgICAg
-ICAgTm90aWZpY2F0aW9uQ2hhbm5lbCBjaCA9IG5tLmdldE5vdGlmaWNhdGlvbkNoYW5uZWwoQ0hBTk5FTCk7CiAgICAgICAgICAg
-ICAgICBpZiAoY2ggPT0gbnVsbCkgewogICAgICAgICAgICAgICAgICAgIG5tLmNyZWF0ZU5vdGlmaWNhdGlvbkNoYW5uZWwobmV3
-IE5vdGlmaWNhdGlvbkNoYW5uZWwoQ0hBTk5FTCwgYXIgPyAi2KfZhNiq2K3Yr9mK2KvYp9iqIiA6ICJVcGRhdGVzIiwgTm90aWZp
-Y2F0aW9uTWFuYWdlci5JTVBPUlRBTkNFX0RFRkFVTFQpKTsKICAgICAgICAgICAgICAgIH0gZWxzZSBpZiAoY2guZ2V0SW1wb3J0
-YW5jZSgpID09IE5vdGlmaWNhdGlvbk1hbmFnZXIuSU1QT1JUQU5DRV9OT05FKSB7CiAgICAgICAgICAgICAgICAgICAgcmV0dXJu
-ICJjaGFubmVsIGJsb2NrZWQiOwogICAgICAgICAgICAgICAgfQogICAgICAgICAgICB9CiAgICAgICAgICAgIEludGVudCBvcGVu
-ID0gYy5nZXRQYWNrYWdlTWFuYWdlcigpLmdldExhdW5jaEludGVudEZvclBhY2thZ2UoYy5nZXRQYWNrYWdlTmFtZSgpKTsKICAg
-ICAgICAgICAgaWYgKG9wZW4gPT0gbnVsbCkgcmV0dXJuICJubyBsYXVuY2ggaW50ZW50IjsKICAgICAgICAgICAgb3Blbi5hZGRG
-bGFncyhJbnRlbnQuRkxBR19BQ1RJVklUWV9ORVdfVEFTSyB8IEludGVudC5GTEFHX0FDVElWSVRZX0NMRUFSX1RPUCk7CiAgICAg
-ICAgICAgIGludCBmbCA9IFBlbmRpbmdJbnRlbnQuRkxBR19VUERBVEVfQ1VSUkVOVCB8IChCdWlsZC5WRVJTSU9OLlNES19JTlQg
-Pj0gMjMgPyBQZW5kaW5nSW50ZW50LkZMQUdfSU1NVVRBQkxFIDogMCk7CiAgICAgICAgICAgIFBlbmRpbmdJbnRlbnQgcGkgPSBQ
-ZW5kaW5nSW50ZW50LmdldEFjdGl2aXR5KGMsIDU4LCBvcGVuLCBmbCk7CiAgICAgICAgICAgIE5vdGlmaWNhdGlvbi5CdWlsZGVy
-IGIgPSBCdWlsZC5WRVJTSU9OLlNES19JTlQgPj0gMjYgPyBuZXcgTm90aWZpY2F0aW9uLkJ1aWxkZXIoYywgQ0hBTk5FTCkgOiBu
-ZXcgTm90aWZpY2F0aW9uLkJ1aWxkZXIoYyk7CiAgICAgICAgICAgIGIuc2V0U21hbGxJY29uKGMuZ2V0QXBwbGljYXRpb25JbmZv
-KCkuaWNvbikKICAgICAgICAgICAgICAgICAgICAuc2V0Q29udGVudFRpdGxlKGFyID8gItiq2K3Yr9mK2Ksg2KzYr9mK2K8g2YXY
-qtin2K06INin2YTYpdi12K/Yp9ixICIgKyBuYW1lIDogIk5ldyB1cGRhdGUgYXZhaWxhYmxlOiB2ZXJzaW9uICIgKyBuYW1lKQog
-ICAgICAgICAgICAgICAgICAgIC5zZXRDb250ZW50VGV4dChhciA/ICLYp9i22LrYtyDZhNmB2KrYrSDYp9mE2KjYsdmG2KfZhdis
-INmI2KrZhtiy2YrZhCDYp9mE2KrYrdiv2YrYqyIgOiAiVGFwIHRvIG9wZW4gdGhlIGFwcCBhbmQgZG93bmxvYWQgdGhlIHVwZGF0
-ZSIpCiAgICAgICAgICAgICAgICAgICAgLnNldENvbnRlbnRJbnRlbnQocGkpCiAgICAgICAgICAgICAgICAgICAgLnNldEF1dG9D
-YW5jZWwodHJ1ZSk7CiAgICAgICAgICAgIG5tLm5vdGlmeSg1NzAxLCBiLmJ1aWxkKCkpOwogICAgICAgICAgICByZXR1cm4gbnVs
-bDsKICAgICAgICB9IGNhdGNoIChUaHJvd2FibGUgdCkgewogICAgICAgICAgICByZXR1cm4gIm5vdGlmeSBmYWlsZWQ6ICIgKyB0
-LmdldENsYXNzKCkuZ2V0U2ltcGxlTmFtZSgpOwogICAgICAgIH0KICAgIH0KfQo=
+ICBTdHJpbmcgd2h5ID0gbm90aWZ5VXNlcihjLCBuYW1lLCBmYWxzZSk7CiAgICAgICAgICAgIGlmICh3aHkgPT0gbnVsbCkgewog
+ICAgICAgICAgICAgICAgLy8gb25seSByZW1lbWJlciBpdCBvbmNlIHRoZSBub3RpZmljYXRpb24gcmVhbGx5IHJlYWNoZWQgdGhl
+IHNoYWRlCiAgICAgICAgICAgICAgICBzcC5lZGl0KCkucHV0TG9uZygibm90aWZpZWQiLCB2YykuYXBwbHkoKTsKICAgICAgICAg
+ICAgICAgIG5vdGUoYywgIm5vdGlmaWVkIiwgbnVsbCk7CiAgICAgICAgICAgIH0gZWxzZSB7CiAgICAgICAgICAgICAgICBub3Rl
+KGMsICJibG9ja2VkIiwgd2h5KTsKICAgICAgICAgICAgfQogICAgICAgIH0gY2F0Y2ggKFRocm93YWJsZSB0KSB7CiAgICAgICAg
+ICAgIG5vdGUoYywgImVycm9yIiwgdC5nZXRDbGFzcygpLmdldFNpbXBsZU5hbWUoKSArICI6ICIgKyB0LmdldE1lc3NhZ2UoKSk7
+CiAgICAgICAgfSBmaW5hbGx5IHsKICAgICAgICAgICAgaWYgKGggIT0gbnVsbCkgewogICAgICAgICAgICAgICAgdHJ5IHsgaC5k
+aXNjb25uZWN0KCk7IH0gY2F0Y2ggKFRocm93YWJsZSBpZ25vcmVkKSB7IH0KICAgICAgICAgICAgfQogICAgICAgIH0KICAgIH0K
+CiAgICAvKiogVGVzdCBidWlsZHMgb25seTogcG9zdCBhIG5vdGlmaWNhdGlvbiByaWdodCBub3cuIE51bGwgd2hlbiBwb3N0ZWQs
+IG90aGVyd2lzZSB0aGUgcmVhc29uLiAqLwogICAgc3RhdGljIFN0cmluZyB0ZXN0Tm90aWZ5KENvbnRleHQgYykgewogICAgICAg
+IHJldHVybiBub3RpZnlVc2VyKGMsICJ0ZXN0IiwgdHJ1ZSk7CiAgICB9CgogICAgLyoqIFJldHVybnMgbnVsbCB3aGVuIHRoZSBu
+b3RpZmljYXRpb24gd2FzIHBvc3RlZCwgb3IgYSBzaG9ydCByZWFzb24gd2hlbiBpdCBjb3VsZCBub3QgYmUuICovCiAgICBzdGF0
+aWMgU3RyaW5nIG5vdGlmeVVzZXIoQ29udGV4dCBjLCBTdHJpbmcgbmFtZSwgYm9vbGVhbiB0ZXN0KSB7CiAgICAgICAgdHJ5IHsK
+ICAgICAgICAgICAgTm90aWZpY2F0aW9uTWFuYWdlciBubSA9IChOb3RpZmljYXRpb25NYW5hZ2VyKSBjLmdldFN5c3RlbVNlcnZp
+Y2UoQ29udGV4dC5OT1RJRklDQVRJT05fU0VSVklDRSk7CiAgICAgICAgICAgIGlmIChubSA9PSBudWxsKSByZXR1cm4gIm5vIE5v
+dGlmaWNhdGlvbk1hbmFnZXIiOwogICAgICAgICAgICBpZiAoQnVpbGQuVkVSU0lPTi5TREtfSU5UID49IDMzCiAgICAgICAgICAg
+ICAgICAgICAgJiYgYy5jaGVja1NlbGZQZXJtaXNzaW9uKCJhbmRyb2lkLnBlcm1pc3Npb24uUE9TVF9OT1RJRklDQVRJT05TIikg
+IT0gYW5kcm9pZC5jb250ZW50LnBtLlBhY2thZ2VNYW5hZ2VyLlBFUk1JU1NJT05fR1JBTlRFRCkgewogICAgICAgICAgICAgICAg
+cmV0dXJuICJwZXJtaXNzaW9uIGRlbmllZCI7CiAgICAgICAgICAgIH0KICAgICAgICAgICAgaWYgKEJ1aWxkLlZFUlNJT04uU0RL
+X0lOVCA+PSAyNCAmJiAhbm0uYXJlTm90aWZpY2F0aW9uc0VuYWJsZWQoKSkgcmV0dXJuICJub3RpZmljYXRpb25zIG9mZiI7CiAg
+ICAgICAgICAgIGJvb2xlYW4gYXIgPSBMb2NhbGUuZ2V0RGVmYXVsdCgpLmdldExhbmd1YWdlKCkuZXF1YWxzKCJhciIpOwogICAg
+ICAgICAgICBpZiAoQnVpbGQuVkVSU0lPTi5TREtfSU5UID49IDI2KSB7CiAgICAgICAgICAgICAgICBOb3RpZmljYXRpb25DaGFu
+bmVsIGNoID0gbm0uZ2V0Tm90aWZpY2F0aW9uQ2hhbm5lbChDSEFOTkVMKTsKICAgICAgICAgICAgICAgIGlmIChjaCA9PSBudWxs
+KSB7CiAgICAgICAgICAgICAgICAgICAgbm0uY3JlYXRlTm90aWZpY2F0aW9uQ2hhbm5lbChuZXcgTm90aWZpY2F0aW9uQ2hhbm5l
+bChDSEFOTkVMLCBhciA/ICLYp9mE2KrYrdiv2YrYq9in2KoiIDogIlVwZGF0ZXMiLCBOb3RpZmljYXRpb25NYW5hZ2VyLklNUE9S
+VEFOQ0VfREVGQVVMVCkpOwogICAgICAgICAgICAgICAgfSBlbHNlIGlmIChjaC5nZXRJbXBvcnRhbmNlKCkgPT0gTm90aWZpY2F0
+aW9uTWFuYWdlci5JTVBPUlRBTkNFX05PTkUpIHsKICAgICAgICAgICAgICAgICAgICByZXR1cm4gImNoYW5uZWwgYmxvY2tlZCI7
+CiAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgIH0KICAgICAgICAgICAgSW50ZW50IG9wZW4gPSBjLmdldFBhY2thZ2VNYW5h
+Z2VyKCkuZ2V0TGF1bmNoSW50ZW50Rm9yUGFja2FnZShjLmdldFBhY2thZ2VOYW1lKCkpOwogICAgICAgICAgICBpZiAob3BlbiA9
+PSBudWxsKSByZXR1cm4gIm5vIGxhdW5jaCBpbnRlbnQiOwogICAgICAgICAgICBvcGVuLmFkZEZsYWdzKEludGVudC5GTEFHX0FD
+VElWSVRZX05FV19UQVNLIHwgSW50ZW50LkZMQUdfQUNUSVZJVFlfQ0xFQVJfVE9QKTsKICAgICAgICAgICAgaW50IGZsID0gUGVu
+ZGluZ0ludGVudC5GTEFHX1VQREFURV9DVVJSRU5UIHwgKEJ1aWxkLlZFUlNJT04uU0RLX0lOVCA+PSAyMyA/IFBlbmRpbmdJbnRl
+bnQuRkxBR19JTU1VVEFCTEUgOiAwKTsKICAgICAgICAgICAgUGVuZGluZ0ludGVudCBwaSA9IFBlbmRpbmdJbnRlbnQuZ2V0QWN0
+aXZpdHkoYywgNTgsIG9wZW4sIGZsKTsKICAgICAgICAgICAgTm90aWZpY2F0aW9uLkJ1aWxkZXIgYiA9IEJ1aWxkLlZFUlNJT04u
+U0RLX0lOVCA+PSAyNiA/IG5ldyBOb3RpZmljYXRpb24uQnVpbGRlcihjLCBDSEFOTkVMKSA6IG5ldyBOb3RpZmljYXRpb24uQnVp
+bGRlcihjKTsKICAgICAgICAgICAgU3RyaW5nIHRpdGxlID0gdGVzdAogICAgICAgICAgICAgICAgICAgID8gKGFyID8gItil2LTY
+udin2LEg2KrYrNix2YrYqNmKINmF2YYgWW91U2FLaW5HIiA6ICJUZXN0IG5vdGlmaWNhdGlvbiBmcm9tIFlvdVNhS2luRyIpCiAg
+ICAgICAgICAgICAgICAgICAgOiAoYXIgPyAi2KrYrdiv2YrYqyDYrNiv2YrYryDZhdiq2KfYrTog2KfZhNil2LXYr9in2LEgIiAr
+IG5hbWUgOiAiTmV3IHVwZGF0ZSBhdmFpbGFibGU6IHZlcnNpb24gIiArIG5hbWUpOwogICAgICAgICAgICBTdHJpbmcgdGV4dCA9
+IHRlc3QKICAgICAgICAgICAgICAgICAgICA/IChhciA/ICLZhNmIINmI2LXZhCDYp9mE2KXYtNi52KfYsSDYr9mHINmK2KjZgtmJ
+INin2YTYpdi02LnYp9ix2KfYqiDYtNi62KfZhNipIiA6ICJJZiB5b3UgY2FuIHNlZSB0aGlzLCBub3RpZmljYXRpb25zIHdvcmsi
+KQogICAgICAgICAgICAgICAgICAgIDogKGFyID8gItin2LbYuti3INmE2YHYqtitINin2YTYqNix2YbYp9mF2Kwg2YjYqtmG2LLZ
+itmEINin2YTYqtit2K/ZitirIiA6ICJUYXAgdG8gb3BlbiB0aGUgYXBwIGFuZCBkb3dubG9hZCB0aGUgdXBkYXRlIik7CiAgICAg
+ICAgICAgIGIuc2V0U21hbGxJY29uKGMuZ2V0QXBwbGljYXRpb25JbmZvKCkuaWNvbikKICAgICAgICAgICAgICAgICAgICAuc2V0
+Q29udGVudFRpdGxlKHRpdGxlKQogICAgICAgICAgICAgICAgICAgIC5zZXRDb250ZW50VGV4dCh0ZXh0KQogICAgICAgICAgICAg
+ICAgICAgIC5zZXRDb250ZW50SW50ZW50KHBpKQogICAgICAgICAgICAgICAgICAgIC5zZXRBdXRvQ2FuY2VsKHRydWUpOwogICAg
+ICAgICAgICBubS5ub3RpZnkoNTcwMSwgYi5idWlsZCgpKTsKICAgICAgICAgICAgcmV0dXJuIG51bGw7CiAgICAgICAgfSBjYXRj
+aCAoVGhyb3dhYmxlIHQpIHsKICAgICAgICAgICAgcmV0dXJuICJub3RpZnkgZmFpbGVkOiAiICsgdC5nZXRDbGFzcygpLmdldFNp
+bXBsZU5hbWUoKTsKICAgICAgICB9CiAgICB9Cn0K
 """
+
+TEST_NOTIFY_JS = "(function(){if(window.__ykTestNotify)return;window.__ykTestNotify=1;var n=0,t=0;function hook(){var v=document.getElementById('ver');if(!v){setTimeout(hook,800);return}v.addEventListener('click',function(){var now=Date.now();if(now-t>1200)n=0;t=now;n++;if(n<5)return;n=0;var r='error';try{r=String(YK.testNotify())}catch(e){r='error'}var ar={'permission denied':'الإذن مرفوض — الإشعارات مش مسموحة للبرنامج من إعدادات أندرويد','notifications off':'الإشعارات متقفلة للبرنامج من إعدادات النظام','channel blocked':'قناة الإشعارات متقفلة — افتح إعدادات الإشعارات وفعّلها','no launch intent':'مشكلة في فتح البرنامج','no NotificationManager':'النظام مش راضي يديني خدمة الإشعارات'};var m=(r==='ok')?'تم إرسال إشعار تجريبي':'مش قادر أبعت إشعار: '+(ar[r]||r);var d=document.createElement('div');d.textContent=m;d.style.cssText='position:fixed;left:12px;right:12px;bottom:74px;z-index:2147483000;background:#1d1d1d;color:#fff;border:1px solid #4fd1e0;border-radius:12px;padding:12px;font:600 15px system-ui;direction:rtl;text-align:center';document.body.appendChild(d);setTimeout(function(){try{d.remove()}catch(e){}},6000)})}hook()})();"
 
 
 MAIN_OLD_FIELD = "    private UpdateManager updater;\n"
-MAIN_NEW_FIELD = "    private UpdateManager updater;\n    private long lastFgCheck;\n"
+MAIN_NEW_FIELD = ("    private UpdateManager updater;\n"
+                  "    private long lastFgCheck;\n"
+                  "    private boolean testNotifyHooked;\n"
+                  "    private static final String TEST_NOTIFY_JS = " + '"' + TEST_NOTIFY_JS.replace("\\", "\\\\").replace('"', '\\"') + '"' + ";\n")
 MAIN_OLD_RESUME = """    protected void onResume() {
         super.onResume();
         if (web != null) {"""
@@ -140,6 +155,33 @@ MAIN_NEW_RESUME = """    protected void onResume() {
             }
         } catch (Throwable ignored) { }
         if (web != null) {"""
+MAIN_OLD_INSTALL = """        @JavascriptInterface
+        public void updateInstall(String url, String sha256, double versionCode) {
+            updater().install(url, sha256, versionCode);
+        }
+"""
+MAIN_NEW_INSTALL = MAIN_OLD_INSTALL + """
+        /** Test builds only: post a notification right now and say why it failed. */
+        @JavascriptInterface
+        public String testNotify() {
+            try {
+                String why = UpdateReceiver.testNotify(getApplicationContext());
+                return why == null ? "ok" : why;
+            } catch (Throwable t) {
+                return "error: " + t.getClass().getSimpleName();
+            }
+        }
+"""
+MAIN_OLD_PAGE = """            public void onPageFinished(WebView view, String url) {
+                pageReady = true;
+"""
+MAIN_NEW_PAGE = """            public void onPageFinished(WebView view, String url) {
+                pageReady = true;
+                if (!testNotifyHooked && getPackageName().endsWith(".test")) {
+                    testNotifyHooked = true;
+                    view.evaluateJavascript(TEST_NOTIFY_JS, null);
+                }
+"""
 
 root = sys.argv[1]
 pkg = root.rstrip('/') + '/app/src/main/java/com/YouSaKinG/app/'
@@ -153,6 +195,11 @@ if 'lastFgCheck' not in m:
     assert m.count(MAIN_OLD_RESUME) == 1, 'onResume anchor'
     m = m.replace(MAIN_OLD_FIELD, MAIN_NEW_FIELD, 1)
     m = m.replace(MAIN_OLD_RESUME, MAIN_NEW_RESUME, 1)
+if 'testNotifyHooked' not in m:
+    assert m.count(MAIN_OLD_INSTALL) == 1, 'updateInstall anchor'
+    assert m.count(MAIN_OLD_PAGE) == 1, 'onPageFinished anchor'
+    m = m.replace(MAIN_OLD_INSTALL, MAIN_NEW_INSTALL, 1)
+    m = m.replace(MAIN_OLD_PAGE, MAIN_NEW_PAGE, 1)
 io.open(mpath, 'w', encoding='utf-8', newline='').write(m)
-print('update check patched: UpdateReceiver %d bytes, MainActivity %d bytes' % (
+print('updfix: UpdateReceiver %d bytes, MainActivity %d bytes' % (
     len(io.open(rpath, 'rb').read()), len(io.open(mpath, 'rb').read())))
