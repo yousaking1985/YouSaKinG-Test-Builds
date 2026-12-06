@@ -21,7 +21,10 @@ jobs:
           base64 -d 1-d390.txt > $W/dots.js
           test "$(md5sum < $W/dots.js | cut -d' ' -f1)" = "9d51deec8ec0e36ed8b1c2209e67765a"
           echo "dots.js $(md5sum < $W/dots.js | cut -d' ' -f1)"
+          base64 -d 1-d385.txt > $W/dots.js
           test "$(md5sum < $W/dots.js | cut -d' ' -f1)" = "d9ae0c7a302d2ad20b6405599613c89a"
+          base64 -d 1-d390.txt > $W/dots.js
+          test "$(md5sum < $W/dots.js | cut -d' ' -f1)" = "9d51deec8ec0e36ed8b1c2209e67765a"
           python3 - <<'PY'
           import re,glob
           for p in glob.glob('src/app/src/main/res/values*/strings.xml'):
