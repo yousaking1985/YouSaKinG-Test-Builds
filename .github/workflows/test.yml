@@ -26,6 +26,11 @@ jobs:
           grep -q "setAndAllowWhileIdle" src/app/src/main/java/com/YouSaKinG/app/UpdateReceiver.java || { echo "updfix did not apply (UpdateReceiver)"; exit 1; }
           grep -q "testNotify" src/app/src/main/java/com/YouSaKinG/app/MainActivity.java || { echo "updfix did not apply (MainActivity)"; exit 1; }
           echo "updfix applied: $(grep -c . src/app/src/main/java/com/YouSaKinG/app/UpdateReceiver.java) lines in UpdateReceiver"
+          python3 fcmfix.py src
+          grep -q "firebase-messaging" src/app/build.gradle || { echo "fcmfix did not apply (dependency)"; exit 1; }
+          grep -q "YkFcmService" src/app/src/main/AndroidManifest.xml || { echo "fcmfix did not apply (manifest)"; exit 1; }
+          grep -q "YkFcm.init" src/app/src/main/java/com/YouSaKinG/app/MainActivity.java || { echo "fcmfix did not apply (MainActivity)"; exit 1; }
+          echo "fcmfix applied: $(grep -c firebase src/app/build.gradle) firebase lines in app/build.gradle"
           python3 - <<'PY'
           import re,glob
           for p in glob.glob('src/app/src/main/res/values*/strings.xml'):
@@ -43,6 +48,17 @@ jobs:
           grep -c 'versionName "5.3.6"' src/app/build.gradle | sed 's/^/versionName set to 5.3.6 (lines): /'
           grep -n "applicationId\|versionCode" src/app/build.gradle | cut -c1-80
           grep -n "android:label" src/app/src/main/AndroidManifest.xml
+      - name: Firebase config for push (skipped when the secret is not set)
+        env:
+          GS: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "${GS:-}" ]; then
+            printf '%s' "$GS" | base64 -d > src/app/google-services.json
+            echo "google-services.json written: $(wc -c < src/app/google-services.json) bytes"
+            grep -o '"package_name": "[^"]*"' src/app/google-services.json
+          else
+            echo "GOOGLE_SERVICES_JSON not set: building without push"
+          fi
       - name: Test signing key (a fixed test-only key kept in repo secrets, so Test builds install over each other)
         env:
           FKS: ${{ secrets.TEST_KS_B64 }}
