@@ -22,6 +22,7 @@ jobs:
         env:
           VC: ${{ inputs.version_code }}
           VN: ${{ inputs.version_name }}
+          GS: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
           case "$VC" in ''|*[!0-9]*) echo "versionCode must be a number"; exit 1;; esac
           case "$VN" in ''|*[!0-9.]*) echo "versionName must be like 5.1"; exit 1;; esac
@@ -36,6 +37,17 @@ jobs:
           test "$(md5sum < $W/index.html | cut -d' ' -f1)" = "7f72d7058aefa9ea571218a44dbf292b"
           echo "index.html after headfix $(md5sum < $W/index.html | cut -d' ' -f1) size $(wc -c < $W/index.html)"
           python3 updfix.py src
+          python3 fcmfix.py src
+          grep -q "firebase-messaging" src/app/build.gradle || { echo "fcmfix did not apply (dependency)"; exit 1; }
+          grep -q "YkFcmService" src/app/src/main/AndroidManifest.xml || { echo "fcmfix did not apply (manifest)"; exit 1; }
+          grep -q "YkFcm.init" src/app/src/main/java/com/YouSaKinG/app/MainActivity.java || { echo "fcmfix did not apply (MainActivity)"; exit 1; }
+          echo "fcmfix applied: $(grep -c firebase src/app/build.gradle) firebase lines in app/build.gradle"
+          if [ -n "${GS:-}" ]; then
+            printf '%s' "$GS" | base64 -d > src/app/google-services.json
+            echo "google-services.json written: $(wc -c < src/app/google-services.json) bytes"
+          else
+            echo "GOOGLE_SERVICES_JSON not set: building without push"
+          fi
           G=src/app/build.gradle
           sed -i "s/applicationId '\([^']*\)\.test'/applicationId '\1'/" $G
           sed -i "s/versionCode [0-9]*/versionCode $VC/" $G
