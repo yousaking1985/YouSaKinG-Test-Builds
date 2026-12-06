@@ -13,10 +13,13 @@ jobs:
           cat srcb64/r00.txt srcb64/r01.txt srcb64/r02.txt srcb64/r03.txt srcb64/r04.txt srcb64/t05.txt srcb64/t06.txt srcb64/t07.txt | base64 -d > src.zip
           unzip -q src.zip -d src
           W=src/app/src/main/assets/www
+          base64 -d 1-d385.txt > $W/dots.js
           echo "$(cd $W && md5sum yk57.js index.html)"
           test "$(md5sum < $W/yk57.js | cut -d' ' -f1)" = "2c652140d4e32c608ae35b9f949fc4f2"
           test "$(md5sum < $W/index.html | cut -d' ' -f1)" = "aecdb2aa98fa8f313587c0b350241020"
           test "$(md5sum < $W/playback-rows.js | cut -d" " -f1)" = "4c839c461a9b808327cfef9fabca4c69"
+          echo "dots.js $(md5sum < $W/dots.js | cut -d' ' -f1)"
+          test "$(md5sum < $W/dots.js | cut -d' ' -f1)" = "d9ae0c7a302d2ad20b6405599613c89a"
           python3 - <<'PY'
           import re,glob
           for p in glob.glob('src/app/src/main/res/values*/strings.xml'):
