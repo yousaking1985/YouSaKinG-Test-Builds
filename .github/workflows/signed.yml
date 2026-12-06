@@ -42,6 +42,10 @@ jobs:
           grep -q "YkFcmService" src/app/src/main/AndroidManifest.xml || { echo "fcmfix did not apply (manifest)"; exit 1; }
           grep -q "YkFcm.init" src/app/src/main/java/com/YouSaKinG/app/MainActivity.java || { echo "fcmfix did not apply (MainActivity)"; exit 1; }
           echo "fcmfix applied: $(grep -c firebase src/app/build.gradle) firebase lines in app/build.gradle"
+          python3 locfix.py src
+          grep -q "yk_upd_title" src/app/src/main/res/values/strings.xml || { echo "locfix did not apply (ar)"; exit 1; }
+          grep -q "yk_upd_title" src/app/src/main/res/values-en/strings.xml || { echo "locfix did not apply (en)"; exit 1; }
+          echo "locfix applied: notification text in the app language"
           if [ -n "${GS:-}" ]; then
             printf '%s' "$GS" | base64 -d > src/app/google-services.json
             echo "google-services.json written: $(wc -c < src/app/google-services.json) bytes"
