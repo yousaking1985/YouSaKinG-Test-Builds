@@ -48,17 +48,18 @@ jobs:
           grep -c 'versionName "5.3.6"' src/app/build.gradle | sed 's/^/versionName set to 5.3.6 (lines): /'
           grep -n "applicationId\|versionCode" src/app/build.gradle | cut -c1-80
           grep -n "android:label" src/app/src/main/AndroidManifest.xml
-      - name: Firebase config for push (skipped when the secret is not set)
+      - name: Firebase config for push
         env:
           GS: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
-          if [ -n "${GS:-}" ]; then
-            printf '%s' "$GS" | base64 -d > src/app/google-services.json
-            echo "google-services.json written: $(wc -c < src/app/google-services.json) bytes"
-            grep -o '"package_name": "[^"]*"' src/app/google-services.json
-          else
-            echo "GOOGLE_SERVICES_JSON not set: building without push"
-          fi
+          test -n "${GS:-}" || { echo "GOOGLE_SERVICES_JSON is not set: push would be disabled"; exit 1; }
+          printf '%s' "$GS" | base64 -d > src/app/google-services.json
+          test -s src/app/google-services.json || { echo "google-services.json is empty"; exit 1; }
+          echo "google-services.json written: $(wc -c < src/app/google-services.json) bytes"
+          grep -o '"package_name": "[^"]*"' src/app/google-services.json
+          grep -q 'com.YouSaKinG.app.test' src/app/google-services.json || { echo "test package missing from the Firebase config"; exit 1; }
+          grep -q 'project_number' src/app/google-services.json || { echo "project_number missing from the Firebase config"; exit 1; }
+          echo "firebase config ok"
       - name: Test signing key (a fixed test-only key kept in repo secrets, so Test builds install over each other)
         env:
           FKS: ${{ secrets.TEST_KS_B64 }}
