@@ -25,11 +25,14 @@ jobs:
         run: |
           case "$VC" in ''|*[!0-9]*) echo "versionCode must be a number"; exit 1;; esac
           case "$VN" in ''|*[!0-9.]*) echo "versionName must be like 5.1"; exit 1;; esac
-          cat srcb64/p*.txt | base64 -d > src.zip
+          cat srcb64/r00.txt srcb64/r01.txt srcb64/r02.txt srcb64/r03.txt srcb64/r04.txt srcb64/t05.txt srcb64/t06.txt srcb64/t07.txt | base64 -d > src.zip
           unzip -q src.zip -d src
           W=src/app/src/main/assets/www
           test "$(md5sum < $W/yk57.js | cut -d' ' -f1)" = "2c652140d4e32c608ae35b9f949fc4f2"
-          test "$(md5sum < $W/index.html | cut -d' ' -f1)" = "328e2bcddbb8ede25a61fe7a84a01419"
+          test "$(md5sum < $W/index.html | cut -d' ' -f1)" = "aecdb2aa98fa8f313587c0b350241020"
+          test "$(md5sum < $W/playback-rows.js | cut -d" " -f1)" = "4c839c461a9b808327cfef9fabca4c69"
+          base64 -d 1-d397.txt > $W/dots.js
+          test "$(md5sum < $W/dots.js | cut -d' ' -f1)" = "c5fcab4b9b75ba28a946ec0dac853229"
           G=src/app/build.gradle
           sed -i "s/applicationId '\([^']*\)\.test'/applicationId '\1'/" $G
           sed -i "s/versionCode [0-9]*/versionCode $VC/" $G
@@ -62,7 +65,7 @@ jobs:
         run: |
           mkdir out
           cp src/app/build/outputs/apk/release/*.apk out/YouSaKinG-${{ inputs.version_name }}.apk
-          curl -sL -o pub.apk https://github.com/yousaking1985/YouSaKinG-Updates/releases/download/v5.0/YouSaKinG-5.0.apk
+          curl -sL -o pub.apk https://github.com/yousaking1985/YouSaKinG-Updates/releases/download/v5.3.5-b104/YouSaKinG-5.3.5.apk
           AS=$(ls -d $ANDROID_HOME/build-tools/*/apksigner | tail -1)
           $AS verify --print-certs pub.apk | grep -i "SHA-256" | head -1 | sed 's/^/published: /'
           $AS verify --print-certs out/*.apk | grep -i "SHA-256" | head -1 | sed 's/^/built:     /'
