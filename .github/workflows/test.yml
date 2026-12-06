@@ -17,8 +17,8 @@ jobs:
           test "$(md5sum < $W/yk57.js | cut -d' ' -f1)" = "2c652140d4e32c608ae35b9f949fc4f2"
           test "$(md5sum < $W/index.html | cut -d' ' -f1)" = "aecdb2aa98fa8f313587c0b350241020"
           test "$(md5sum < $W/playback-rows.js | cut -d" " -f1)" = "4c839c461a9b808327cfef9fabca4c69"
-          base64 -d 1-d394.txt > $W/dots.js
-          test "$(md5sum < $W/dots.js | cut -d' ' -f1)" = "4f685a9a3f6c07d61d3aee5277610d10"
+          base64 -d 1-d397.txt > $W/dots.js
+          test "$(md5sum < $W/dots.js | cut -d' ' -f1)" = "c5fcab4b9b75ba28a946ec0dac853229"
           echo "dots.js $(md5sum < $W/dots.js | cut -d' ' -f1)"
           python3 - <<'PY'
           import re,glob
