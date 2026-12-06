@@ -23,6 +23,9 @@ jobs:
           test "$(md5sum < $W/index.html | cut -d' ' -f1)" = "7f72d7058aefa9ea571218a44dbf292b"
           echo "index.html after headfix $(md5sum < $W/index.html | cut -d' ' -f1) size $(wc -c < $W/index.html)"
           python3 updfix.py src
+          grep -q "setAndAllowWhileIdle" src/app/src/main/java/com/YouSaKinG/app/UpdateReceiver.java || { echo "updfix did not apply (UpdateReceiver)"; exit 1; }
+          grep -q "testNotify" src/app/src/main/java/com/YouSaKinG/app/MainActivity.java || { echo "updfix did not apply (MainActivity)"; exit 1; }
+          echo "updfix applied: $(grep -c . src/app/src/main/java/com/YouSaKinG/app/UpdateReceiver.java) lines in UpdateReceiver"
           python3 - <<'PY'
           import re,glob
           for p in glob.glob('src/app/src/main/res/values*/strings.xml'):
