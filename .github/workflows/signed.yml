@@ -10,6 +10,10 @@ on:
         description: "versionName"
         required: true
         default: "5.3.3"
+      test_package:
+        description: "1 = keep the .test package id (test build), 0 = published package"
+        required: false
+        default: "0"
 jobs:
   signed:
     if: github.actor == 'yousaking1985'
@@ -22,6 +26,7 @@ jobs:
         env:
           VC: ${{ inputs.version_code }}
           VN: ${{ inputs.version_name }}
+          TP: ${{ inputs.test_package }}
           GS: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
           case "$VC" in ''|*[!0-9]*) echo "versionCode must be a number"; exit 1;; esac
@@ -54,6 +59,11 @@ jobs:
           python3 sharefix.py src
           grep -q "public void share(final String t)" src/app/src/main/java/com/YouSaKinG/app/MainActivity.java || { echo "sharefix did not apply"; exit 1; }
           echo "sharefix applied: native share in the YK bridge"
+          python3 checkfix.py src
+          grep -q 'yk_check' src/app/src/main/java/com/YouSaKinG/app/YkFcmService.java || { echo "checkfix did not apply (service)"; exit 1; }
+          grep -q 'updater().check(forced)' src/app/src/main/java/com/YouSaKinG/app/MainActivity.java || { echo "checkfix did not apply (resume)"; exit 1; }
+          grep -q '60L \* 60 \* 1000' src/app/src/main/java/com/YouSaKinG/app/MainActivity.java || { echo "checkfix did not apply (interval)"; exit 1; }
+          echo "checkfix applied: notification tap forces an update check, resume window 60s"
           if [ -n "${GS:-}" ]; then
             printf '%s' "$GS" | base64 -d > src/app/google-services.json
             echo "google-services.json written: $(wc -c < src/app/google-services.json) bytes"
@@ -61,7 +71,11 @@ jobs:
             echo "GOOGLE_SERVICES_JSON not set: building without push"
           fi
           G=src/app/build.gradle
-          sed -i "s/applicationId '\([^']*\)\.test'/applicationId '\1'/" $G
+          if [ "${TP:-0}" != "1" ]; then
+            sed -i "s/applicationId '\([^']*\)\.test'/applicationId '\1'/" $G
+          else
+            echo "test build: keeping the .test package id"
+          fi
           sed -i "s/versionCode [0-9]*/versionCode $VC/" $G
           sed -i "s/versionName '[^']*'/versionName '$VN'/" $G
           sed -i "/finalizedBy('ykDumpApk')/d" $G
