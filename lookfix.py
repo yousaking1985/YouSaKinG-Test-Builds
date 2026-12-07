@@ -73,6 +73,8 @@ CSS = """
 #yk-custom .yk-cust .sw{width:14px!important;height:14px!important;min-width:14px!important;border-radius:50%!important;flex:none!important;display:inline-block!important;margin:0!important;box-shadow:none!important}
 #yk-custom .yk-cust.on{background:var(--ykc)!important;border-color:var(--ykc)!important;color:var(--ykink)!important}
 #yk-custom .yk-cust.on .sw{background:transparent!important;border:2px solid var(--ykink)!important}
+#yk-ccm .yk-modal{padding:18px 16px 16px;text-align:center}
+#yk-ccm .yk-x{display:none!important}
 #yk-custom .yk-hint{font-size:.72rem;color:var(--mute);margin:7px 0 0;line-height:1.45;text-align:start}
 #yk-delm .yk-modal{padding:18px 16px 16px;text-align:center}
 #yk-delm .yk-x{display:none!important}
@@ -171,12 +173,12 @@ if(thm){
     cust.type='button';cust.style.borderStyle='dashed';
     var dot=mk('i','sw');dot.style.background='conic-gradient(#ff5a5a,#ffd45a,#7dff8a,#5ad4ff,#b98aff,#ff5a5a)';cust.appendChild(dot);
     var clab=el('span','yk-clab',L('مخصص','Custom'));cust.appendChild(clab);
-    cust.onclick=function(){cc.click()};
+    cust.onclick=function(){custIntro()};
     cwrap.appendChild(cust);cgrid.appendChild(cwrap);
   }
   gcol.appendChild(cgrid);
   /* ---------- custom saved colours ---------- */
-  var CGRID=cgrid,CUSTK='yk-cust',HINTK='yk-cust-hint',ARD='٠١٢٣٤٥٦٧٨٩';
+  var CGRID=cgrid,CUSTK='yk-cust',HINTK='yk-cust-hint2',ARD='٠١٢٣٤٥٦٧٨٩';
   function EN2(){try{return document.documentElement.lang==='en'}catch(e){return false}}
   function custGet(){try{var a=JSON.parse(localStorage.getItem(CUSTK)||'[]');return Array.isArray(a)?a:[]}catch(e){return []}}
   function custSet(a){try{localStorage.setItem(CUSTK,JSON.stringify(a))}catch(e){}}
@@ -211,6 +213,31 @@ if(thm){
       };
       dm.wrap.classList.add('on');
     }catch(_){}
+  }
+  var im=null;
+  function custIntro(){
+    try{
+      if(!im){
+        im=modal('yk-ccm','');
+        var h3=im.box.querySelector('h3');if(h3)h3.style.display='none';
+        var dot=el('i','yk-dot');
+        dot.style.cssText='display:inline-block;width:40px;height:40px;border-radius:50%;margin:0 0 10px;background:conic-gradient(#ff5a5a,#ffd45a,#7dff8a,#5ad4ff,#b98aff,#ff5a5a)';
+        var ttl=el('div','yk-dt');ttl.style.cssText='font-weight:800;font-size:1.02rem;margin:0 0 6px;color:var(--ink)';
+        var p2=el('p','yk-dp');p2.style.cssText='margin:0 0 14px;font-size:.84rem;line-height:1.55;color:var(--mute)';
+        var row=el('div','yk-drow');row.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px';
+        var yes=mk('button','yk-cyes','');yes.type='button';yes.style.cssText='height:44px;border-radius:12px;font-weight:800;background:var(--ykc,#e0533d);color:var(--ykink,#fff);border:0';
+        var no=mk('button','yk-cno','');no.type='button';no.style.cssText='height:44px;border-radius:12px;font-weight:700;background:var(--card);color:var(--ink);border:1px solid var(--line)';
+        row.appendChild(yes);row.appendChild(no);
+        im.box.appendChild(dot);im.box.appendChild(ttl);im.box.appendChild(p2);im.box.appendChild(row);
+        no.onclick=function(){im.wrap.classList.remove('on')};
+      }
+      im.box.querySelector('.yk-dt').textContent=L('مخصص','Custom');
+      im.box.querySelector('.yk-dp').textContent=L('اللون اللي تختاره بيتحفظ في القائمة على طول باسم «مخصص». مفيش زرار حفظ.','The colour you pick is saved in the list straight away as Custom. No save button.');
+      var y=im.box.querySelector('.yk-cyes'),n2=im.box.querySelector('.yk-cno');
+      y.textContent=L('تمام، اختار لون','OK, pick a colour');n2.textContent=L('إلغاء','Cancel');
+      y.onclick=function(){im.wrap.classList.remove('on');try{cc.click()}catch(e){}};
+      im.wrap.classList.add('on');
+    }catch(_){try{cc.click()}catch(e){}}
   }
   function custChip(c,i){
     var b=mk('button','yk-cust','');b.type='button';
@@ -315,6 +342,7 @@ function relang(){
     artM.box.querySelector('h3').textContent=L('المطربين','Artists');
     var c=cm.box.querySelector('#yk-cc-chip .yk-clab');if(c)c.textContent=L('مخصص','Custom');
     var lb=cm.box.querySelector('.yk-grp-shape .yk-lbl');if(lb)lb.textContent=L('شكل الأزرار','Button shape');
+    var _ch=cm.box.querySelector('#yk-cust-hint');if(_ch)_ch.textContent=L('اضغط مطوّل على أي لون مخصص عشان تمسحه','Long-press any custom colour to remove it');
     if(typeof paintCust==='function')paintCust();
   }catch(_){}
 }
