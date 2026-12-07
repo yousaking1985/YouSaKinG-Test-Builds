@@ -104,7 +104,7 @@ CSS = """
 #yk-statsm button:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5)[aria-pressed="true"],
 #yk-chartm button:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5)[aria-pressed="true"],
 #yk-songsm button:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5)[aria-pressed="true"],
-#yk-artm button:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5)[aria-pressed="true"]{background:var(--gb)!important;color:var(--on)!important;border-color:var(--gb)!important}
+#yk-artm button:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5)[aria-pressed="true"]{background:var(--ykpal,var(--gb))!important;color:var(--ykpink,var(--on))!important;border-color:var(--ykpal,var(--gb))!important}
 #yk-custom button:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5)[aria-pressed="false"],
 #yk-statsm button:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5)[aria-pressed="false"],
 #yk-chartm button:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5)[aria-pressed="false"],
@@ -131,7 +131,7 @@ CSS = """
 #yk-custom .yk-lbl{margin:0 0 6px;font-size:.84rem;line-height:1.2}
 #yk-custom .yk-colgrid{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:6px!important}
 #yk-custom .yk-colgrid>*{min-width:0!important;width:100%!important;box-sizing:border-box!important}
-#yk-custom .yk-cust{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:4px!important;height:54px!important;min-height:54px!important;max-height:54px!important;width:100%!important;min-width:0!important;box-sizing:border-box!important;padding:3px 2px!important;border-radius:12px!important;background:linear-gradient(180deg,rgba(255,255,255,.18) 0%,rgba(255,255,255,.06) 46%,rgba(255,255,255,0) 50%),linear-gradient(#454545,#151515)!important;border:1px solid #eee!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.26),inset 0 -1px 0 rgba(0,0,0,.5)!important;color:var(--ink)!important;font-size:10.5px!important;line-height:1.05!important;white-space:normal!important;text-align:center!important}
+#yk-custom .yk-cust{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:4px!important;height:54px!important;min-height:54px!important;max-height:54px!important;width:100%!important;min-width:0!important;box-sizing:border-box!important;padding:3px 2px!important;border-radius:12px!important;background:linear-gradient(180deg,rgba(255,255,255,.18) 0%,rgba(255,255,255,.06) 46%,rgba(255,255,255,0) 50%),linear-gradient(#454545,#151515)!important;border:1px solid #eee!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.26),inset 0 -1px 0 rgba(0,0,0,.5)!important;color:#f5f5f5!important;font-size:10.5px!important;line-height:1.05!important;white-space:normal!important;text-align:center!important}
 #yk-custom .yk-cust .sw{width:14px!important;height:14px!important;min-width:14px!important;border-radius:50%!important;flex:none!important;display:inline-block!important;margin:0!important;box-shadow:none!important}
 #yk-custom .yk-cust.on{background:var(--ykc)!important;border:2px solid var(--ykc)!important;color:var(--ykink)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.26)!important}
 #yk-custom .yk-cust.on .sw{background:transparent!important;border:2px solid var(--ykink)!important;box-shadow:none!important}
@@ -147,10 +147,20 @@ CSS = """
 #yk-custom .yk-colgrid .yk-crow{display:contents!important}
 #yk-custom #thm button{height:54px!important;min-height:54px!important;max-height:54px!important;font-size:10.5px!important;gap:4px!important;padding:3px 2px!important;border-radius:11px!important;white-space:normal!important;line-height:1.05!important;text-align:center!important}
 #yk-custom #thm .sw{width:14px!important;height:14px!important}
-#yk-custom #thm button.on{background:var(--ykc)!important;border-color:var(--ykc)!important;color:var(--ykink)!important}
-#yk-custom #thm button.on .sw{background:transparent!important;border:2px solid var(--ykink)!important;box-shadow:none!important}
+#yk-custom #thm button.on{background:var(--ykpal,var(--ykc))!important;border-color:var(--ykpal,var(--ykc))!important;color:var(--ykpink,var(--ykink))!important}
+#yk-custom #thm button.on .sw{background:transparent!important;border:2px solid var(--ykpink,var(--ykink))!important;box-shadow:none!important}
 #yk-custom #thm button:not(.on):not([aria-pressed="true"]):not(#zz1),
-#yk-custom #yk-cc-chip:not(.on):not(#zz1){background:linear-gradient(180deg,rgba(255,255,255,.18) 0%,rgba(255,255,255,.06) 46%,rgba(255,255,255,0) 50%),linear-gradient(#454545,#151515)!important;border:1px solid #eee!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.26),inset 0 -1px 0 rgba(0,0,0,.5)!important;color:var(--ink)!important;border-radius:12px!important}
+#yk-custom #yk-cc-chip:not(.on):not(#zz1){background:linear-gradient(180deg,rgba(255,255,255,.18) 0%,rgba(255,255,255,.06) 46%,rgba(255,255,255,0) 50%),linear-gradient(#454545,#151515)!important;border:1px solid #eee!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.26),inset 0 -1px 0 rgba(0,0,0,.5)!important;color:#f5f5f5!important;border-radius:12px!important}
+html[data-theme="light"] #yk-custom #mode button:not(.on):not([aria-pressed="true"]):not(#zz1),
+html[data-theme="light"] #yk-custom .yk-grp-shape button:not(.on):not([aria-pressed="true"]):not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5),
+html[data-theme="light"] #yk-custom .yk-cust:not(.on),
+html[data-theme="light"] #yk-custom #thm button:not(.on):not([aria-pressed="true"]):not(#zz1),
+html[data-theme="light"] #yk-custom #yk-cc-chip:not(.on){border-color:var(--line)!important},
+html:not([data-theme]) #yk-custom #mode button:not(.on):not([aria-pressed="true"]):not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5),
+html:not([data-theme]) #yk-custom .yk-grp-shape button:not(.on):not([aria-pressed="true"]):not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5),
+html:not([data-theme]) #yk-custom .yk-cust:not(.on),
+html:not([data-theme]) #yk-custom #thm button:not(.on):not([aria-pressed="true"]):not(#zz1),
+html:not([data-theme]) #yk-custom #yk-cc-chip:not(.on){border-color:var(--line)!important}
 #yk-custom #yk-cc-chip .sw{border:2px solid rgba(255,255,255,.6)!important}
 #yk-custom #mode{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:6px!important}
 #yk-custom #mode button{min-width:0!important;width:100%!important;box-sizing:border-box!important}
@@ -158,7 +168,7 @@ CSS = """
 #yk-custom .yk-grp-shape button{min-width:0!important;width:100%!important;box-sizing:border-box!important}
 #yk-custom #mode button{height:38px!important;min-height:38px!important;max-height:38px!important;font-size:11px!important;padding:0 2px!important;border-radius:11px!important}
 #yk-custom #mode button:not(.on):not([aria-pressed="true"]):not(#zz1),
-#yk-custom .yk-grp-shape button:not(.on):not([aria-pressed="true"]):not(#zz1){background:linear-gradient(180deg,rgba(255,255,255,.18) 0%,rgba(255,255,255,.06) 46%,rgba(255,255,255,0) 50%),linear-gradient(#454545,#151515)!important;border:1px solid #eee!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.26),inset 0 -1px 0 rgba(0,0,0,.5)!important;color:var(--ink)!important}
+#yk-custom .yk-grp-shape button:not(.on):not([aria-pressed="true"]):not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5){background:linear-gradient(180deg,rgba(255,255,255,.18) 0%,rgba(255,255,255,.06) 46%,rgba(255,255,255,0) 50%),linear-gradient(#454545,#151515)!important;border:1px solid #eee!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.26),inset 0 -1px 0 rgba(0,0,0,.5)!important;color:#f5f5f5!important}
 #yk-shape-row{gap:8px}
 #yk-shape-row button{height:42px!important;min-height:42px!important;border-radius:11px!important;font-size:.84rem!important;padding:0 10px!important}
 #yk-shape-row{grid-template-columns:repeat(2,1fr)!important}
@@ -377,7 +387,7 @@ function paintThemes(){
   try{
     [].forEach.call(document.querySelectorAll('#thm button'),function(b){
       var sw=b.querySelector('.sw');if(!sw)return;
-      var c=getComputedStyle(sw).backgroundColor;
+      var c=(sw.style.background||'').trim()||getComputedStyle(sw).backgroundColor;
       var m=c.match(/[0-9]+/g);
       b.style.setProperty('--ykc',c);
       if(m){var r=+m[0],g=+m[1],bl=+m[2];var lum=(0.2126*r+0.7152*g+0.0722*bl)/255;
@@ -390,6 +400,43 @@ function paintThemes(){
 /* #acc and #gl stay in the DOM: the app theme() reads them and stops when they are gone */
 [_cAcc,_cGl].forEach(function(c){if(c&&!c.closest('.yk-modal')){cm.box.appendChild(c);c.style.display='none';c.setAttribute('aria-hidden','true')}});
 paintThemes();
+/* palette accent (exact, never the darkened --gb) + readable ink on it */
+(function(){
+  var last='';
+  function ink(h){ if(!/^#[0-9a-f]{6}$/i.test(h))return '#111111';
+    function lin(v){v=v/255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4)}
+    function lum(x){return 0.2126*lin(parseInt(x.substr(1,2),16))+0.7152*lin(parseInt(x.substr(3,2),16))+0.0722*lin(parseInt(x.substr(5,2),16))}
+    function cr(a,b){var x=Math.max(a,b),y=Math.min(a,b);return (x+0.05)/(y+0.05)}
+    var L=lum(h);return cr(L,1)>=cr(L,lum('#111111'))?'#ffffff':'#111111'; }
+  function setPal(){ try{
+      var t=JSON.parse(localStorage.getItem('yk-th')||'{}'),c=(t.c||'').trim();
+      if(!/^#[0-9a-f]{6}$/i.test(c))return;
+      var st=document.documentElement.style;
+      st.setProperty('--ykpal',c);
+      st.setProperty('--ykpink',ink(c));
+      st.setProperty('--gbfill',c);
+      st.setProperty('--on',ink(c));
+    }catch(_){} }
+  setPal();
+  try{new MutationObserver(setPal).observe(document.documentElement,{attributes:true,attributeFilter:['style','data-theme']});}catch(_){}
+})();
+/* ---------- X in the library player closes the song (same as the Quran player's stop) ---------- */
+(function(){
+  var nx=document.getElementById('npx');if(!nx)return;
+  nx.addEventListener('click',function(){
+    try{
+      try{if(typeof a!=='undefined'&&a){a.pause()}}catch(_){}
+      try{if(typeof o!=='undefined'&&o){o.pause()}}catch(_){}
+      try{if(window.YK&&YK.radioStop)YK.radioStop()}catch(_){}
+      try{if(typeof q!=='undefined'&&q&&q.length)q.length=0}catch(_){}
+      try{if(typeof qi!=='undefined')qi=-1}catch(_){}
+      try{if(typeof info==='function')info()}catch(_){}
+      try{if(typeof rq==='function')rq()}catch(_){}
+      try{var t=document.getElementById('ttl'),r=document.getElementById('art');
+        if(t)t.textContent='';if(r)r.textContent='';}catch(_){}
+    }catch(_){}
+  });
+})();
 /* ---------- new cards in order ---------- */
 var first=look.firstElementChild;
 var lookCard=el('div','card');
@@ -602,6 +649,26 @@ SHARE_APK = """        @JavascriptInterface
 
 """
 
+# --- accent split: pure palette colour for fills, the readable one stays for text ---
+_pats=[('background:var(--gb)','background:var(--gbfill,var(--gb))'),
+       ('border-color:var(--gb)','border-color:var(--gbfill,var(--gb))'),
+       ('border-inline-start-color:var(--gb)','border-inline-start-color:var(--gbfill,var(--gb))'),
+       ('border:2px solid var(--gb)','border:2px solid var(--gbfill,var(--gb))'),
+       ('border:1px solid var(--gb)','border:1px solid var(--gbfill,var(--gb))'),
+       ('outline:2px solid var(--gb)','outline:2px solid var(--gbfill,var(--gb))'),
+       ('accent-color:var(--gb)','accent-color:var(--gbfill,var(--gb))')]
+for _a,_b in _pats:
+    _n=s.count(_a)
+    if _n: s=s.replace(_a,_b)
+    print('accent fill %s -> %d'%(_a,_n))
+# Pro keeps the user's colour instead of forcing the YouSa lime
+_n=s.count("theme('#D5FE00','black')")
+s=s.replace("theme('#D5FE00','black')","theme(curC(),'black')")
+print('pro keeps current accent -> %d'%_n)
+# one-time migration must not overwrite the accent colour any more
+_n2=s.count("ls('yk-skin',1);ls('yk-th',{c:'#D5FE00',m:'black',g:0})")
+s=s.replace("ls('yk-skin',1);ls('yk-th',{c:'#D5FE00',m:'black',g:0})","ls('yk-skin',1)")
+print('migration colour override removed -> %d'%_n2)
 s=s.replace('</body>', JS+'</body>',1)
 io.open(p,'w',encoding='utf-8').write(s)
 print('lookfix applied: %d bytes'%len(s))
