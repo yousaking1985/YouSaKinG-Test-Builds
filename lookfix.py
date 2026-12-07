@@ -69,6 +69,13 @@ CSS = """
 #yk-custom .yk-lbl{margin:0 0 6px;font-size:.84rem;line-height:1.2}
 #yk-custom .yk-colgrid{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:6px!important}
 #yk-custom .yk-colgrid>*{min-width:0!important;width:100%!important;box-sizing:border-box!important}
+#yk-custom .yk-cust{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:4px!important;height:54px!important;min-height:54px!important;max-height:54px!important;width:100%!important;min-width:0!important;box-sizing:border-box!important;padding:3px 2px!important;border-radius:11px!important;background:var(--card)!important;border:1px solid var(--line)!important;color:var(--ink)!important;font-size:10.5px!important;line-height:1.05!important;white-space:normal!important;text-align:center!important}
+#yk-custom .yk-cust .sw{width:14px!important;height:14px!important;min-width:14px!important;border-radius:50%!important;flex:none!important;display:inline-block!important;margin:0!important;box-shadow:none!important}
+#yk-custom .yk-cust.on{background:var(--ykc)!important;border-color:var(--ykc)!important;color:var(--ykink)!important}
+#yk-custom .yk-cust.on .sw{background:transparent!important;border:2px solid var(--ykink)!important}
+#yk-custom .yk-hint{font-size:.72rem;color:var(--mute);margin:7px 0 0;line-height:1.45;text-align:start}
+#yk-delm .yk-modal{padding:18px 16px 16px;text-align:center}
+#yk-delm .yk-x{display:none!important}
 #yk-custom #yk-cc-chip .sw{width:14px!important;height:14px!important;min-width:14px!important;border-radius:50%!important;flex:none!important;display:inline-block!important}
 #yk-custom #yk-cc-chip{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:4px!important;padding:3px 2px!important;line-height:1.05!important;font-size:10.5px!important}
 #yk-custom #yk-cc-chip{height:54px!important;min-height:54px!important;max-height:54px!important;width:100%!important;min-width:0!important}
@@ -168,6 +175,96 @@ if(thm){
     cwrap.appendChild(cust);cgrid.appendChild(cwrap);
   }
   gcol.appendChild(cgrid);
+  /* ---------- custom saved colours ---------- */
+  var CGRID=cgrid,CUSTK='yk-cust',HINTK='yk-cust-hint',ARD='٠١٢٣٤٥٦٧٨٩';
+  function EN2(){try{return document.documentElement.lang==='en'}catch(e){return false}}
+  function custGet(){try{var a=JSON.parse(localStorage.getItem(CUSTK)||'[]');return Array.isArray(a)?a:[]}catch(e){return []}}
+  function custSet(a){try{localStorage.setItem(CUSTK,JSON.stringify(a))}catch(e){}}
+  function custNum(n){var t=''+n;return EN2()?t:t.split('').map(function(d){return ARD[+d]||d}).join('')}
+  function custInk(c){try{var h=c.replace('#','');var r=parseInt(h.substr(0,2),16),g=parseInt(h.substr(2,2),16),b=parseInt(h.substr(4,2),16);return (0.2126*r+0.7152*g+0.0722*b)/255>0.55?'#101010':'#ffffff'}catch(e){return '#ffffff'}}
+  function curMode(){try{return (JSON.parse(localStorage.getItem('yk-th')||'{}').m)||''}catch(e){return ''}}
+  var dm=null;
+  function custConfirm(i,c){
+    try{
+      if(!dm){
+        dm=modal('yk-delm','');
+        var h3=dm.box.querySelector('h3');if(h3)h3.style.display='none';
+        var dot=el('i','yk-dot');dot.style.cssText='display:inline-block;width:34px;height:34px;border-radius:50%;margin:0 0 10px';
+        var ttl=el('div','yk-dt');ttl.style.cssText='font-weight:800;font-size:1rem;margin:0 0 6px;color:var(--ink)';
+        var p2=el('p','yk-dp');p2.style.cssText='margin:0 0 14px;font-size:.82rem;line-height:1.5;color:var(--mute)';
+        var row=el('div','yk-drow');row.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px';
+        var yes=mk('button','yk-dyes','');yes.type='button';yes.style.cssText='height:44px;border-radius:12px;font-weight:800;background:#e5484d;color:#fff;border:0';
+        var no=mk('button','yk-dno','');no.type='button';no.style.cssText='height:44px;border-radius:12px;font-weight:700;background:var(--card);color:var(--ink);border:1px solid var(--line)';
+        row.appendChild(yes);row.appendChild(no);
+        dm.box.appendChild(dot);dm.box.appendChild(ttl);dm.box.appendChild(p2);dm.box.appendChild(row);
+        no.onclick=function(){dm.wrap.classList.remove('on')};
+        dm.wrap.addEventListener('click',function(e){if(e.target===dm.wrap)dm.wrap.classList.remove('on')});
+      }
+      dm.box.querySelector('.yk-dot').style.background=c;
+      dm.box.querySelector('.yk-dt').textContent=L('مخصص ','Custom ')+custNum(i+1);
+      dm.box.querySelector('.yk-dp').textContent=L('تحذف اللون ده من الشبكة؟ تقدر تضيفه تاني في أي وقت.','Remove this colour from the grid? You can add it again anytime.');
+      var y=dm.box.querySelector('.yk-dyes'),n2=dm.box.querySelector('.yk-dno');
+      y.textContent=L('حذف','Delete');n2.textContent=L('إلغاء','Cancel');
+      y.onclick=function(){
+        var a=custGet();if(i>=0&&i<a.length)a.splice(i,1);custSet(a);
+        dm.wrap.classList.remove('on');paintCust();
+      };
+      dm.wrap.classList.add('on');
+    }catch(_){}
+  }
+  function custChip(c,i){
+    var b=mk('button','yk-cust','');b.type='button';
+    b.style.setProperty('--ykc',c);b.style.setProperty('--ykink',custInk(c));
+    var d=mk('i','sw');d.style.background=c;b.appendChild(d);
+    b.appendChild(el('span','yk-clab',L('مخصص ','Custom ')+custNum(i+1)));
+    b.onclick=function(){
+      try{theme(c,curMode())}catch(e){}
+      [].forEach.call(CGRID.querySelectorAll('button'),function(x){x.classList.remove('on')});
+      b.classList.add('on');
+    };
+    var t=null;
+    b.addEventListener('pointerdown',function(){t=setTimeout(function(){custConfirm(i,c)},600)});
+    ['pointerup','pointerleave','pointercancel'].forEach(function(ev){b.addEventListener(ev,function(){if(t)clearTimeout(t)})});
+    b.addEventListener('contextmenu',function(e){e.preventDefault()});
+    return b;
+  }
+  var _hintShown=false;
+  function paintHint(){
+    try{
+      var h=cm.box.querySelector('#yk-cust-hint');
+      if(custGet().length&&(_hintShown||!localStorage.getItem(HINTK))){
+        if(!h){h=el('p','yk-hint',L('اضغط مطوّل على أي لون مخصص عشان تمسحه','Long-press any custom colour to remove it'));h.id='yk-cust-hint';gcol.appendChild(h)}
+        _hintShown=true;localStorage.setItem(HINTK,'1');
+      }else if(h){h.remove()}
+    }catch(_){}
+  }
+  function paintCust(){
+    try{
+      if(!CGRID)return;
+      [].forEach.call(CGRID.querySelectorAll('.yk-cust'),function(e){e.remove()});
+      var sel='';try{sel=(JSON.parse(localStorage.getItem('yk-th')||'{}').c)||''}catch(e){}
+      custGet().forEach(function(c,i){
+        var b=custChip(c,i);CGRID.appendChild(b);
+        if(sel&&sel.toLowerCase()===(''+c).toLowerCase())b.classList.add('on');
+      });
+      paintHint();
+    }catch(_){}
+  }
+  function custAdd(c){
+    try{
+      if(!c)return;c=(''+c).toLowerCase();
+      if(!/^#[0-9a-f]{6}$/.test(c))return;
+      var a=custGet(),i=a.indexOf(c);
+      if(i<0){a.push(c);custSet(a)}
+      paintCust();
+    }catch(_){}
+  }
+  if(cc){
+    var _ct=null;
+    cc.addEventListener('input',function(){if(_ct)clearTimeout(_ct);_ct=setTimeout(function(){custAdd(cc.value)},900)});
+    cc.addEventListener('change',function(){custAdd(cc.value)});
+  }
+  paintCust();
 }
 if(shape){shape.style.marginTop='0'}
 function paintThemes(){
@@ -218,6 +315,7 @@ function relang(){
     artM.box.querySelector('h3').textContent=L('المطربين','Artists');
     var c=cm.box.querySelector('#yk-cc-chip .yk-clab');if(c)c.textContent=L('مخصص','Custom');
     var lb=cm.box.querySelector('.yk-grp-shape .yk-lbl');if(lb)lb.textContent=L('شكل الأزرار','Button shape');
+    if(typeof paintCust==='function')paintCust();
   }catch(_){}
 }
 lookCard.onclick=function(){try{relang();paintThemes();shapeGrp()}catch(_){}cm.wrap.classList.add('on')};
