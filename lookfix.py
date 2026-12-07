@@ -75,6 +75,9 @@ CSS = """
 #t-look:not([hidden]){display:flex!important;flex-direction:column;min-height:calc(100vh - 150px)}
 #t-look .credit{margin-top:auto}
 html body #t-look #bgst{font-size:12px!important;line-height:1.3!important}
+html body #t-online #onnp #yk-onx#yk-onx#yk-onx{inset-inline-end:6px!important}
+html body #t-online #onnp#onnp span#onnt#onnt#onnt{padding-inline-end:46px!important;margin-inline-end:42px!important;max-width:calc(100% - 58px)!important}
+html body #np #npx#npx,html body #np #lsz#lsz{width:45px!important;min-width:45px!important;height:44px!important;min-height:44px!important;padding:6px!important;box-sizing:border-box!important}
 .yk-row{display:flex;align-items:center;gap:8px}
 .yk-row .yk-t{flex:1;font-weight:700;font-size:.95rem}
 .yk-row .yk-c{color:var(--mute);font-size:.78rem}
@@ -427,22 +430,23 @@ paintThemes();
   setPal();
   try{new MutationObserver(setPal).observe(document.documentElement,{attributes:true,attributeFilter:['style','data-theme']});}catch(_){}
 })();
-/* ---------- X in the library player closes the song (same as the Quran player's stop) ---------- */
+/* ---------- X on the online player row stops the song (like the Quran player's X); the big player's X only closes ---------- */
 (function(){
-  var nx=document.getElementById('npx');if(!nx)return;
-  nx.addEventListener('click',function(){
-    try{
-      try{if(typeof a!=='undefined'&&a){a.pause()}}catch(_){}
-      try{if(typeof o!=='undefined'&&o){o.pause()}}catch(_){}
-      try{if(window.YK&&YK.radioStop)YK.radioStop()}catch(_){}
-      try{if(typeof q!=='undefined'&&q&&q.length)q.length=0}catch(_){}
-      try{if(typeof qi!=='undefined')qi=-1}catch(_){}
-      try{if(typeof info==='function')info()}catch(_){}
-      try{if(typeof rq==='function')rq()}catch(_){}
-      try{var t=document.getElementById('ttl'),r=document.getElementById('art');
-        if(t)t.textContent='';if(r)r.textContent='';}catch(_){}
-    }catch(_){}
-  });
+  function stopAll(){
+    try{if(typeof a!=='undefined'&&a){a.pause()}}catch(_){}
+    try{if(typeof o!=='undefined'&&o){o.pause()}}catch(_){}
+    try{if(window.YK&&YK.radioStop)YK.radioStop()}catch(_){}
+    try{if(typeof q!=='undefined'&&q&&q.length)q.length=0}catch(_){}
+    try{if(typeof qi!=='undefined')qi=-1}catch(_){}
+    try{if(typeof info==='function')info()}catch(_){}
+    try{if(typeof rq==='function')rq()}catch(_){}
+    try{var t=document.getElementById('ttl'),r=document.getElementById('art');
+      if(t)t.textContent='';if(r)r.textContent='';}catch(_){}
+  }
+  document.addEventListener('click',function(e){
+    var el=e.target;if(!el||!el.closest)return;if(!el.closest('#yk-onx'))return;
+    stopAll();var p=document.getElementById('onnp');if(p)p.hidden=true;
+  },true);
 })();
 /* ---------- new cards in order ---------- */
 var first=look.firstElementChild;
