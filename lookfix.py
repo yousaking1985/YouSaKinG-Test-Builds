@@ -67,9 +67,13 @@ CSS = """
 #yk-custom .yk-modal{padding:14px 14px 12px}
 #yk-custom .yk-grp{margin-bottom:11px}
 #yk-custom .yk-lbl{margin:0 0 6px;font-size:.84rem;line-height:1.2}
-#yk-custom #thm{grid-template-columns:repeat(5,1fr)!important;gap:6px!important}
-#yk-custom #thm button{height:54px!important;font-size:11px!important;gap:4px!important;padding:4px 1px!important;border-radius:11px!important}
+#yk-custom .yk-colgrid{display:grid!important;grid-template-columns:repeat(5,1fr);gap:6px}
+#yk-custom .yk-colgrid #thm{display:contents!important}
+#yk-custom .yk-colgrid .yk-crow{display:contents!important}
+#yk-custom #thm button{height:54px!important;font-size:10.5px!important;gap:4px!important;padding:3px 2px!important;border-radius:11px!important;white-space:normal!important;line-height:1.05!important;text-align:center!important}
 #yk-custom #thm .sw{width:14px!important;height:14px!important}
+#yk-custom #thm button.on{background:var(--ykc)!important;border-color:var(--ykc)!important;color:var(--ykink)!important}
+#yk-custom #thm button.on .sw{background:transparent!important;border:2px solid var(--ykink)!important;box-shadow:none!important}
 #yk-custom #mode{grid-template-columns:repeat(5,1fr)!important;gap:6px!important}
 #yk-custom #mode button{height:38px!important;font-size:11px!important;padding:0 2px!important;border-radius:11px!important}
 #yk-shape-row{gap:8px}
@@ -89,7 +93,10 @@ CSS = """
 .yk-rk{width:22px;height:22px;border-radius:50%;background:var(--bg);border:1px solid var(--line);display:grid;
  place-items:center;font-size:.72rem;color:var(--mute);flex:0 0 auto}
 .yk-nm{flex:1;font-weight:700}.yk-pl{color:var(--mute);font-size:.76rem}
-#yk-cc2{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+#yk-custom .yk-crow{display:flex;gap:6px;margin-top:6px}
+#yk-custom .yk-crow button{height:34px!important;min-height:34px!important;font-size:11px!important;padding:0 10px!important;border-radius:10px!important;display:flex!important;align-items:center!important;gap:6px!important}
+#yk-custom .yk-crow .sw{width:14px!important;height:14px!important;margin:0!important}
+#yk-custom #cc{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 </style>
 """
 s=s.replace('</head>', CSS+'</head>',1)
@@ -138,18 +145,40 @@ if(mode){mode.style.marginTop='0';grp(L('الخلفية','Background'),mode)}
 /* free colour: keep the hidden input, add a «مخصص» chip */
 var cc=document.getElementById('cc');
 if(thm){
-  if(cc){cc.id='yk-cc2';thm.parentNode&&thm.parentNode.appendChild(cc);
+  var gcol=grp(L('اللون','Color'));
+  var cgrid=el('div','yk-colgrid');
+  cgrid.appendChild(thm);
+  if(cc){
+    /* keep #thm children exactly the app's theme chips: the app maps them by index */
+    /* keep id='cc': the app theme() writes into it and stops if it is missing */
+    cm.box.appendChild(cc);
+    var cwrap=el('div','yk-crow');
     var cust=mk('button',null,L('مخصص','Custom'));cust.id='yk-cc-chip';
     cust.type='button';cust.style.borderStyle='dashed';
     var dot=mk('i','sw');dot.style.background='conic-gradient(#ff5a5a,#ffd45a,#7dff8a,#5ad4ff,#b98aff,#ff5a5a)';cust.appendChild(dot);
     cust.onclick=function(){cc.click()};
-    thm.appendChild(cust);
+    cwrap.appendChild(cust);cgrid.appendChild(cwrap);
   }
-  grp(L('اللون','Color'),thm);
+  gcol.appendChild(cgrid);
 }
-if(shape){shape.style.marginTop='0';grp(L('الأزرار','Buttons'),shape)}
+if(shape){shape.style.marginTop='0'}
+function paintThemes(){
+  try{
+    [].forEach.call(document.querySelectorAll('#thm button'),function(b){
+      var sw=b.querySelector('.sw');if(!sw)return;
+      var c=getComputedStyle(sw).backgroundColor;
+      var m=c.match(/[0-9]+/g);
+      b.style.setProperty('--ykc',c);
+      if(m){var r=+m[0],g=+m[1],bl=+m[2];var lum=(0.2126*r+0.7152*g+0.0722*bl)/255;
+        b.style.setProperty('--ykink',lum>0.55?'#101010':'#ffffff');}
+    });
+  }catch(_){}
+}
 /* ---------- remove the old cards ---------- */
-[_cAcc,_cMode,_cThm,_cGl].forEach(function(c){if(c&&!c.closest('.yk-modal'))c.remove()});
+[_cMode,_cThm].forEach(function(c){if(c&&!c.closest('.yk-modal'))c.remove()});
+/* #acc and #gl stay in the DOM: the app theme() reads them and stops when they are gone */
+[_cAcc,_cGl].forEach(function(c){if(c&&!c.closest('.yk-modal')){cm.box.appendChild(c);c.style.display='none';c.setAttribute('aria-hidden','true')}});
+paintThemes();
 /* ---------- new cards in order ---------- */
 var first=look.firstElementChild;
 var lookCard=el('div','card');
@@ -162,6 +191,15 @@ function shapeGrp(){
   if(par&&par.classList&&par.classList.contains('yk-grp-shape'))return;
   var g=el('div','yk-grp yk-grp-shape');g.appendChild(el('p','yk-lbl',L('شكل الأزرار','Button shape')));
   g.appendChild(sh);cm.box.appendChild(g);
+  /* drop the empty card/group the app left behind after the row moved out */
+  [].slice.call(cm.box.children).forEach(function(c){
+    if(c===g)return;
+    if(!c.classList)return;
+    if(!(c.classList.contains('yk-grp')||c.classList.contains('card')))return;
+    if(c.querySelector('button')||c.querySelector('input')||c.querySelector('select'))return;
+    if(c.style&&c.style.display==='none')return;
+    if(c.textContent.trim().length<=24)c.remove();
+  });
 }
 function relang(){
   try{
@@ -174,7 +212,7 @@ function relang(){
     var lb=cm.box.querySelector('.yk-grp-shape .yk-lbl');if(lb)lb.textContent=L('شكل الأزرار','Button shape');
   }catch(_){}
 }
-lookCard.onclick=function(){try{relang();shapeGrp()}catch(_){}cm.wrap.classList.add('on')};
+lookCard.onclick=function(){try{relang();paintThemes();shapeGrp()}catch(_){}cm.wrap.classList.add('on')};
 setTimeout(function(){try{shapeGrp()}catch(_){}},1500);
 look.insertBefore(lookCard,first);
 var upd=document.getElementById('updc');
@@ -268,21 +306,19 @@ if(sc){
   sc.onclick=function(){relang();renderStats();fillStatsMenu();sm.wrap.classList.add('on')};
   var tools=el('div','card');
   tools.appendChild(el('p','yk-lbl',L('أدوات','Tools')));
-  var tr=el('div','row');tr.style.marginTop='0';
-  var bg=document.getElementById('bgbtn');
-  if(bg){tr.appendChild(bg);bg.textContent=L('التشغيل في الخلفية','Background playback');bg.style.flex='1 1 42%'}
   var bk=document.getElementById('bkE');
+  var bki=document.getElementById('bkI');
   var bcard0=document.getElementById('bgc');
   var bkcard0=bk&&bk.closest('.card');
-  if(bk){tr.appendChild(bk);bk.textContent=L('نسخة احتياطية','Backup');bk.style.flex='1 1 42%'}
-  tools.appendChild(tr);
-  var bki=document.getElementById('bkI');
-  if(bki){bki.textContent=L('استرجاع من ملف','Restore from file');bki.className='';
-    bki.style.cssText='flex:1 1 100%;min-height:44px;padding:6px 12px;border-radius:12px;font-size:.85rem';
-    var r2=el('div','row');r2.style.marginTop='8px';r2.appendChild(bki);tools.appendChild(r2)}
+  var r1=el('div','row');r1.style.marginTop='0';
+  if(bk){bk.textContent=L('نسخة احتياطية','Backup');bk.style.cssText='flex:1 1 0;min-width:0;min-height:44px;padding:6px 8px;border-radius:12px;font-size:.85rem';r1.appendChild(bk)}
+  if(bki){bki.textContent=L('استرجاع النسخة','Restore backup');bki.className='';bki.style.cssText='flex:1 1 0;min-width:0;min-height:44px;padding:6px 8px;border-radius:12px;font-size:.85rem';r1.appendChild(bki)}
+  tools.appendChild(r1);
+  var bg=document.getElementById('bgbtn');
+  if(bg){bg.textContent=L('التشغيل في الخلفية','Background playback');bg.style.cssText='flex:1 1 100%;min-height:44px;padding:6px 12px;border-radius:12px;font-size:.85rem';var r2=el('div','row');r2.style.marginTop='8px';r2.appendChild(bg);tools.appendChild(r2)}
   var bkt=document.getElementById('bkT');if(bkt){bkt.style.display='none';tools.appendChild(bkt)}
   var bkm=document.getElementById('bkm');if(bkm){bkm.style.display='none';tools.appendChild(bkm)}
-  var bgst=document.getElementById('bgst');if(bgst)tools.appendChild(bgst);
+  var bgst=document.getElementById('bgst');if(bgst){bgst.style.marginTop='6px';tools.appendChild(bgst)}
   look.insertBefore(tools,sc);
   var _inst=document.getElementById('inst'),_instC=_inst&&_inst.closest('.card'),_cr=look.querySelector('.credit');
   if(_instC){
