@@ -62,7 +62,7 @@ jobs:
           python3 checkfix.py src
           grep -q 'yk_check' src/app/src/main/java/com/YouSaKinG/app/YkFcmService.java || { echo "checkfix did not apply (service)"; exit 1; }
           grep -q 'updater().check(forced)' src/app/src/main/java/com/YouSaKinG/app/MainActivity.java || { echo "checkfix did not apply (resume)"; exit 1; }
-          grep -q '60L \* 60 \* 1000' src/app/src/main/java/com/YouSaKinG/app/MainActivity.java || { echo "checkfix did not apply (interval)"; exit 1; }
+          grep -q 'lastFgCheck > 60L' src/app/src/main/java/com/YouSaKinG/app/MainActivity.java || { echo "checkfix did not apply (interval)"; exit 1; }
           echo "checkfix applied: notification tap forces an update check, resume window 60s"
           if [ -n "${GS:-}" ]; then
             printf '%s' "$GS" | base64 -d > src/app/google-services.json
