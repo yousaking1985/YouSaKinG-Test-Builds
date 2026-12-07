@@ -74,6 +74,7 @@ CSS = """
 <style id="yk-look2-css">
 #t-look:not([hidden]){display:flex!important;flex-direction:column;min-height:calc(100vh - 150px)}
 #t-look .credit{margin-top:auto}
+html body #t-look #bgst{font-size:12px!important;line-height:1.3!important}
 .yk-row{display:flex;align-items:center;gap:8px}
 .yk-row .yk-t{flex:1;font-weight:700;font-size:.95rem}
 .yk-row .yk-c{color:var(--mute);font-size:.78rem}
