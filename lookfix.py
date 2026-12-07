@@ -22,6 +22,12 @@ CSS = """
 .yk-modalwrap.on{display:flex}
 .yk-modal{position:relative;width:100%;max-width:372px;max-height:86vh;overflow:auto;background:var(--card);
  border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.yk-modal h3{margin:0 0 10px;font-size:1.05rem;padding-inline-end:44px;text-align:start}
+#yk-custom .yk-x:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5),
+#yk-statsm .yk-x:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5),
+#yk-chartm .yk-x:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5),
+#yk-songsm .yk-x:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5),
+#yk-artm .yk-x:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5){position:absolute!important;top:10px!important;inset-inline-end:10px!important;inset-inline-start:auto!important;width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;max-width:34px!important;padding:0!important;border-radius:50%!important;display:grid!important;place-items:center!important;font-size:1rem!important;line-height:1!important;z-index:2!important;flex:none!important}
 #yk-custom button:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5),
 #yk-statsm button:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5),
 #yk-chartm button:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5),
@@ -58,6 +64,16 @@ CSS = """
 #yk-songsm .yk-chev:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5),
 #yk-artm .yk-chev:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5){color:var(--mute)!important}
 .yk-grp{margin-bottom:12px}
+#yk-custom .yk-modal{padding:14px 14px 12px}
+#yk-custom .yk-grp{margin-bottom:11px}
+#yk-custom .yk-lbl{margin:0 0 6px;font-size:.84rem;line-height:1.2}
+#yk-custom #thm{grid-template-columns:repeat(5,1fr)!important;gap:6px!important}
+#yk-custom #thm button{height:54px!important;font-size:11px!important;gap:4px!important;padding:4px 1px!important;border-radius:11px!important}
+#yk-custom #thm .sw{width:14px!important;height:14px!important}
+#yk-custom #mode{grid-template-columns:repeat(5,1fr)!important;gap:6px!important}
+#yk-custom #mode button{height:38px!important;font-size:11px!important;padding:0 2px!important;border-radius:11px!important}
+#yk-shape-row{gap:8px}
+#yk-shape-row button{height:42px!important;min-height:42px!important;border-radius:11px!important;font-size:.84rem!important;padding:0 10px!important}
 #yk-shape-row{grid-template-columns:repeat(2,1fr)!important}
 .yk-grp:last-child{margin-bottom:0}
 .yk-opt{display:flex;align-items:center;gap:10px;padding:14px 12px;border:1px solid var(--line);border-radius:14px;
@@ -123,7 +139,7 @@ if(mode){mode.style.marginTop='0';grp(L('الخلفية','Background'),mode)}
 var cc=document.getElementById('cc');
 if(thm){
   if(cc){cc.id='yk-cc2';thm.parentNode&&thm.parentNode.appendChild(cc);
-    var cust=mk('button',null,L('مخصص','Custom'));
+    var cust=mk('button',null,L('مخصص','Custom'));cust.id='yk-cc-chip';
     cust.type='button';cust.style.borderStyle='dashed';
     var dot=mk('i','sw');dot.style.background='conic-gradient(#ff5a5a,#ffd45a,#7dff8a,#5ad4ff,#b98aff,#ff5a5a)';cust.appendChild(dot);
     cust.onclick=function(){cc.click()};
@@ -140,7 +156,26 @@ var lookCard=el('div','card');
 lookCard.appendChild(el('div','yk-row','<span class="yk-t">'+L('المظهر','Appearance')+'</span>'+
   '<span class="yk-c">'+L('تخصيص الألوان والأزرار','Colors and buttons')+'</span><span class="yk-chev">›</span>'));
 lookCard.style.cursor='pointer';
-lookCard.onclick=function(){cm.wrap.classList.add('on')};
+function shapeGrp(){
+  var sh=document.getElementById('yk-shape-row');if(!sh)return;
+  var par=sh.parentNode;
+  if(par&&par.classList&&par.classList.contains('yk-grp-shape'))return;
+  var g=el('div','yk-grp yk-grp-shape');g.appendChild(el('p','yk-lbl',L('شكل الأزرار','Button shape')));
+  g.appendChild(sh);cm.box.appendChild(g);
+}
+function relang(){
+  try{
+    cm.box.querySelector('h3').textContent=L('تخصيص','Customize');
+    sm.box.querySelector('h3').textContent=L('إحصائيات الاستماع','Listening stats');
+    chartM.box.querySelector('h3').textContent=L('الرسم البياني','Chart');
+    songsM.box.querySelector('h3').textContent=L('الأغاني','Songs');
+    artM.box.querySelector('h3').textContent=L('المطربين','Artists');
+    var c=document.getElementById('yk-cc-chip');if(c&&c.firstChild)c.firstChild.textContent=L('مخصص','Custom');
+    var lb=cm.box.querySelector('.yk-grp-shape .yk-lbl');if(lb)lb.textContent=L('شكل الأزرار','Button shape');
+  }catch(_){}
+}
+lookCard.onclick=function(){try{relang();shapeGrp()}catch(_){}cm.wrap.classList.add('on')};
+setTimeout(function(){try{shapeGrp()}catch(_){}},1500);
 look.insertBefore(lookCard,first);
 var upd=document.getElementById('updc');
 if(upd){
@@ -182,7 +217,7 @@ function renderStats(){
     r.appendChild(mk('span','yk-c',(d.tot!=null?fmtT(d.tot):'-')+' · '+(d.pl||0)+' '+L('تشغيل','plays')));
     r.appendChild(mk('span','yk-chev','▾'));
     sc.appendChild(r);sc.style.cursor='pointer';
-    sc.onclick=function(){fillStatsMenu();sm.wrap.classList.add('on')};
+    sc.onclick=function(){relang();fillStatsMenu();sm.wrap.classList.add('on')};
   }
   try{buildSubs()}catch(_){}
 }
@@ -221,7 +256,7 @@ function fillStatsMenu(){
   var body=el('div','yk-body');
   [[L('الرسم البياني','Chart'),chartM],[L('الأغاني','Songs'),songsM],[L('المطربين','Artists'),artM]].forEach(function(it){
     var o=mk('button','yk-opt',it[0]);var _ch=mk('span','yk-chev','›');o.appendChild(_ch);o.type='button';
-    o.onclick=function(){try{buildSubs()}catch(_){}it[1].wrap.classList.add('on')};body.appendChild(o)});
+    o.onclick=function(){relang();try{buildSubs()}catch(_){}it[1].wrap.classList.add('on')};body.appendChild(o)});
   b.appendChild(body);
 }
 if(sc){
@@ -230,7 +265,7 @@ if(sc){
   row.appendChild(mk('span','yk-c','-'));
   row.appendChild(mk('span','yk-chev','▾'));
   sc.innerHTML='';sc.appendChild(row);sc.style.cursor='pointer';
-  sc.onclick=function(){renderStats();fillStatsMenu();sm.wrap.classList.add('on')};
+  sc.onclick=function(){relang();renderStats();fillStatsMenu();sm.wrap.classList.add('on')};
   var tools=el('div','card');
   tools.appendChild(el('p','yk-lbl',L('أدوات','Tools')));
   var tr=el('div','row');tr.style.marginTop='0';
