@@ -75,8 +75,8 @@ CSS = """
 #t-look:not([hidden]){display:flex!important;flex-direction:column;min-height:calc(100vh - 150px)}
 #t-look .credit{margin-top:auto}
 html body #t-look #bgst{font-size:12px!important;line-height:1.3!important}
-html body #t-online #onnp #yk-onx#yk-onx#yk-onx{inset-inline-end:6px!important}
-html body #t-online #onnp#onnp span#onnt#onnt#onnt{padding-inline-end:46px!important;margin-inline-end:42px!important;max-width:calc(100% - 58px)!important}
+html body #t-online #onnp #yk-onx#yk-onx#yk-onx{inset-inline-end:2px!important}
+html body #t-online #onnp#onnp span#onnt#onnt#onnt{padding-inline-end:42px!important;margin-inline-end:38px!important;max-width:calc(100% - 54px)!important}
 html body #np #npx#npx,html body #np #lsz#lsz{width:45px!important;min-width:45px!important;height:44px!important;min-height:44px!important;padding:6px!important;box-sizing:border-box!important}
 .yk-row{display:flex;align-items:center;gap:8px}
 .yk-row .yk-t{flex:1;font-weight:700;font-size:.95rem}
