@@ -91,7 +91,6 @@ CSS = """
 #yk-chartm .yk-x:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5),
 #yk-songsm .yk-x:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5),
 #yk-artm .yk-x:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5){position:absolute!important;top:10px!important;inset-inline-end:10px!important;inset-inline-start:auto!important;width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;max-width:34px!important;padding:0!important;border-radius:50%!important;display:grid!important;place-items:center!important;font-size:1rem!important;line-height:1!important;z-index:2!important;flex:none!important}
-#yk-custom button:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5),
 #yk-statsm button:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5),
 #yk-chartm button:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5),
 #yk-songsm button:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5),
@@ -132,10 +131,10 @@ CSS = """
 #yk-custom .yk-lbl{margin:0 0 6px;font-size:.84rem;line-height:1.2}
 #yk-custom .yk-colgrid{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:6px!important}
 #yk-custom .yk-colgrid>*{min-width:0!important;width:100%!important;box-sizing:border-box!important}
-#yk-custom .yk-cust{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:4px!important;height:54px!important;min-height:54px!important;max-height:54px!important;width:100%!important;min-width:0!important;box-sizing:border-box!important;padding:3px 2px!important;border-radius:11px!important;background:var(--card)!important;border:1px solid var(--line)!important;color:var(--ink)!important;font-size:10.5px!important;line-height:1.05!important;white-space:normal!important;text-align:center!important}
+#yk-custom .yk-cust{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:4px!important;height:54px!important;min-height:54px!important;max-height:54px!important;width:100%!important;min-width:0!important;box-sizing:border-box!important;padding:3px 2px!important;border-radius:12px!important;background:linear-gradient(180deg,rgba(255,255,255,.18) 0%,rgba(255,255,255,.06) 46%,rgba(255,255,255,0) 50%),linear-gradient(#454545,#151515)!important;border:1px solid #eee!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.26),inset 0 -1px 0 rgba(0,0,0,.5)!important;color:var(--ink)!important;font-size:10.5px!important;line-height:1.05!important;white-space:normal!important;text-align:center!important}
 #yk-custom .yk-cust .sw{width:14px!important;height:14px!important;min-width:14px!important;border-radius:50%!important;flex:none!important;display:inline-block!important;margin:0!important;box-shadow:none!important}
-#yk-custom .yk-cust.on{background:var(--ykc)!important;border-color:var(--ykc)!important;color:var(--ykink)!important}
-#yk-custom .yk-cust.on .sw{background:transparent!important;border:2px solid var(--ykink)!important}
+#yk-custom .yk-cust.on{background:var(--ykc)!important;border:2px solid var(--ykc)!important;color:var(--ykink)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.26)!important}
+#yk-custom .yk-cust.on .sw{background:transparent!important;border:2px solid var(--ykink)!important;box-shadow:none!important}
 #yk-ccm .yk-modal{padding:18px 16px 16px;text-align:center}
 #yk-ccm .yk-x{display:none!important}
 #yk-custom .yk-hint{font-size:.72rem;color:var(--mute);margin:7px 0 0;line-height:1.45;text-align:start}
@@ -150,11 +149,16 @@ CSS = """
 #yk-custom #thm .sw{width:14px!important;height:14px!important}
 #yk-custom #thm button.on{background:var(--ykc)!important;border-color:var(--ykc)!important;color:var(--ykink)!important}
 #yk-custom #thm button.on .sw{background:transparent!important;border:2px solid var(--ykink)!important;box-shadow:none!important}
+#yk-custom #thm button:not(.on):not([aria-pressed="true"]):not(#zz1),
+#yk-custom #yk-cc-chip:not(.on):not(#zz1){background:linear-gradient(180deg,rgba(255,255,255,.18) 0%,rgba(255,255,255,.06) 46%,rgba(255,255,255,0) 50%),linear-gradient(#454545,#151515)!important;border:1px solid #eee!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.26),inset 0 -1px 0 rgba(0,0,0,.5)!important;color:var(--ink)!important;border-radius:12px!important}
+#yk-custom #yk-cc-chip .sw{border:2px solid rgba(255,255,255,.6)!important}
 #yk-custom #mode{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:6px!important}
 #yk-custom #mode button{min-width:0!important;width:100%!important;box-sizing:border-box!important}
 #yk-custom .yk-grp-shape>div{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important}
 #yk-custom .yk-grp-shape button{min-width:0!important;width:100%!important;box-sizing:border-box!important}
 #yk-custom #mode button{height:38px!important;min-height:38px!important;max-height:38px!important;font-size:11px!important;padding:0 2px!important;border-radius:11px!important}
+#yk-custom #mode button:not(.on):not([aria-pressed="true"]):not(#zz1),
+#yk-custom .yk-grp-shape button:not(.on):not([aria-pressed="true"]):not(#zz1){background:linear-gradient(180deg,rgba(255,255,255,.18) 0%,rgba(255,255,255,.06) 46%,rgba(255,255,255,0) 50%),linear-gradient(#454545,#151515)!important;border:1px solid #eee!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.26),inset 0 -1px 0 rgba(0,0,0,.5)!important;color:var(--ink)!important}
 #yk-shape-row{gap:8px}
 #yk-shape-row button{height:42px!important;min-height:42px!important;border-radius:11px!important;font-size:.84rem!important;padding:0 10px!important}
 #yk-shape-row{grid-template-columns:repeat(2,1fr)!important}
@@ -179,10 +183,14 @@ CSS = """
 /*yk-fit1 no-scroll appearance page*/
 #t-look:not([hidden]){min-height:calc(100vh - 141px)!important}
 body:has(#t-look:not([hidden])) main{padding-bottom:8px!important}
-#t-look .card{padding:12px!important;margin-bottom:8px!important}
+#t-look .card{padding:11px!important;margin-bottom:6px!important}
 #t-look .yk-row button{min-height:42px!important}
 #t-look .yk-share2{margin-top:6px!important}
-#t-look .credit .yk-fb{width:28px!important;height:28px!important;margin:6px auto 4px!important;border-radius:7px!important}
+.yk-rowbtn{display:flex!important;align-items:center!important;gap:8px!important;width:100%!important;min-height:40px!important;padding:6px 12px!important;border-radius:12px!important;text-align:start!important;font-size:.9rem!important;box-sizing:border-box!important}
+.yk-rowbtn .yk-t{flex:1;font-weight:700;font-size:.95rem;text-align:start;color:inherit}
+.yk-rowbtn .yk-c{color:inherit;opacity:.72;font-size:.78rem}
+.yk-rowbtn .yk-chev{color:inherit;opacity:.72;font-size:.9rem}
+#t-look .credit .yk-fb{width:28px!important;height:28px!important;margin:4px auto 2px!important;border-radius:7px!important}
 #t-look .credit .yk-fb svg{width:28px!important;height:28px!important;border-radius:7px!important}
 </style>
 """
@@ -385,8 +393,9 @@ paintThemes();
 /* ---------- new cards in order ---------- */
 var first=look.firstElementChild;
 var lookCard=el('div','card');
-lookCard.appendChild(el('div','yk-row','<span class="yk-t">'+L('المظهر','Appearance')+'</span>'+
-  '<span class="yk-c">'+L('تخصيص الألوان والأزرار','Colors and buttons')+'</span><span class="yk-chev">›</span>'));
+var lrow=el('button','yk-row yk-rowbtn','<span class="yk-t">'+L('المظهر','Appearance')+'</span>'+
+  '<span class="yk-c">'+L('تخصيص الألوان والأزرار','Colors and buttons')+'</span><span class="yk-chev">›</span>');
+lrow.type='button';lookCard.appendChild(lrow);
 lookCard.style.cursor='pointer';
 function shapeGrp(){
   var sh=document.getElementById('yk-shape-row');if(!sh)return;
@@ -475,7 +484,7 @@ function renderStats(){
   /* line */
   if(sc){
     sc.innerHTML='';
-    var r=el('div','yk-row');
+    var r=el('button','yk-row yk-rowbtn');r.type='button';
     r.appendChild(mk('span','yk-t',L('إحصائيات الاستماع','Listening stats')));
     r.appendChild(mk('span','yk-c',(d.tot!=null?fmtT(d.tot):'-')+' · '+(d.pl||0)+' '+L('تشغيل','plays')));
     r.appendChild(mk('span','yk-chev','▾'));
