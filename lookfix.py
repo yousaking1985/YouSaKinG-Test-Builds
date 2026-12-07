@@ -45,6 +45,22 @@ if os.path.exists(_J):
 
 p=W+'/index.html'
 s=io.open(p,encoding='utf-8').read()
+# The app's own dictionary is Arabic->English and setLang() walks the DOM with it, so any
+# Arabic label this redesign adds must be in it too or it stays Arabic in English mode.
+EN_ADD = '/*yk-en-add*/Object.assign(EN,' + '{"تخصيص الألوان والأزرار": "Colors and buttons", "تحديث البرنامج": "App update", "شارك البرنامج": "Share the app", "لينك أو ملف البرنامج": "link or the app file", "أدوات": "Tools", "استرجاع النسخة": "Restore backup", "تخصيص": "Customize", "مخصص": "Custom", "اضغط مطوّل على أي لون مخصص عشان تمسحه": "Long-press any custom colour to remove it", "شكل الأزرار": "Button shape", "الرسم البياني": "Chart", "المطربين": "Artists", "المطوّر": "Author", "تصميم وتطوير": "Designed & Developed By", "شكراً لاستخدامك البرنامج": "Thank you for trying my app"}' + ');'
+if 'function setLang(l)' in s and 'yk-en-add' not in s:
+    s = s.replace('function setLang(l)', EN_ADD + 'function setLang(l)', 1)
+    print('lookfix: EN dictionary extended with %d entries' % len({'تخصيص الألوان والأزرار': 'Colors and buttons', 'تحديث البرنامج': 'App update', 'شارك البرنامج': 'Share the app', 'لينك أو ملف البرنامج': 'link or the app file', 'أدوات': 'Tools', 'استرجاع النسخة': 'Restore backup', 'تخصيص': 'Customize', 'مخصص': 'Custom', 'اضغط مطوّل على أي لون مخصص عشان تمسحه': 'Long-press any custom colour to remove it', 'شكل الأزرار': 'Button shape', 'الرسم البياني': 'Chart', 'المطربين': 'Artists'}))
+# the footer signature follows the interface language: Arabic source, English through the dict
+CREDIT_OLD = re.compile(r'<div class="credit"[^>]*>\s*<small>Author</small>\s*<p>Designed &amp; Developed By <b>YouSa</b></p>\s*<span>Thank you for trying my app</span>')
+CREDIT_NEW = ('<div class="credit"><small>\u0627\u0644\u0645\u0637\u0648\u0651\u0631</small>'
+              '<p>\u062a\u0635\u0645\u064a\u0645 \u0648\u062a\u0637\u0648\u064a\u0631 <b>YouSa</b></p>'
+              '<a class="yk-fb" href="https://www.facebook.com/share/1Gs2sLAS4A/" aria-label="Facebook" rel="noopener">'
+              '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="0" y="0" width="24" height="24" rx="5.4" fill="#1877F2"/><g transform="translate(7.15,4.2) scale(0.0305)"><path fill="#ffffff" d="M279.14 288l14.22-92.66h-88.91v-60.13c0-25.35 12.42-50.06 52.24-50.06h40.42V6.26S260.43 0 225.36 0c-73.22 0-121.08 44.38-121.08 124.72v70.62H22.89V288h81.39v224h100.17V288z"/></g></svg></a>'
+              '<span>\u0634\u0643\u0631\u0627\u064b \u0644\u0627\u0633\u062a\u062e\u062f\u0627\u0645\u0643 \u0627\u0644\u0628\u0631\u0646\u0627\u0645\u062c</span>')
+if CREDIT_OLD.search(s):
+    s = CREDIT_OLD.sub(CREDIT_NEW, s, count=1)
+    print('lookfix: footer signature localised')
 if 'yk-look2' in s:
     print('lookfix: already applied'); sys.exit(0)
 
@@ -59,6 +75,9 @@ CSS = """
 .yk-chev{color:var(--mute);font-size:.9rem}
 .yk-share2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
 .yk-share2 button{min-height:44px;padding:6px 8px;border-radius:12px;font-size:.9rem;font-weight:700;white-space:nowrap}
+.credit .yk-fb{display:block;width:28px;height:28px;margin:6px auto 4px;border-radius:7px;text-decoration:none;-webkit-tap-highlight-color:transparent;line-height:0;background:none;border:0}
+.credit .yk-fb svg{width:28px;height:28px;display:block;border-radius:7px}
+.credit .yk-fb:active{opacity:.85}
 .yk-card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px}
 .yk-lbl{font-weight:700;margin:0 0 8px}
 .yk-modalwrap{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;padding:16px;
@@ -157,6 +176,14 @@ CSS = """
 #yk-custom .yk-crow button{height:34px!important;min-height:34px!important;font-size:11px!important;padding:0 10px!important;border-radius:10px!important;display:flex!important;align-items:center!important;gap:6px!important}
 #yk-custom .yk-crow .sw{width:14px!important;height:14px!important;margin:0!important}
 #yk-custom #cc{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+/*yk-fit1 no-scroll appearance page*/
+#t-look:not([hidden]){min-height:calc(100vh - 141px)!important}
+body:has(#t-look:not([hidden])) main{padding-bottom:8px!important}
+#t-look .card{padding:12px!important;margin-bottom:8px!important}
+#t-look .yk-row button{min-height:42px!important}
+#t-look .yk-share2{margin-top:6px!important}
+#t-look .credit .yk-fb{width:28px!important;height:28px!important;margin:6px auto 4px!important;border-radius:7px!important}
+#t-look .credit .yk-fb svg{width:28px!important;height:28px!important;border-radius:7px!important}
 </style>
 """
 s=s.replace('</head>', CSS+'</head>',1)
@@ -397,6 +424,9 @@ function relang(){
   }catch(_){}
 }
 lookCard.onclick=function(){try{relang();paintThemes();shapeGrp()}catch(_){}cm.wrap.classList.add('on')};
+/* keep the redesigned labels in step with the language button, not only when the card is opened */
+var _lngBtn=document.getElementById('lng');
+if(_lngBtn)_lngBtn.addEventListener('click',function(){setTimeout(function(){try{relang()}catch(_){}} ,0)});
 setTimeout(function(){try{shapeGrp()}catch(_){}},1500);
 look.insertBefore(lookCard,first);
 var upd=document.getElementById('updc');
@@ -428,6 +458,10 @@ shSrc.onclick=function(){
   try{if(window.YkNative&&YkNative.shareApk){YkNative.shareApk();return}}catch(e){}
 };
 sh2.appendChild(shLink);sh2.appendChild(shSrc);shareCard.appendChild(sh2);
+/* developer Facebook page: the url is filled in by the owner, so it stays empty until then */
+var FB_URL='https://www.facebook.com/share/1Gs2sLAS4A/';
+var _fb=document.querySelector('.credit .yk-fb');
+if(_fb){if(FB_URL){_fb.href=FB_URL}else{_fb.removeAttribute('href')}}
 if(upd)look.insertBefore(shareCard,upd.nextSibling);else look.insertBefore(shareCard,lookCard.nextSibling);
 /* ---------- stats ---------- */
 var sc=document.getElementById('statsc');
