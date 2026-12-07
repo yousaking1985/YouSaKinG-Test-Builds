@@ -7,7 +7,13 @@ SHARE_APK = """        @JavascriptInterface
                 try {
                     java.io.File dir = new java.io.File(getCacheDir(), "updates");
                     dir.mkdirs();
-                    java.io.File out = new java.io.File(dir, "YouSaKinG.apk");
+                    java.io.File[] _old = dir.listFiles();
+                    if (_old != null) { for (java.io.File _f : _old) { try { if (_f.isFile() && _f.getName().startsWith("YouSaKinG") && _f.getName().endsWith(".apk")) _f.delete(); } catch (Throwable _t) { } } }
+                    String vn = "";
+                    try { vn = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Throwable t) { }
+                    if (vn == null) vn = "";
+                    vn = vn.replaceAll("[^0-9A-Za-z._-]", "");
+                    java.io.File out = new java.io.File(dir, vn.length() > 0 ? ("YouSaKinG-" + vn + ".apk") : "YouSaKinG.apk");
                     java.io.File src = new java.io.File(getApplicationInfo().sourceDir);
                     try (java.io.InputStream in = new java.io.FileInputStream(src);
                          java.io.OutputStream os = new java.io.FileOutputStream(out)) {
@@ -629,7 +635,13 @@ SHARE_APK = """        @JavascriptInterface
                 try {
                     java.io.File dir = new java.io.File(getCacheDir(), "updates");
                     dir.mkdirs();
-                    java.io.File out = new java.io.File(dir, "YouSaKinG.apk");
+                    java.io.File[] _old = dir.listFiles();
+                    if (_old != null) { for (java.io.File _f : _old) { try { if (_f.isFile() && _f.getName().startsWith("YouSaKinG") && _f.getName().endsWith(".apk")) _f.delete(); } catch (Throwable _t) { } } }
+                    String vn = "";
+                    try { vn = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Throwable t) { }
+                    if (vn == null) vn = "";
+                    vn = vn.replaceAll("[^0-9A-Za-z._-]", "");
+                    java.io.File out = new java.io.File(dir, vn.length() > 0 ? ("YouSaKinG-" + vn + ".apk") : "YouSaKinG.apk");
                     java.io.File src = new java.io.File(getApplicationInfo().sourceDir);
                     try (java.io.InputStream in = new java.io.FileInputStream(src);
                          java.io.OutputStream os = new java.io.FileOutputStream(out)) {
