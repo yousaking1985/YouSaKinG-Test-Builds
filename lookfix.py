@@ -67,15 +67,22 @@ CSS = """
 #yk-custom .yk-modal{padding:14px 14px 12px}
 #yk-custom .yk-grp{margin-bottom:11px}
 #yk-custom .yk-lbl{margin:0 0 6px;font-size:.84rem;line-height:1.2}
-#yk-custom .yk-colgrid{display:grid!important;grid-template-columns:repeat(5,1fr);gap:6px}
+#yk-custom .yk-colgrid{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:6px!important}
+#yk-custom .yk-colgrid>*{min-width:0!important;width:100%!important;box-sizing:border-box!important}
+#yk-custom #yk-cc-chip .sw{width:14px!important;height:14px!important;min-width:14px!important;border-radius:50%!important;flex:none!important;display:inline-block!important}
+#yk-custom #yk-cc-chip{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:4px!important;padding:3px 2px!important;line-height:1.05!important;font-size:10.5px!important}
+#yk-custom #yk-cc-chip{height:54px!important;min-height:54px!important;max-height:54px!important;width:100%!important;min-width:0!important}
 #yk-custom .yk-colgrid #thm{display:contents!important}
 #yk-custom .yk-colgrid .yk-crow{display:contents!important}
-#yk-custom #thm button{height:54px!important;font-size:10.5px!important;gap:4px!important;padding:3px 2px!important;border-radius:11px!important;white-space:normal!important;line-height:1.05!important;text-align:center!important}
+#yk-custom #thm button{height:54px!important;min-height:54px!important;max-height:54px!important;font-size:10.5px!important;gap:4px!important;padding:3px 2px!important;border-radius:11px!important;white-space:normal!important;line-height:1.05!important;text-align:center!important}
 #yk-custom #thm .sw{width:14px!important;height:14px!important}
 #yk-custom #thm button.on{background:var(--ykc)!important;border-color:var(--ykc)!important;color:var(--ykink)!important}
 #yk-custom #thm button.on .sw{background:transparent!important;border:2px solid var(--ykink)!important;box-shadow:none!important}
-#yk-custom #mode{grid-template-columns:repeat(5,1fr)!important;gap:6px!important}
-#yk-custom #mode button{height:38px!important;font-size:11px!important;padding:0 2px!important;border-radius:11px!important}
+#yk-custom #mode{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:6px!important}
+#yk-custom #mode button{min-width:0!important;width:100%!important;box-sizing:border-box!important}
+#yk-custom .yk-grp-shape>div{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important}
+#yk-custom .yk-grp-shape button{min-width:0!important;width:100%!important;box-sizing:border-box!important}
+#yk-custom #mode button{height:38px!important;min-height:38px!important;max-height:38px!important;font-size:11px!important;padding:0 2px!important;border-radius:11px!important}
 #yk-shape-row{gap:8px}
 #yk-shape-row button{height:42px!important;min-height:42px!important;border-radius:11px!important;font-size:.84rem!important;padding:0 10px!important}
 #yk-shape-row{grid-template-columns:repeat(2,1fr)!important}
@@ -153,9 +160,10 @@ if(thm){
     /* keep id='cc': the app theme() writes into it and stops if it is missing */
     cm.box.appendChild(cc);
     var cwrap=el('div','yk-crow');
-    var cust=mk('button',null,L('مخصص','Custom'));cust.id='yk-cc-chip';
+    var cust=mk('button',null,'');cust.id='yk-cc-chip';
     cust.type='button';cust.style.borderStyle='dashed';
     var dot=mk('i','sw');dot.style.background='conic-gradient(#ff5a5a,#ffd45a,#7dff8a,#5ad4ff,#b98aff,#ff5a5a)';cust.appendChild(dot);
+    var clab=el('span','yk-clab',L('مخصص','Custom'));cust.appendChild(clab);
     cust.onclick=function(){cc.click()};
     cwrap.appendChild(cust);cgrid.appendChild(cwrap);
   }
@@ -208,7 +216,7 @@ function relang(){
     chartM.box.querySelector('h3').textContent=L('الرسم البياني','Chart');
     songsM.box.querySelector('h3').textContent=L('الأغاني','Songs');
     artM.box.querySelector('h3').textContent=L('المطربين','Artists');
-    var c=document.getElementById('yk-cc-chip');if(c&&c.firstChild)c.firstChild.textContent=L('مخصص','Custom');
+    var c=cm.box.querySelector('#yk-cc-chip .yk-clab');if(c)c.textContent=L('مخصص','Custom');
     var lb=cm.box.querySelector('.yk-grp-shape .yk-lbl');if(lb)lb.textContent=L('شكل الأزرار','Button shape');
   }catch(_){}
 }
