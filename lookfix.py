@@ -8,7 +8,7 @@ if 'yk-look2' in s:
 
 CSS = """
 <style id="yk-look2-css">
-#t-look{display:flex!important;flex-direction:column;min-height:calc(100vh - 150px)}
+#t-look:not([hidden]){display:flex!important;flex-direction:column;min-height:calc(100vh - 150px)}
 #t-look .credit{margin-top:auto}
 .yk-row{display:flex;align-items:center;gap:8px}
 .yk-row .yk-t{flex:1;font-weight:700;font-size:.95rem}
