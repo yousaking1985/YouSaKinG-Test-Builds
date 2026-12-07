@@ -1,6 +1,48 @@
-import io,re,sys
+import io,re,sys,os
 root=sys.argv[1] if len(sys.argv)>1 else 'src'
 W=root+'/app/src/main/assets/www'
+SHARE_APK = """        @JavascriptInterface
+        public void shareApk() {
+            runOnUiThread(() -> {
+                try {
+                    java.io.File dir = new java.io.File(getCacheDir(), "updates");
+                    dir.mkdirs();
+                    java.io.File out = new java.io.File(dir, "YouSaKinG.apk");
+                    java.io.File src = new java.io.File(getApplicationInfo().sourceDir);
+                    try (java.io.InputStream in = new java.io.FileInputStream(src);
+                         java.io.OutputStream os = new java.io.FileOutputStream(out)) {
+                        byte[] buf = new byte[65536];
+                        int n;
+                        while ((n = in.read(buf)) > 0) os.write(buf, 0, n);
+                    }
+                    android.net.Uri u = androidx.core.content.FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".updates", out);
+                    android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_SEND);
+                    i.setType("application/vnd.android.package-archive");
+                    i.putExtra(android.content.Intent.EXTRA_STREAM, u);
+                    i.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    startActivity(android.content.Intent.createChooser(i, "\\u0645\\u0634\\u0627\\u0631\\u0643\\u0629"));
+                } catch (Throwable th) { }
+            });
+        }
+
+"""
+
+# native file share for the «Source» button: hand this app's own installed APK to the
+# system chooser as YouSaKinG.apk (a WebView cannot share files from JavaScript).
+_J = root + '/app/src/main/java/com/YouSaKinG/app/MainActivity.java'
+if os.path.exists(_J):
+    _j = io.open(_J, encoding='utf-8').read()
+    if 'public void shareApk()' in _j:
+        print('lookfix: shareApk already present')
+    else:
+        _A = '        @JavascriptInterface\n        public void batOpen() {'
+        if _A in _j:
+            _j = _j.replace(_A, SHARE_APK + _A, 1)
+            io.open(_J, 'w', encoding='utf-8').write(_j)
+            print('lookfix: native shareApk added')
+        else:
+            print('lookfix: shareApk anchor not found')
+
 p=W+'/index.html'
 s=io.open(p,encoding='utf-8').read()
 if 'yk-look2' in s:
@@ -15,6 +57,8 @@ CSS = """
 .yk-row .yk-c{color:var(--mute);font-size:.78rem}
 .yk-row button{min-height:44px;padding:6px 12px;border-radius:12px;font-size:.85rem;white-space:nowrap}
 .yk-chev{color:var(--mute);font-size:.9rem}
+.yk-share2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+.yk-share2 button{min-height:44px;padding:6px 8px;border-radius:12px;font-size:.9rem;font-weight:700;white-space:nowrap}
 .yk-card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px}
 .yk-lbl{font-weight:700;margin:0 0 8px}
 .yk-modalwrap{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;padding:16px;
@@ -342,6 +386,12 @@ function relang(){
     artM.box.querySelector('h3').textContent=L('المطربين','Artists');
     var c=cm.box.querySelector('#yk-cc-chip .yk-clab');if(c)c.textContent=L('مخصص','Custom');
     var lb=cm.box.querySelector('.yk-grp-shape .yk-lbl');if(lb)lb.textContent=L('شكل الأزرار','Button shape');
+    var _bkI=document.getElementById('bkI');if(_bkI)_bkI.textContent=L('استرجاع النسخة','Restore backup');
+    var _bkE=document.getElementById('bkE');if(_bkE)_bkE.textContent=L('نسخة احتياطية','Backup');
+    var _tt=document.querySelector('#yk-tools .yk-lbl');if(_tt)_tt.textContent=L('أدوات','Tools');
+    var _upd2=document.getElementById('updc');if(_upd2){var _up2=_upd2.querySelector('p');if(_up2)_up2.textContent=L('تحديث البرنامج','App update')}
+    var _shT=document.querySelector('#yk-share .yk-t');if(_shT)_shT.textContent=L('شارك البرنامج','Share the app');
+    var _shC=document.querySelector('#yk-share .yk-c');if(_shC)_shC.textContent=L('لينك أو ملف البرنامج','link or the app file');
     var _ch=cm.box.querySelector('#yk-cust-hint');if(_ch)_ch.textContent=L('اضغط مطوّل على أي لون مخصص عشان تمسحه','Long-press any custom colour to remove it');
     if(typeof paintCust==='function')paintCust();
   }catch(_){}
@@ -357,20 +407,27 @@ if(upd){
   look.insertBefore(upd,lookCard.nextSibling);
 }
 /* share */
-var shareCard=el('div','card');
+var shareCard=el('div','card');shareCard.id='yk-share';
 var shareRow=el('div','yk-row');
 shareRow.appendChild(mk('span','yk-t',L('شارك البرنامج','Share the app')));
-shareRow.appendChild(mk('span','yk-c',L('لينك آخر إصدار','latest release')));
-var shb=mk('button',null,L('مشاركة','Share'));shb.type='button';
-shb.onclick=function(){
-  var url='https://github.com/yousaking1985/YouSaKinG-Updates/releases/latest/download/YouSaKinG.apk';
-  var txt=L('YouSaKinG — حمّل آخر إصدار من هنا: ','YouSaKinG — get the latest version here: ')+url;
+shareRow.appendChild(mk('span','yk-c',L('لينك أو ملف البرنامج','link or the app file')));
+shareCard.appendChild(shareRow);
+var shUrl='https://github.com/yousaking1985/YouSaKinG-Updates/releases/latest/download/YouSaKinG.apk';
+var sh2=el('div','yk-share2');
+var shLink=mk('button',null,'Link');shLink.type='button';shLink.id='yk-sh-link';
+shLink.onclick=function(){
+  var txt=L('YouSaKinG — حمّل آخر إصدار من هنا: ','YouSaKinG — get the latest version here: ')+shUrl;
   try{if(window.YK&&YK.share){YK.share(txt);return}}catch(e){}
   try{if(window.YkNative&&YkNative.share){YkNative.share(txt);return}}catch(e){}
-  try{if(navigator.share){navigator.share({text:txt,url:url});return}}catch(e){}
-  try{window.open(url,'_blank')}catch(e){}
+  try{if(navigator.share){navigator.share({text:txt,url:shUrl});return}}catch(e){}
+  try{window.open(shUrl,'_blank')}catch(e){}
 };
-shareRow.appendChild(shb);shareCard.appendChild(shareRow);
+var shSrc=mk('button',null,'Source');shSrc.type='button';shSrc.id='yk-sh-src';
+shSrc.onclick=function(){
+  try{if(window.YK&&YK.shareApk){YK.shareApk();return}}catch(e){}
+  try{if(window.YkNative&&YkNative.shareApk){YkNative.shareApk();return}}catch(e){}
+};
+sh2.appendChild(shLink);sh2.appendChild(shSrc);shareCard.appendChild(sh2);
 if(upd)look.insertBefore(shareCard,upd.nextSibling);else look.insertBefore(shareCard,lookCard.nextSibling);
 /* ---------- stats ---------- */
 var sc=document.getElementById('statsc');
@@ -438,7 +495,7 @@ if(sc){
   row.appendChild(mk('span','yk-chev','▾'));
   sc.innerHTML='';sc.appendChild(row);sc.style.cursor='pointer';
   sc.onclick=function(){relang();renderStats();fillStatsMenu();sm.wrap.classList.add('on')};
-  var tools=el('div','card');
+  var tools=el('div','card');tools.id='yk-tools';
   tools.appendChild(el('p','yk-lbl',L('أدوات','Tools')));
   var bk=document.getElementById('bkE');
   var bki=document.getElementById('bkI');
@@ -476,6 +533,32 @@ document.querySelectorAll('nav button').forEach(function(b){b.addEventListener('
 })();
 </script>
 """
+SHARE_APK = """        @JavascriptInterface
+        public void shareApk() {
+            runOnUiThread(() -> {
+                try {
+                    java.io.File dir = new java.io.File(getCacheDir(), "updates");
+                    dir.mkdirs();
+                    java.io.File out = new java.io.File(dir, "YouSaKinG.apk");
+                    java.io.File src = new java.io.File(getApplicationInfo().sourceDir);
+                    try (java.io.InputStream in = new java.io.FileInputStream(src);
+                         java.io.OutputStream os = new java.io.FileOutputStream(out)) {
+                        byte[] buf = new byte[65536];
+                        int n;
+                        while ((n = in.read(buf)) > 0) os.write(buf, 0, n);
+                    }
+                    android.net.Uri u = androidx.core.content.FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".updates", out);
+                    android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_SEND);
+                    i.setType("application/vnd.android.package-archive");
+                    i.putExtra(android.content.Intent.EXTRA_STREAM, u);
+                    i.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    startActivity(android.content.Intent.createChooser(i, "\u0645\u0634\u0627\u0631\u0643\u0629"));
+                } catch (Throwable th) { }
+            });
+        }
+
+"""
+
 s=s.replace('</body>', JS+'</body>',1)
 io.open(p,'w',encoding='utf-8').write(s)
 print('lookfix applied: %d bytes'%len(s))
