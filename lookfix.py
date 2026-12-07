@@ -8,7 +8,7 @@ if 'yk-look2' in s:
 
 CSS = """
 <style id="yk-look2-css">
-#t-look{display:flex!important;flex-direction:column;min-height:calc(100vh - 108px)}
+#t-look{display:flex!important;flex-direction:column;min-height:calc(100vh - 150px)}
 #t-look .credit{margin-top:auto}
 .yk-row{display:flex;align-items:center;gap:8px}
 .yk-row .yk-t{flex:1;font-weight:700;font-size:.95rem}
@@ -22,9 +22,41 @@ CSS = """
 .yk-modalwrap.on{display:flex}
 .yk-modal{position:relative;width:100%;max-width:372px;max-height:86vh;overflow:auto;background:var(--card);
  border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:0 24px 60px rgba(0,0,0,.45)}
-.yk-modal h3{margin:0 0 10px;font-size:1.05rem;padding-inline-end:44px}
-.yk-x{position:absolute;top:10px;inset-inline-end:10px;width:34px;height:34px;min-height:34px;border-radius:50%;
- padding:0;display:grid;place-items:center;font-size:1rem;background:var(--card);z-index:2}
+#yk-custom button:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5),
+#yk-statsm button:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5),
+#yk-chartm button:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5),
+#yk-songsm button:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5),
+#yk-artm button:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5){color:var(--ink)!important;background:var(--card)!important;border:1px solid var(--line)!important;box-shadow:none!important}
+#yk-custom button:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5).on,
+#yk-statsm button:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5).on,
+#yk-chartm button:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5).on,
+#yk-songsm button:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5).on,
+#yk-artm button:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5).on,
+#yk-custom button:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5)[aria-pressed="true"],
+#yk-statsm button:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5)[aria-pressed="true"],
+#yk-chartm button:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5)[aria-pressed="true"],
+#yk-songsm button:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5)[aria-pressed="true"],
+#yk-artm button:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5)[aria-pressed="true"]{background:var(--gb)!important;color:var(--on)!important;border-color:var(--gb)!important}
+#yk-custom button:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5)[aria-pressed="false"],
+#yk-statsm button:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5)[aria-pressed="false"],
+#yk-chartm button:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5)[aria-pressed="false"],
+#yk-songsm button:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5)[aria-pressed="false"],
+#yk-artm button:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5)[aria-pressed="false"]{color:var(--ink)!important}
+#yk-custom .yk-opt:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5),
+#yk-statsm .yk-opt:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5),
+#yk-chartm .yk-opt:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5),
+#yk-songsm .yk-opt:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5),
+#yk-artm .yk-opt:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5){color:var(--ink)!important;background:var(--bg)!important}
+#yk-custom .yk-x:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5),
+#yk-statsm .yk-x:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5),
+#yk-chartm .yk-x:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5),
+#yk-songsm .yk-x:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5),
+#yk-artm .yk-x:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5){color:var(--ink)!important;background:var(--card)!important;border:1px solid var(--line)!important;font-weight:700!important}
+#yk-custom .yk-chev:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5),
+#yk-statsm .yk-chev:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5),
+#yk-chartm .yk-chev:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5),
+#yk-songsm .yk-chev:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5),
+#yk-artm .yk-chev:not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5){color:var(--mute)!important}
 .yk-grp{margin-bottom:12px}
 #yk-shape-row{grid-template-columns:repeat(2,1fr)!important}
 .yk-grp:last-child{margin-bottom:0}
@@ -124,7 +156,7 @@ shareRow.appendChild(mk('span','yk-t',L('شارك البرنامج','Share the a
 shareRow.appendChild(mk('span','yk-c',L('لينك آخر إصدار','latest release')));
 var shb=mk('button',null,L('مشاركة','Share'));shb.type='button';
 shb.onclick=function(){
-  var url='https://github.com/yousaking1985/YouSaKinG-Updates/releases/latest';
+  var url='https://github.com/yousaking1985/YouSaKinG-Updates/releases/latest/download/YouSaKinG.apk';
   var txt=L('YouSaKinG — حمّل آخر إصدار من هنا: ','YouSaKinG — get the latest version here: ')+url;
   try{if(window.YK&&YK.share){YK.share(txt);return}}catch(e){}
   try{if(window.YkNative&&YkNative.share){YkNative.share(txt);return}}catch(e){}
@@ -210,9 +242,9 @@ if(sc){
   if(bk){tr.appendChild(bk);bk.textContent=L('نسخة احتياطية','Backup');bk.style.flex='1 1 42%'}
   tools.appendChild(tr);
   var bki=document.getElementById('bkI');
-  if(bki){bki.textContent=L('استرجاع من ملف','Restore from file');bki.className='hint';
-    bki.style.cssText='background:none;border:0;padding:6px 0;min-height:auto;color:var(--mute);font-size:.78rem';
-    tools.appendChild(bki)}
+  if(bki){bki.textContent=L('استرجاع من ملف','Restore from file');bki.className='';
+    bki.style.cssText='flex:1 1 100%;min-height:44px;padding:6px 12px;border-radius:12px;font-size:.85rem';
+    var r2=el('div','row');r2.style.marginTop='8px';r2.appendChild(bki);tools.appendChild(r2)}
   var bkt=document.getElementById('bkT');if(bkt){bkt.style.display='none';tools.appendChild(bkt)}
   var bkm=document.getElementById('bkm');if(bkm){bkm.style.display='none';tools.appendChild(bkm)}
   var bgst=document.getElementById('bgst');if(bgst)tools.appendChild(bgst);
