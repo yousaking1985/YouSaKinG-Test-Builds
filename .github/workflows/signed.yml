@@ -46,6 +46,14 @@ jobs:
           grep -q "yk_upd_title" src/app/src/main/res/values/strings.xml || { echo "locfix did not apply (ar)"; exit 1; }
           grep -q "yk_upd_title" src/app/src/main/res/values-en/strings.xml || { echo "locfix did not apply (en)"; exit 1; }
           echo "locfix applied: notification text in the app language"
+          python3 lookfix.py src
+          grep -q 'id="yk-look2-css"' src/app/src/main/assets/www/index.html || { echo "lookfix did not apply (css)"; exit 1; }
+          grep -q 'id="yk-look2-js"' src/app/src/main/assets/www/index.html || { echo "lookfix did not apply (js)"; exit 1; }
+          grep -q 'yk-statsm' src/app/src/main/assets/www/index.html || { echo "lookfix did not apply (stats)"; exit 1; }
+          echo "lookfix applied: index.html $(md5sum < src/app/src/main/assets/www/index.html | cut -d' ' -f1) size $(wc -c < src/app/src/main/assets/www/index.html)"
+          python3 sharefix.py src
+          grep -q "public void share(final String t)" src/app/src/main/java/com/YouSaKinG/app/MainActivity.java || { echo "sharefix did not apply"; exit 1; }
+          echo "sharefix applied: native share in the YK bridge"
           if [ -n "${GS:-}" ]; then
             printf '%s' "$GS" | base64 -d > src/app/google-services.json
             echo "google-services.json written: $(wc -c < src/app/google-services.json) bytes"
@@ -110,3 +118,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "tmp-${{ inputs.version_name }}-code${{ inputs.version_code }}-${{ github.run_number }}" out/*.apk --title "temporary build, will be deleted" --notes "temporary" --prerelease
+
