@@ -1,0 +1,244 @@
+import io,re,sys
+root=sys.argv[1] if len(sys.argv)>1 else 'src'
+W=root+'/app/src/main/assets/www'
+p=W+'/index.html'
+s=io.open(p,encoding='utf-8').read()
+if 'yk-look2' in s:
+    print('lookfix: already applied'); sys.exit(0)
+
+CSS = """
+<style id="yk-look2-css">
+#t-look{display:flex!important;flex-direction:column;min-height:calc(100vh - 108px)}
+#t-look .credit{margin-top:auto}
+.yk-row{display:flex;align-items:center;gap:8px}
+.yk-row .yk-t{flex:1;font-weight:700;font-size:.95rem}
+.yk-row .yk-c{color:var(--mute);font-size:.78rem}
+.yk-row button{min-height:44px;padding:6px 12px;border-radius:12px;font-size:.85rem;white-space:nowrap}
+.yk-chev{color:var(--mute);font-size:.9rem}
+.yk-card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px}
+.yk-lbl{font-weight:700;margin:0 0 8px}
+.yk-modalwrap{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;padding:16px;
+ background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(7px) saturate(.95);backdrop-filter:blur(7px) saturate(.95)}
+.yk-modalwrap.on{display:flex}
+.yk-modal{position:relative;width:100%;max-width:372px;max-height:86vh;overflow:auto;background:var(--card);
+ border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.yk-modal h3{margin:0 0 10px;font-size:1.05rem;padding-inline-end:44px}
+.yk-x{position:absolute;top:10px;inset-inline-end:10px;width:34px;height:34px;min-height:34px;border-radius:50%;
+ padding:0;display:grid;place-items:center;font-size:1rem;background:var(--card);z-index:2}
+.yk-grp{margin-bottom:12px}
+#yk-shape-row{grid-template-columns:repeat(2,1fr)!important}
+.yk-grp:last-child{margin-bottom:0}
+.yk-opt{display:flex;align-items:center;gap:10px;padding:14px 12px;border:1px solid var(--line);border-radius:14px;
+ margin-bottom:8px;background:var(--bg);width:100%;text-align:start;font-size:.95rem;font-weight:700}
+.yk-opt .yk-chev{margin-inline-start:auto}
+.yk-chart{display:flex;gap:8px;align-items:flex-end;height:180px;margin:8px 0 0;direction:inherit}
+.yk-chart>div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:6px}
+.yk-chart i{display:block;width:100%;background:var(--gb);border-radius:8px 8px 3px 3px;opacity:.92}
+.yk-chart span{font-size:.7rem;color:var(--mute)}
+.yk-li{display:flex;align-items:center;gap:10px;padding:10px 2px;border-top:1px solid var(--line);font-size:.9rem}
+.yk-empty{justify-content:center;opacity:.65;border-top:0;padding:18px 2px}
+.yk-li:first-of-type{border-top:0}
+.yk-rk{width:22px;height:22px;border-radius:50%;background:var(--bg);border:1px solid var(--line);display:grid;
+ place-items:center;font-size:.72rem;color:var(--mute);flex:0 0 auto}
+.yk-nm{flex:1;font-weight:700}.yk-pl{color:var(--mute);font-size:.76rem}
+#yk-cc2{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+</style>
+"""
+s=s.replace('</head>', CSS+'</head>',1)
+
+# expose stats data
+anchor="  try{\n    let h='<p style=\"margin:0 0 8px;font-weight:700\">إحصائيات الاستماع</p>';"
+if anchor in s:
+    s=s.replace(anchor, "  try{window.__ykStatsData={tot:tot,pl:pl,topA:topA,topS:topS,days:days,nstR:nstR&&nstR.n,nstQ:nstQ&&nstQ.n};}catch(_){}\n"+anchor,1)
+    print('lookfix: stats data exposed')
+else:
+    print('WARN: stats anchor not found')
+
+JS = r"""
+<script id="yk-look2-js">
+(function(){
+var L=function(a,b){try{return (document.documentElement.lang||'').toLowerCase().indexOf('en')===0||window.lang==='en'?b:a}catch(e){return a}};
+function el(tag,cls,html){var e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e}
+function mk(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+var look=document.getElementById('t-look');
+if(!look)return;
+/* ---------- modals ---------- */
+function modal(id,title){
+  var w=el('div','yk-modalwrap');w.id=id;
+  var m=el('div','yk-modal');
+  var h=el('h3',null,title);m.appendChild(h);
+  var x=mk('button','yk-x','✕');x.type='button';x.onclick=function(){w.classList.remove('on')};m.appendChild(x);
+  w.appendChild(m);w.addEventListener('click',function(e){if(e.target===w)w.classList.remove('on')});
+  document.body.appendChild(w);return {wrap:w,box:m};
+}
+var cm=modal('yk-custom',L('تخصيص','Customize'));
+var sm=modal('yk-statsm',L('إحصائيات الاستماع','Listening stats'));
+var chartM=modal('yk-chartm',L('الرسم البياني','Chart'));
+var songsM=modal('yk-songsm',L('الأغاني','Songs'));
+var artM=modal('yk-artm',L('المطربين','Artists'));
+/* ---------- move existing chip rows into the customize modal ---------- */
+var acc=document.getElementById('acc'),mode=document.getElementById('mode'),thm=document.getElementById('thm');
+var _cAcc=acc&&acc.closest('.card'),_cMode=mode&&mode.closest('.card'),_cThm=thm&&thm.closest('.card');
+var _cGl=document.getElementById('gl')&&document.getElementById('gl').closest('.card');
+var shape=document.getElementById('yk-shape-row');
+function grp(title,node){
+  var g=el('div','yk-grp');g.appendChild(el('p','yk-lbl',title));
+  if(node)g.appendChild(node);
+  cm.box.appendChild(g);return g;
+}
+if(mode){mode.style.marginTop='0';grp(L('الخلفية','Background'),mode)}
+/* free colour: keep the hidden input, add a «مخصص» chip */
+var cc=document.getElementById('cc');
+if(thm){
+  if(cc){cc.id='yk-cc2';thm.parentNode&&thm.parentNode.appendChild(cc);
+    var cust=mk('button',null,L('مخصص','Custom'));
+    cust.type='button';cust.style.borderStyle='dashed';
+    var dot=mk('i','sw');dot.style.background='conic-gradient(#ff5a5a,#ffd45a,#7dff8a,#5ad4ff,#b98aff,#ff5a5a)';cust.appendChild(dot);
+    cust.onclick=function(){cc.click()};
+    thm.appendChild(cust);
+  }
+  grp(L('اللون','Color'),thm);
+}
+if(shape){shape.style.marginTop='0';grp(L('الأزرار','Buttons'),shape)}
+/* ---------- remove the old cards ---------- */
+[_cAcc,_cMode,_cThm,_cGl].forEach(function(c){if(c&&!c.closest('.yk-modal'))c.remove()});
+/* ---------- new cards in order ---------- */
+var first=look.firstElementChild;
+var lookCard=el('div','card');
+lookCard.appendChild(el('div','yk-row','<span class="yk-t">'+L('المظهر','Appearance')+'</span>'+
+  '<span class="yk-c">'+L('تخصيص الألوان والأزرار','Colors and buttons')+'</span><span class="yk-chev">›</span>'));
+lookCard.style.cursor='pointer';
+lookCard.onclick=function(){cm.wrap.classList.add('on')};
+look.insertBefore(lookCard,first);
+var upd=document.getElementById('updc');
+if(upd){
+  var p=upd.querySelector('p');if(p)p.textContent=L('تحديث البرنامج','App update');
+  var sr=upd.querySelector('.sr');if(sr)sr.style.display='none';
+  var row=upd.querySelector('.row');if(row){row.style.marginTop='8px';row.querySelector('button').textContent=L('ابحث عن تحديث','Check for update')}
+  look.insertBefore(upd,lookCard.nextSibling);
+}
+/* share */
+var shareCard=el('div','card');
+var shareRow=el('div','yk-row');
+shareRow.appendChild(mk('span','yk-t',L('شارك البرنامج','Share the app')));
+shareRow.appendChild(mk('span','yk-c',L('لينك آخر إصدار','latest release')));
+var shb=mk('button',null,L('مشاركة','Share'));shb.type='button';
+shb.onclick=function(){
+  var url='https://github.com/yousaking1985/YouSaKinG-Updates/releases/latest';
+  var txt=L('YouSaKinG — حمّل آخر إصدار من هنا: ','YouSaKinG — get the latest version here: ')+url;
+  try{if(window.YK&&YK.share){YK.share(txt);return}}catch(e){}
+  try{if(window.YkNative&&YkNative.share){YkNative.share(txt);return}}catch(e){}
+  try{if(navigator.share){navigator.share({text:txt,url:url});return}}catch(e){}
+  try{window.open(url,'_blank')}catch(e){}
+};
+shareRow.appendChild(shb);shareCard.appendChild(shareRow);
+if(upd)look.insertBefore(shareCard,upd.nextSibling);else look.insertBefore(shareCard,lookCard.nextSibling);
+/* ---------- stats ---------- */
+var sc=document.getElementById('statsc');
+function statLine(){
+  var d=window.__ykStatsData||{};var t=document.querySelector('#statsc .yk-c');
+  var v=(d.tot!=null?fmtT(d.tot):'-')+' · '+(d.pl||0)+' '+L('تشغيل','plays');
+  if(t)t.textContent=v;
+}
+function renderStats(){
+  var d=window.__ykStatsData||{};
+  /* line */
+  if(sc){
+    sc.innerHTML='';
+    var r=el('div','yk-row');
+    r.appendChild(mk('span','yk-t',L('إحصائيات الاستماع','Listening stats')));
+    r.appendChild(mk('span','yk-c',(d.tot!=null?fmtT(d.tot):'-')+' · '+(d.pl||0)+' '+L('تشغيل','plays')));
+    r.appendChild(mk('span','yk-chev','▾'));
+    sc.appendChild(r);sc.style.cursor='pointer';
+    sc.onclick=function(){fillStatsMenu();sm.wrap.classList.add('on')};
+  }
+  try{buildSubs()}catch(_){}
+}
+function buildSubs(){
+  var d=window.__ykStatsData||{};
+  /* chart */
+  var cb=chartM.box;cb.querySelectorAll('.yk-body').forEach(function(n){n.remove()});
+  var cbody=el('div','yk-body');
+  var days=d.days||[];var mx=0;days.forEach(function(x){if(x.v>mx)mx=x.v});
+  if(!mx){cbody.appendChild(mk('div','yk-li yk-empty',L('لسه مفيش بيانات استماع','No listening data yet')))}
+  else{
+  var ch=el('div','yk-chart');
+  days.forEach(function(x){var c=el('div');var b=document.createElement('i');
+    b.style.height=Math.max(4,Math.round(x.v/mx*100))+'%';c.appendChild(b);
+    c.appendChild(mk('span',null,x.l));ch.appendChild(c)});
+  cbody.appendChild(ch);}
+  cb.appendChild(cbody);
+  /* songs */
+  var sb=songsM.box;sb.querySelectorAll('.yk-body').forEach(function(n){n.remove()});
+  var sbody=el('div','yk-body');var ts=d.topS||[];
+  if(!ts.length)sbody.appendChild(mk('div','yk-li yk-empty',L('لسه مفيش بيانات استماع','No listening data yet')));
+  ts.forEach(function(x,i){var r=el('div','yk-li');r.appendChild(mk('span','yk-rk',String(i+1)));
+    r.appendChild(mk('span','yk-nm',x.t));r.appendChild(mk('span','yk-pl',x.p+' '+L('مرة','plays')));sbody.appendChild(r)});
+  sb.appendChild(sbody);
+  /* artists */
+  var ab=artM.box;ab.querySelectorAll('.yk-body').forEach(function(n){n.remove()});
+  var abody=el('div','yk-body');var ta=d.topA||[];
+  if(!ta.length)abody.appendChild(mk('div','yk-li yk-empty',L('لسه مفيش بيانات استماع','No listening data yet')));
+  ta.forEach(function(x,i){var r=el('div','yk-li');r.appendChild(mk('span','yk-rk',String(i+1)));
+    r.appendChild(mk('span','yk-nm',x[0]));r.appendChild(mk('span','yk-pl',x[1]+' '+L('مرة','plays')));abody.appendChild(r)});
+  ab.appendChild(abody);
+
+}
+function fillStatsMenu(){
+  var b=sm.box;b.querySelectorAll('.yk-body').forEach(function(n){n.remove()});
+  var body=el('div','yk-body');
+  [[L('الرسم البياني','Chart'),chartM],[L('الأغاني','Songs'),songsM],[L('المطربين','Artists'),artM]].forEach(function(it){
+    var o=mk('button','yk-opt',it[0]);var _ch=mk('span','yk-chev','›');o.appendChild(_ch);o.type='button';
+    o.onclick=function(){try{buildSubs()}catch(_){}it[1].wrap.classList.add('on')};body.appendChild(o)});
+  b.appendChild(body);
+}
+if(sc){
+  var row=el('div','yk-row');
+  row.appendChild(mk('span','yk-t',L('إحصائيات الاستماع','Listening stats')));
+  row.appendChild(mk('span','yk-c','-'));
+  row.appendChild(mk('span','yk-chev','▾'));
+  sc.innerHTML='';sc.appendChild(row);sc.style.cursor='pointer';
+  sc.onclick=function(){renderStats();fillStatsMenu();sm.wrap.classList.add('on')};
+  var tools=el('div','card');
+  tools.appendChild(el('p','yk-lbl',L('أدوات','Tools')));
+  var tr=el('div','row');tr.style.marginTop='0';
+  var bg=document.getElementById('bgbtn');
+  if(bg){tr.appendChild(bg);bg.textContent=L('التشغيل في الخلفية','Background playback');bg.style.flex='1 1 42%'}
+  var bk=document.getElementById('bkE');
+  var bcard0=document.getElementById('bgc');
+  var bkcard0=bk&&bk.closest('.card');
+  if(bk){tr.appendChild(bk);bk.textContent=L('نسخة احتياطية','Backup');bk.style.flex='1 1 42%'}
+  tools.appendChild(tr);
+  var bki=document.getElementById('bkI');
+  if(bki){bki.textContent=L('استرجاع من ملف','Restore from file');bki.className='hint';
+    bki.style.cssText='background:none;border:0;padding:6px 0;min-height:auto;color:var(--mute);font-size:.78rem';
+    tools.appendChild(bki)}
+  var bkt=document.getElementById('bkT');if(bkt){bkt.style.display='none';tools.appendChild(bkt)}
+  var bkm=document.getElementById('bkm');if(bkm){bkm.style.display='none';tools.appendChild(bkm)}
+  var bgst=document.getElementById('bgst');if(bgst)tools.appendChild(bgst);
+  look.insertBefore(tools,sc);
+  var _inst=document.getElementById('inst'),_instC=_inst&&_inst.closest('.card'),_cr=look.querySelector('.credit');
+  if(_instC){
+    _instC.style.display=_inst.hidden?'none':'';
+    try{new MutationObserver(function(){_instC.style.display=_inst.hidden?'none':''}).observe(_inst,{attributes:true,attributeFilter:['hidden']})}catch(e){}
+    if(_cr)look.insertBefore(_instC,_cr);
+  }
+  if(bcard0)bcard0.remove();
+  if(bkcard0&&bkcard0!==tools)bkcard0.remove();
+  look.insertBefore(sc,shareCard.nextSibling);
+}
+/* keep the line fresh whenever the app refreshes stats */
+var _st=window.stats;
+if(typeof _st==='function'){
+  window.stats=function(){try{_st.apply(this,arguments)}catch(e){};try{renderStats()}catch(e){}};
+}
+try{renderStats()}catch(e){}
+var nav=document.querySelector('nav');
+document.querySelectorAll('nav button').forEach(function(b){b.addEventListener('click',function(){
+  if(b.dataset&&b.dataset.t==='look'){setTimeout(function(){try{renderStats()}catch(e){}},0)}})});
+})();
+</script>
+"""
+s=s.replace('</body>', JS+'</body>',1)
+io.open(p,'w',encoding='utf-8').write(s)
+print('lookfix applied: %d bytes'%len(s))
