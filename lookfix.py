@@ -55,7 +55,7 @@ if 'function setLang(l)' in s and 'yk-en-add' not in s:
 CREDIT_OLD = re.compile(r'<div class="credit"[^>]*>\s*<small>Author</small>\s*<p>Designed &amp; Developed By <b>YouSa</b></p>\s*<span>Thank you for trying my app</span>')
 CREDIT_NEW = ('<div class="credit"><small>\u0627\u0644\u0645\u0637\u0648\u0651\u0631</small>'
               '<p>\u062a\u0635\u0645\u064a\u0645 \u0648\u062a\u0637\u0648\u064a\u0631 <b>YouSa</b></p>'
-              '<a class="yk-fb" href="https://www.facebook.com/share/1Gs2sLAS4A/" aria-label="Facebook" rel="noopener">'
+              '<a class="yk-fb" href="https://www.facebook.com/You5a" aria-label="Facebook" rel="noopener">'
               '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="0" y="0" width="24" height="24" rx="5.4" fill="#1877F2"/><g transform="translate(7.15,4.2) scale(0.0305)"><path fill="#ffffff" d="M279.14 288l14.22-92.66h-88.91v-60.13c0-25.35 12.42-50.06 52.24-50.06h40.42V6.26S260.43 0 225.36 0c-73.22 0-121.08 44.38-121.08 124.72v70.62H22.89V288h81.39v224h100.17V288z"/></g></svg></a>'
               '<span>\u0634\u0643\u0631\u0627\u064b \u0644\u0627\u0633\u062a\u062e\u062f\u0627\u0645\u0643 \u0627\u0644\u0628\u0631\u0646\u0627\u0645\u062c</span>')
 if CREDIT_OLD.search(s):
@@ -459,7 +459,7 @@ shSrc.onclick=function(){
 };
 sh2.appendChild(shLink);sh2.appendChild(shSrc);shareCard.appendChild(sh2);
 /* developer Facebook page: the url is filled in by the owner, so it stays empty until then */
-var FB_URL='https://www.facebook.com/share/1Gs2sLAS4A/';
+var FB_URL='https://www.facebook.com/You5a';
 var _fb=document.querySelector('.credit .yk-fb');
 if(_fb){if(FB_URL){_fb.href=FB_URL}else{_fb.removeAttribute('href')}}
 if(upd)look.insertBefore(shareCard,upd.nextSibling);else look.insertBefore(shareCard,lookCard.nextSibling);
