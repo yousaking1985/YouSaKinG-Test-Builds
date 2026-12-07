@@ -48,6 +48,14 @@ jobs:
           PY
           grep -rIl "YouSaKinG-Updates" src | while read f; do sed -i 's#YouSaKinG-Updates#YouSaKinG-Updates-test-disabled#g' "$f"; echo "update url neutralised in $f"; done
           grep -rIn "YouSaKinG-Updates" src | cut -c1-180
+          python3 lookfix.py src
+          grep -q 'id="yk-look2-css"' src/app/src/main/assets/www/index.html || { echo "lookfix did not apply (css)"; exit 1; }
+          grep -q 'id="yk-look2-js"' src/app/src/main/assets/www/index.html || { echo "lookfix did not apply (js)"; exit 1; }
+          grep -q 'yk-statsm' src/app/src/main/assets/www/index.html || { echo "lookfix did not apply (stats)"; exit 1; }
+          echo "lookfix applied: index.html $(md5sum < src/app/src/main/assets/www/index.html | cut -d' ' -f1) size $(wc -c < src/app/src/main/assets/www/index.html)"
+          python3 sharefix.py src
+          grep -q "public void share(final String t)" src/app/src/main/java/com/YouSaKinG/app/MainActivity.java || { echo "sharefix did not apply"; exit 1; }
+          echo "sharefix applied: native share in the YK bridge"
           sed -i -E "s/versionName +[\"'][^\"']*[\"']/versionName \"5.3.6\"/" src/app/build.gradle
           grep -c 'versionName "5.3.6"' src/app/build.gradle | sed 's/^/versionName set to 5.3.6 (lines): /'
           grep -n "applicationId\|versionCode" src/app/build.gradle | cut -c1-80
