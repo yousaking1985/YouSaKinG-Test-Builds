@@ -6,6 +6,8 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - name: Unpack source and check
@@ -122,3 +124,13 @@ jobs:
         with:
           name: YouSaKinG-test-5.3.6-b${{ env.BN }}
           path: out/*.apk
+
+      - name: Direct APK link (release asset)
+        if: success()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="test-b${{ env.BN }}"
+          gh release create "$TAG" out/*.apk --repo "${{ github.repository }}" --title "Test b${{ env.BN }}" --notes "Test build b${{ env.BN }} (5.3.6)" --prerelease || true
+          gh release view "$TAG" --repo "${{ github.repository }}" --json assets --jq '.assets[].name'
