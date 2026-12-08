@@ -41,6 +41,7 @@ jobs:
           python3 headfix.py $W/index.html
           test "$(md5sum < $W/index.html | cut -d' ' -f1)" = "7f72d7058aefa9ea571218a44dbf292b"
           echo "index.html after headfix $(md5sum < $W/index.html | cut -d' ' -f1) size $(wc -c < $W/index.html)"
+          python3 kbfix.py $W/index.html
           python3 updfix.py src
           python3 fcmfix.py src
           grep -q "firebase-messaging" src/app/build.gradle || { echo "fcmfix did not apply (dependency)"; exit 1; }
