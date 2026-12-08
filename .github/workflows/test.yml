@@ -83,6 +83,20 @@ jobs:
           PY4
           grep -q 'padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))!important' src/app/src/main/assets/www/index.html || { echo "padfix did not apply"; exit 1; }
           grep -q 'min-height:calc(100vh - 205px)!important' src/app/src/main/assets/www/index.html || { echo "padfix did not apply (min-height)"; exit 1; }
+          python3 - <<'PY5'
+          import io, sys
+          p = 'src/app/src/main/assets/www/index.html'
+          t = io.open(p, encoding='utf-8').read()
+          old = """  try{const v=window.YK&&typeof YK.appVersion==='function'?YK.appVersion():'';$('ver').textContent=v?('v'+v):''}catch(_){}"""
+          new = """  try{const v=window.YK&&typeof YK.appVersion==='function'?YK.appVersion():'';const el=$('ver');if(!v){el.textContent=''}else if(/-test$/i.test(v)){el.style.position='relative';el.innerHTML='<i style="position:absolute;bottom:100%;inset-inline-end:0;font-style:normal;font-size:9px;letter-spacing:.1em;opacity:.75;line-height:1;white-space:nowrap">test</i>';const b=document.createElement('span');b.textContent='v'+v.replace(/-test$/i,'');el.appendChild(b)}else{el.textContent='v'+v}}catch(_){}"""
+          n = t.count(old)
+          if n != 1:
+              sys.exit('testlabel: header version line found %d times, expected 1' % n)
+          io.open(p, 'w', encoding='utf-8').write(t.replace(old, new))
+          print('testlabel: test builds show the word test above the version')
+          PY5
+          grep -q 'position:absolute;bottom:100%' src/app/src/main/assets/www/index.html || { echo "testlabel did not apply"; exit 1; }
+          grep -q "el.textContent='v'+v" src/app/src/main/assets/www/index.html || { echo "testlabel did not apply (plain branch)"; exit 1; }
           python3 sharefix.py src
           grep -q "public void share(final String t)" src/app/src/main/java/com/YouSaKinG/app/MainActivity.java || { echo "sharefix did not apply"; exit 1; }
           echo "sharefix applied: native share in the YK bridge"
@@ -112,7 +126,7 @@ jobs:
           print('swap10 verified: -10 first, +10 last')
           PY2
           sed -i -E "s/versionName +[\"'][^\"']*[\"']/versionName \"5.3.9-test\"/" src/app/build.gradle
-          sed -i -E "s/versionCode +[0-9]+/versionCode 99961/" src/app/build.gradle
+          sed -i -E "s/versionCode +[0-9]+/versionCode 99962/" src/app/build.gradle
           grep -c 'versionName "5.3.9-test"' src/app/build.gradle | sed 's/^/versionName set to 5.3.9-test (lines): /'
           grep -n "versionCode" src/app/build.gradle | head -2
           grep -n "applicationId\|versionCode" src/app/build.gradle | cut -c1-80
