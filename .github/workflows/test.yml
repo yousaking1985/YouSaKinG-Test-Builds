@@ -24,7 +24,6 @@ jobs:
           python3 headfix.py $W/index.html
           test "$(md5sum < $W/index.html | cut -d' ' -f1)" = "7f72d7058aefa9ea571218a44dbf292b"
           echo "index.html after headfix $(md5sum < $W/index.html | cut -d' ' -f1) size $(wc -c < $W/index.html)"
-          python3 kbfix.py $W/index.html
           python3 updfix.py src
           grep -q "setAndAllowWhileIdle" src/app/src/main/java/com/YouSaKinG/app/UpdateReceiver.java || { echo "updfix did not apply (UpdateReceiver)"; exit 1; }
           grep -q "testNotify" src/app/src/main/java/com/YouSaKinG/app/MainActivity.java || { echo "updfix did not apply (MainActivity)"; exit 1; }
@@ -84,8 +83,10 @@ jobs:
           assert t.count('CustomAction.Builder(A_') == 2, 'expected two custom actions'
           print('swap10 verified: -10 first, +10 last')
           PY2
-          sed -i -E "s/versionName +[\"'][^\"']*[\"']/versionName \"5.3.6\"/" src/app/build.gradle
-          grep -c 'versionName "5.3.6"' src/app/build.gradle | sed 's/^/versionName set to 5.3.6 (lines): /'
+          sed -i -E "s/versionName +[\"'][^\"']*[\"']/versionName \"5.3.9-test\"/" src/app/build.gradle
+          sed -i -E "s/versionCode +[0-9]+/versionCode 99959/" src/app/build.gradle
+          grep -c 'versionName "5.3.9-test"' src/app/build.gradle | sed 's/^/versionName set to 5.3.9-test (lines): /'
+          grep -n "versionCode" src/app/build.gradle | head -2
           grep -n "applicationId\|versionCode" src/app/build.gradle | cut -c1-80
           grep -n "android:label" src/app/src/main/AndroidManifest.xml
       - name: Firebase config for push
@@ -131,7 +132,7 @@ jobs:
       - name: Name and compare with the published APK
         run: |
           mkdir out
-          cp src/app/build/outputs/apk/release/*.apk out/YouSaKinG-test-5.3.6-b${{ env.BN }}.apk
+          cp src/app/build/outputs/apk/release/*.apk out/YouSaKinG-test-5.3.9-b${{ env.BN }}.apk
           ls -la out
           curl -sL -o pub.apk https://github.com/yousaking1985/YouSaKinG-Updates/releases/download/v5.0/YouSaKinG-5.0.apk
           sha256sum pub.apk
@@ -148,7 +149,7 @@ jobs:
           echo "--- end ---"
       - uses: actions/upload-artifact@v4
         with:
-          name: YouSaKinG-test-5.3.6-b${{ env.BN }}
+          name: YouSaKinG-test-5.3.9-b${{ env.BN }}
           path: out/*.apk
 
       - name: Direct APK link (release asset)
@@ -158,7 +159,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="test-b${{ env.BN }}"
-          gh release create "$TAG" out/*.apk --repo "${{ github.repository }}" --title "Test b${{ env.BN }}" --notes "Test build b${{ env.BN }} (5.3.6)" --prerelease || true
+          gh release create "$TAG" out/*.apk --repo "${{ github.repository }}" --title "Test b${{ env.BN }}" --notes "Test build b${{ env.BN }} (5.3.9-test)" --prerelease || true
           gh release view "$TAG" --repo "${{ github.repository }}" --json assets --jq '.assets[].name'
 
 
