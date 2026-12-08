@@ -150,6 +150,72 @@ jobs:
           grep -q '|| "msnile".equals(id) || RCNAMES' src/app/src/main/java/com/YouSaKinG/app/RadioService.java || { echo "nilefix did not apply (supported)"; exit 1; }
           if grep -q 'r-msdrama' src/app/src/main/assets/www/index.html; then echo "nilefix added a drama-section entry"; exit 1; fi
           echo "nilefix verified: one station, no other section touched"
+          python3 - <<'PY7'
+          import io, sys, re
+          W = 'src/app/src/main/assets/www/index.html'
+          R = 'src/app/src/main/java/com/YouSaKinG/app/RadioService.java'
+          M = 'src/app/src/main/java/com/YouSaKinG/app/MasperoMint.java'
+          ZAMAN = '\u0645\u0627\u0633\u0628\u064a\u0631\u0648 \u0632\u0645\u0627\u0646'
+          CINEMA = '\u0627\u0644\u0646\u064a\u0644 \u0633\u064a\u0646\u0645\u0627'
+          D_ZAMAN = '\u0623\u0631\u0634\u064a\u0641 \u0645\u0633\u0644\u0633\u0644\u0627\u062a \u0648\u0628\u0631\u0627\u0645\u062c \u00b7 \u0645\u0627\u0633\u0628\u064a\u0631\u0648'
+          D_CINEMA = '\u0623\u0641\u0644\u0627\u0645 \u00b7 \u0645\u0627\u0633\u0628\u064a\u0631\u0648'
+          PLAY = '\u062a\u0634\u063a\u064a\u0644'
+
+          def clone(t, base_id, new_id, name, desc):
+              i = t.index('id="' + base_id + '"')
+              start = t.rindex('<div class="station">', 0, i)
+              end = t.index('</button></div>', i) + len('</button></div>')
+              s = t[start:end].replace('id="' + base_id + '"', 'id="' + new_id + '"')
+              s = re.sub(r'<b>[^<]*</b>', '<b>' + name + '</b>', s, count=1)
+              s = re.sub(r'<small>[^<]*</small>', '<small>' + desc + '</small>', s, count=1)
+              s = re.sub(r'aria-label="[^"]*"', 'aria-label="' + PLAY + ' ' + name + '"', s, count=1)
+              return t[:end] + s + t[end:]
+
+          t = io.open(W, encoding='utf-8').read()
+          if 'id="r-mszaman"' in t or 'id="r-mscinema"' in t:
+              sys.exit('maspero3: stations already present')
+          if 'id="r-msnile"' not in t:
+              sys.exit('maspero3: nile station missing, run after nilefix')
+          t = clone(t, 'r-msnile', 'r-mszaman', ZAMAN, D_ZAMAN)
+          t = clone(t, 'r-mszaman', 'r-mscinema', CINEMA, D_CINEMA)
+          if t.count("'msnile']") != 1:
+              sys.exit('maspero3: station wiring anchor missing')
+          t = t.replace("'msnile']", "'msnile','mszaman','mscinema']")
+          io.open(W, 'w', encoding='utf-8').write(t)
+
+          lines = io.open(M, encoding='utf-8').read().split('\n')
+          k = [n for n, l in enumerate(lines) if l.strip() == 'if ("msnile".equals(id)) return 19;']
+          if len(k) != 1:
+              sys.exit('maspero3: mint anchor found %d times' % len(k))
+          lines.insert(k[0] + 1, '        if ("mscinema".equals(id)) return 20;')
+          lines.insert(k[0] + 1, '        if ("mszaman".equals(id)) return 6;')
+          io.open(M, 'w', encoding='utf-8').write('\n'.join(lines))
+
+          lines = io.open(R, encoding='utf-8').read().split('\n')
+          k = [n for n, l in enumerate(lines) if l.strip().startswith('if ("msnile".equals(id)) return "')]
+          if len(k) != 1:
+              sys.exit('maspero3: title anchor found %d times' % len(k))
+          lines.insert(k[0] + 1, '        if ("mscinema".equals(id)) return "' + CINEMA + '";')
+          lines.insert(k[0] + 1, '        if ("mszaman".equals(id)) return "' + ZAMAN + '";')
+          r = '\n'.join(lines)
+          if r.count('|| "msnile".equals(id);') != 1:
+              sys.exit('maspero3: isMs anchor missing')
+          r = r.replace('|| "msnile".equals(id);', '|| "msnile".equals(id) || "mszaman".equals(id) || "mscinema".equals(id);')
+          if r.count('|| "msnile".equals(id) || RCNAMES') != 1:
+              sys.exit('maspero3: supported anchor missing')
+          r = r.replace('|| "msnile".equals(id) || RCNAMES', '|| "msnile".equals(id) || "mszaman".equals(id) || "mscinema".equals(id) || RCNAMES')
+          io.open(R, 'w', encoding='utf-8').write(r)
+          print('maspero3: maspero zaman + nile cinema added inside the maspero block')
+          PY7
+          grep -q 'id="r-mszaman"' src/app/src/main/assets/www/index.html || { echo "maspero3 did not apply (zaman)"; exit 1; }
+          grep -q 'id="r-mscinema"' src/app/src/main/assets/www/index.html || { echo "maspero3 did not apply (cinema)"; exit 1; }
+          grep -q "'msnile','mszaman','mscinema'" src/app/src/main/assets/www/index.html || { echo "maspero3 did not apply (wiring)"; exit 1; }
+          grep -q 'if ("mszaman".equals(id)) return 6;' src/app/src/main/java/com/YouSaKinG/app/MasperoMint.java || { echo "maspero3 did not apply (mint 6)"; exit 1; }
+          grep -q 'if ("mscinema".equals(id)) return 20;' src/app/src/main/java/com/YouSaKinG/app/MasperoMint.java || { echo "maspero3 did not apply (mint 20)"; exit 1; }
+          grep -q 'mszaman' src/app/src/main/java/com/YouSaKinG/app/RadioService.java || { echo "maspero3 did not apply (RadioService zaman)"; exit 1; }
+          grep -q 'mscinema' src/app/src/main/java/com/YouSaKinG/app/RadioService.java || { echo "maspero3 did not apply (RadioService cinema)"; exit 1; }
+          if grep -q 'r-msdrama' src/app/src/main/assets/www/index.html; then echo "maspero3 touched the drama section"; exit 1; fi
+          echo "maspero3 verified: nine maspero stations, drama section untouched"
           python3 sharefix.py src
           grep -q "public void share(final String t)" src/app/src/main/java/com/YouSaKinG/app/MainActivity.java || { echo "sharefix did not apply"; exit 1; }
           echo "sharefix applied: native share in the YK bridge"
@@ -179,7 +245,7 @@ jobs:
           print('swap10 verified: -10 first, +10 last')
           PY2
           sed -i -E "s/versionName +[\"'][^\"']*[\"']/versionName \"5.3.9-test\"/" src/app/build.gradle
-          sed -i -E "s/versionCode +[0-9]+/versionCode 99964/" src/app/build.gradle
+          sed -i -E "s/versionCode +[0-9]+/versionCode 99965/" src/app/build.gradle
           grep -c 'versionName "5.3.9-test"' src/app/build.gradle | sed 's/^/versionName set to 5.3.9-test (lines): /'
           grep -n "versionCode" src/app/build.gradle | head -2
           grep -n "applicationId\|versionCode" src/app/build.gradle | cut -c1-80
