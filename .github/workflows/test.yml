@@ -67,6 +67,12 @@ jobs:
           grep -q "CustomAction.Builder(A_BACK10" src/app/src/main/java/com/YouSaKinG/app/MediaService.java || { echo "notiforder did not apply (session order)"; exit 1; }
           grep -q "setShowActionsInCompactView(0, 2, 3)" src/app/src/main/java/com/YouSaKinG/app/MediaService.java || { echo "notiforder did not apply (compact row)"; exit 1; }
           echo "notiforder applied: previous, -10, play, +10, next on the system media card"
+          python3 skipfix.py src
+          grep -q "ACTION_SKIP_TO_PREVIOUS" src/app/src/main/java/com/YouSaKinG/app/MediaService.java || { echo "skipfix did not apply (skip actions)"; exit 1; }
+          grep -q "ACTION_SKIP_TO_NEXT" src/app/src/main/java/com/YouSaKinG/app/MediaService.java || { echo "skipfix did not apply (skip next)"; exit 1; }
+          grep -q "CustomAction.Builder(A_FWD10" src/app/src/main/java/com/YouSaKinG/app/MediaService.java || { echo "skipfix did not apply (custom +10)"; exit 1; }
+          grep -q "setShowActionsInCompactView(1, 2, 3)" src/app/src/main/java/com/YouSaKinG/app/MediaService.java || { echo "skipfix did not apply (compact row)"; exit 1; }
+          echo "skipfix applied: +10, previous, play, next, -10 on the system media card"
           sed -i -E "s/versionName +[\"'][^\"']*[\"']/versionName \"5.3.6\"/" src/app/build.gradle
           grep -c 'versionName "5.3.6"' src/app/build.gradle | sed 's/^/versionName set to 5.3.6 (lines): /'
           grep -n "applicationId\|versionCode" src/app/build.gradle | cut -c1-80
