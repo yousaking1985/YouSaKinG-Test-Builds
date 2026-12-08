@@ -315,6 +315,36 @@ jobs:
           print('idcheck: %d station ids, every one wired for play state, every maspero id in mint + card name + isMs + supported' % len(ids))
           PY10
           echo "idcheck: build-time guard passed"
+          python3 - <<'PY11'
+          import io, sys
+          p = 'src/app/src/main/assets/www/playback-rows.js'
+          t = io.open(p, encoding='utf-8').read()
+          old = "'msmisr','mssawt','msgeneral','msyouth','msculture','msmiddle'"
+          if t.count(old) != 1:
+              sys.exit('rowstate: maspero anchor found %d times' % t.count(old))
+          t = t.replace(old, old + ",'msnile','mszaman','mscinema'", 1)
+          io.open(p, 'w', encoding='utf-8', newline='').write(t)
+          print('rowstate: the three new maspero ids are in the row play-state list')
+          PY11
+          grep -q "'msmiddle','msnile','mszaman','mscinema'" src/app/src/main/assets/www/playback-rows.js || { echo "rowstate did not apply"; exit 1; }
+          python3 - <<'PY12'
+          import io, re, sys
+          w = io.open('src/app/src/main/assets/www/index.html', encoding='utf-8').read()
+          p = io.open('src/app/src/main/assets/www/playback-rows.js', encoding='utf-8').read()
+          arr = p[p.index('const ids=[') + len('const ids=['):]
+          arr = arr[:arr.index(']')]
+          ids = set(x.strip().strip("'") for x in arr.split(','))
+          btns = []
+          for m in re.finditer(r'class="play-circle" id="r-([a-z0-9]+)"', w):
+              if m.group(1) not in btns:
+                  btns.append(m.group(1))
+          miss = [b for b in btns if b not in ids]
+          print('rowstate: %d station buttons, %d of them in the row play-state list' % (len(btns), len(btns) - len(miss)))
+          if miss:
+              sys.exit('rowstate: station ids missing from the row play-state list: ' + ','.join(miss))
+          print('rowstate: every station id is in the row play-state list')
+          PY12
+          echo "rowstate guard passed"
           python3 sharefix.py src
           grep -q "public void share(final String t)" src/app/src/main/java/com/YouSaKinG/app/MainActivity.java || { echo "sharefix did not apply"; exit 1; }
           echo "sharefix applied: native share in the YK bridge"
@@ -344,7 +374,7 @@ jobs:
           print('swap10 verified: -10 first, +10 last')
           PY2
           sed -i -E "s/versionName +[\"'][^\"']*[\"']/versionName \"5.3.9-test\"/" src/app/build.gradle
-          sed -i -E "s/versionCode +[0-9]+/versionCode 99967/" src/app/build.gradle
+          sed -i -E "s/versionCode +[0-9]+/versionCode 99968/" src/app/build.gradle
           grep -c 'versionName "5.3.9-test"' src/app/build.gradle | sed 's/^/versionName set to 5.3.9-test (lines): /'
           grep -n "versionCode" src/app/build.gradle | head -2
           grep -n "applicationId\|versionCode" src/app/build.gradle | cut -c1-80
