@@ -345,6 +345,26 @@ jobs:
           print('rowstate: every station id is in the row play-state list')
           PY12
           echo "rowstate guard passed"
+          python3 - <<'PY13'
+          import io, sys
+          p = 'src/app/src/main/assets/www/index.html'
+          t = io.open(p, encoding='utf-8').read()
+          if 'yk-flatsub-css' in t:
+              sys.exit('flatsub: style already present')
+          css = ('<style id="yk-flatsub-css">'
+           'html body #r-stations .sub-cat[open]{max-height:none!important;overflow:visible!important;flex:0 0 auto!important;height:auto!important}'
+           'html body #r-stations details.radio-category[open]>.category-stations:has(.sub-cat[open]){display:block!important;height:var(--yk-rbh,300px)!important;max-height:var(--yk-rbh,300px)!important;overflow-y:auto!important;overflow-x:hidden!important}'
+           '</style>')
+          if t.count('</body>') != 1:
+              sys.exit('flatsub: body close found %d times' % t.count('</body>'))
+          t = t.replace('</body>', css + chr(10) + '</body>')
+          io.open(p, 'w', encoding='utf-8', newline='').write(t)
+          print('flatsub: sub boxes grow to full height inside the section, one scroll per section')
+          PY13
+          grep -q 'id="yk-flatsub-css"' src/app/src/main/assets/www/index.html || { echo "flatsub did not apply"; exit 1; }
+          grep -q 'flex:0 0 auto!important;height:auto!important' src/app/src/main/assets/www/index.html || { echo "flatsub missing the sub rule"; exit 1; }
+          grep -q 'overflow-y:auto!important;overflow-x:hidden!important' src/app/src/main/assets/www/index.html || { echo "flatsub missing the section rule"; exit 1; }
+          echo "flatsub verified"
           python3 sharefix.py src
           grep -q "public void share(final String t)" src/app/src/main/java/com/YouSaKinG/app/MainActivity.java || { echo "sharefix did not apply"; exit 1; }
           echo "sharefix applied: native share in the YK bridge"
@@ -374,7 +394,7 @@ jobs:
           print('swap10 verified: -10 first, +10 last')
           PY2
           sed -i -E "s/versionName +[\"'][^\"']*[\"']/versionName \"5.3.9-test\"/" src/app/build.gradle
-          sed -i -E "s/versionCode +[0-9]+/versionCode 99968/" src/app/build.gradle
+          sed -i -E "s/versionCode +[0-9]+/versionCode 99969/" src/app/build.gradle
           grep -c 'versionName "5.3.9-test"' src/app/build.gradle | sed 's/^/versionName set to 5.3.9-test (lines): /'
           grep -n "versionCode" src/app/build.gradle | head -2
           grep -n "applicationId\|versionCode" src/app/build.gradle | cut -c1-80
