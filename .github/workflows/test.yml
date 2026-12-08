@@ -58,6 +58,11 @@ jobs:
           python3 sharefix.py src
           grep -q "public void share(final String t)" src/app/src/main/java/com/YouSaKinG/app/MainActivity.java || { echo "sharefix did not apply"; exit 1; }
           echo "sharefix applied: native share in the YK bridge"
+          python3 notiffix.py src
+          grep -q "Build.VERSION.SDK_INT >= 30" src/app/src/main/java/com/YouSaKinG/app/MediaService.java || { echo "notiffix did not apply (media card)"; exit 1; }
+          grep -q "SDK_INT < 30" src/app/src/main/java/com/YouSaKinG/app/MediaService.java || { echo "notiffix did not apply (tick)"; exit 1; }
+          grep -q "setCustomBigContentView" src/app/src/main/java/com/YouSaKinG/app/MediaService.java || { echo "notiffix lost the old card"; exit 1; }
+          echo "notiffix applied: Android 11+ gets the system media card with a working seek bar"
           sed -i -E "s/versionName +[\"'][^\"']*[\"']/versionName \"5.3.6\"/" src/app/build.gradle
           grep -c 'versionName "5.3.6"' src/app/build.gradle | sed 's/^/versionName set to 5.3.6 (lines): /'
           grep -n "applicationId\|versionCode" src/app/build.gradle | cut -c1-80
@@ -134,3 +139,4 @@ jobs:
           TAG="test-b${{ env.BN }}"
           gh release create "$TAG" out/*.apk --repo "${{ github.repository }}" --title "Test b${{ env.BN }}" --notes "Test build b${{ env.BN }} (5.3.6)" --prerelease || true
           gh release view "$TAG" --repo "${{ github.repository }}" --json assets --jq '.assets[].name'
+
