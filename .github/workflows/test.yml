@@ -73,6 +73,16 @@ jobs:
           grep -q "CustomAction.Builder(A_FWD10" src/app/src/main/java/com/YouSaKinG/app/MediaService.java || { echo "skipfix did not apply (custom +10)"; exit 1; }
           grep -q "setShowActionsInCompactView(1, 2, 3)" src/app/src/main/java/com/YouSaKinG/app/MediaService.java || { echo "skipfix did not apply (compact row)"; exit 1; }
           echo "skipfix applied: +10, previous, play, next, -10 on the system media card"
+          python3 swap10.py src
+          grep -q "CustomAction.Builder(A_BACK10" src/app/src/main/java/com/YouSaKinG/app/MediaService.java || { echo "swap10 did not apply"; exit 1; }
+          python3 - <<'PY2'
+          t = open('src/app/src/main/java/com/YouSaKinG/app/MediaService.java', encoding='utf-8').read()
+          b = t[t.index('.addCustomAction'):]
+          b = b[:b.index('.setState(')]
+          assert b.index('A_BACK10') < b.index('A_FWD10'), 'custom action order not swapped'
+          assert t.count('CustomAction.Builder(A_') == 2, 'expected two custom actions'
+          print('swap10 verified: -10 first, +10 last')
+          PY2
           sed -i -E "s/versionName +[\"'][^\"']*[\"']/versionName \"5.3.6\"/" src/app/build.gradle
           grep -c 'versionName "5.3.6"' src/app/build.gradle | sed 's/^/versionName set to 5.3.6 (lines): /'
           grep -n "applicationId\|versionCode" src/app/build.gradle | cut -c1-80
