@@ -98,40 +98,58 @@ jobs:
           grep -q 'position:absolute;bottom:100%' src/app/src/main/assets/www/index.html || { echo "testlabel did not apply"; exit 1; }
           grep -q "el.textContent='v'+v" src/app/src/main/assets/www/index.html || { echo "testlabel did not apply (plain branch)"; exit 1; }
           python3 - <<'PY6'
-          import io, sys
+          import io, sys, re
           W = 'src/app/src/main/assets/www/index.html'
           R = 'src/app/src/main/java/com/YouSaKinG/app/RadioService.java'
           M = 'src/app/src/main/java/com/YouSaKinG/app/MasperoMint.java'
+          NAME = '\u0627\u0644\u0646\u064a\u0644 \u0644\u0644\u062f\u0631\u0627\u0645\u0627'
 
-          def patch(path, old, new, tag):
-              t = io.open(path, encoding='utf-8').read()
-              n = t.count(old)
-              if n != 1:
-                  sys.exit('%s: anchor found %d times, expected 1' % (tag, n))
-              io.open(path, 'w', encoding='utf-8').write(t.replace(old, new))
+          t = io.open(W, encoding='utf-8').read()
+          if 'id="r-msnile"' in t:
+              sys.exit('nilefix: station already present')
+          i = t.index('id="r-msmiddle"')
+          start = t.rindex('<div class="station">', 0, i)
+          end = t.index('</button></div>', i) + len('</button></div>')
+          new = t[start:end].replace('id="r-msmiddle"', 'id="r-msnile"')
+          new = re.sub(r'<b>[^<]*</b>', '<b>' + NAME + '</b>', new, count=1)
+          new = re.sub(r'<small>[^<]*</small>', '<small>\u0645\u0633\u0644\u0633\u0644\u0627\u062a \u00b7 \u0645\u0627\u0633\u0628\u064a\u0631\u0648</small>', new, count=1)
+          new = re.sub(r'aria-label="[^"]*"', 'aria-label="\u062a\u0634\u063a\u064a\u0644 ' + NAME + '"', new, count=1)
+          t = t[:end] + new + t[end:]
+          if t.count("'msmiddle']") != 1:
+              sys.exit('nilefix: station wiring anchor missing')
+          t = t.replace("'msmiddle']", "'msmiddle','msnile']")
+          io.open(W, 'w', encoding='utf-8').write(t)
 
-          anchor = '<div class="station"><div class="station-icon">\u274e</div><div class="station-text"><b>Arab Mix Drama</b>'
-          st1 = '<div class="station"><div class="station-icon">\u274e</div><div class="station-text"><b>\u062f\u0631\u0627\u0645\u0627 \u0625\u0641 \u0625\u0645</b><small>\u0645\u0633\u0644\u0633\u0644\u0627\u062a \u00b7 \u0645\u0627\u0633\u0628\u064a\u0631\u0648 87.8</small><span class="method">\u0628\u062b \u0635\u0648\u062a \u0645\u0628\u0627\u0634\u0631</span></div><button class="play-circle" id="r-msdrama" aria-label="\u062a\u0634\u063a\u064a\u0644 \u062f\u0631\u0627\u0645\u0627 \u0625\u0641 \u0625\u0645">\u25b6\ufe0e</button></div>'
-          st2 = '<div class="station"><div class="station-icon">\u274e</div><div class="station-text"><b>\u0627\u0644\u0646\u064a\u0644 \u0644\u0644\u062f\u0631\u0627\u0645\u0627</b><small>\u0645\u0633\u0644\u0633\u0644\u0627\u062a \u00b7 \u0645\u0627\u0633\u0628\u064a\u0631\u0648</small><span class="method">\u0628\u062b \u0635\u0648\u062a \u0645\u0628\u0627\u0634\u0631</span></div><button class="play-circle" id="r-msnile" aria-label="\u062a\u0634\u063a\u064a\u0644 \u0627\u0644\u0646\u064a\u0644 \u0644\u0644\u062f\u0631\u0627\u0645\u0627">\u25b6\ufe0e</button></div>'
-          patch(W, anchor, st1 + st2 + anchor, 'drama stations')
-          patch(W, "'msmiddle']", "'msmiddle','msdrama','msnile']", 'drama wiring')
-          patch(M, '        if ("msmiddle".equals(id)) return 16;',
-                   '        if ("msdrama".equals(id)) return 12;\n        if ("msnile".equals(id)) return 19;\n        if ("msmiddle".equals(id)) return 16;', 'mint pages')
-          patch(R, '|| "msyouth".equals(id) || "msculture".equals(id) || "msmiddle".equals(id);',
-                   '|| "msyouth".equals(id) || "msculture".equals(id) || "msmiddle".equals(id)\n            || "msdrama".equals(id) || "msnile".equals(id);', 'isMs')
-          patch(R, '|| "msculture".equals(id) || "msmiddle".equals(id) || RCNAMES.containsKey(id)',
-                   '|| "msculture".equals(id) || "msmiddle".equals(id) || "msdrama".equals(id) || "msnile".equals(id) || RCNAMES.containsKey(id)', 'supported')
-          patch(R, '        if ("msmiddle".equals(id)) return "\u0627\u0644\u0634\u0631\u0642 \u0627\u0644\u0623\u0648\u0633\u0637";',
-                   '        if ("msmiddle".equals(id)) return "\u0627\u0644\u0634\u0631\u0642 \u0627\u0644\u0623\u0648\u0633\u0637";\n        if ("msdrama".equals(id)) return "\u062f\u0631\u0627\u0645\u0627 \u0625\u0641 \u0625\u0645";\n        if ("msnile".equals(id)) return "\u0627\u0644\u0646\u064a\u0644 \u0644\u0644\u062f\u0631\u0627\u0645\u0627";', 'titles')
-          print('dramafix: drama ifm + nile drama added to the drama section')
+          lines = io.open(M, encoding='utf-8').read().split('\n')
+          k = [n for n, l in enumerate(lines) if l.strip() == 'if ("msmiddle".equals(id)) return 16;']
+          if len(k) != 1:
+              sys.exit('nilefix: mint anchor found %d times' % len(k))
+          lines.insert(k[0] + 1, '        if ("msnile".equals(id)) return 19;')
+          io.open(M, 'w', encoding='utf-8').write('\n'.join(lines))
+
+          lines = io.open(R, encoding='utf-8').read().split('\n')
+          k = [n for n, l in enumerate(lines) if l.strip() == 'if ("msmiddle".equals(id)) return "' + '\u0627\u0644\u0634\u0631\u0642 \u0627\u0644\u0623\u0648\u0633\u0637' + '";']
+          if len(k) != 1:
+              sys.exit('nilefix: title anchor found %d times' % len(k))
+          lines.insert(k[0] + 1, '        if ("msnile".equals(id)) return "' + NAME + '";')
+          r = '\n'.join(lines)
+          if r.count('|| "msmiddle".equals(id);') != 1:
+              sys.exit('nilefix: isMs anchor missing')
+          r = r.replace('|| "msmiddle".equals(id);', '|| "msmiddle".equals(id) || "msnile".equals(id);')
+          if r.count('|| "msmiddle".equals(id) || RCNAMES.containsKey(id)') != 1:
+              sys.exit('nilefix: supported anchor missing')
+          r = r.replace('|| "msmiddle".equals(id) || RCNAMES.containsKey(id)', '|| "msmiddle".equals(id) || "msnile".equals(id) || RCNAMES.containsKey(id)')
+          io.open(R, 'w', encoding='utf-8').write(r)
+          print('nilefix: nile drama added inside the maspero block, same capture path')
           PY6
-          grep -q 'id="r-msdrama"' src/app/src/main/assets/www/index.html || { echo "dramafix did not apply (station 1)"; exit 1; }
-          grep -q 'id="r-msnile"' src/app/src/main/assets/www/index.html || { echo "dramafix did not apply (station 2)"; exit 1; }
-          grep -q "'msmiddle','msdrama','msnile'" src/app/src/main/assets/www/index.html || { echo "dramafix did not apply (wiring)"; exit 1; }
-          grep -q 'if ("msdrama".equals(id)) return 12;' src/app/src/main/java/com/YouSaKinG/app/MasperoMint.java || { echo "dramafix did not apply (mint 12)"; exit 1; }
-          grep -q 'if ("msnile".equals(id)) return 19;' src/app/src/main/java/com/YouSaKinG/app/MasperoMint.java || { echo "dramafix did not apply (mint 19)"; exit 1; }
-          grep -c 'msdrama' src/app/src/main/java/com/YouSaKinG/app/RadioService.java | sed 's/^/dramafix: RadioService msdrama refs: /'
-          grep -q 'msnile' src/app/src/main/java/com/YouSaKinG/app/RadioService.java || { echo "dramafix did not apply (RadioService)"; exit 1; }
+          grep -q 'id="r-msnile"' src/app/src/main/assets/www/index.html || { echo "nilefix did not apply (station)"; exit 1; }
+          grep -q "'msmiddle','msnile'" src/app/src/main/assets/www/index.html || { echo "nilefix did not apply (wiring)"; exit 1; }
+          grep -q 'if ("msnile".equals(id)) return 19;' src/app/src/main/java/com/YouSaKinG/app/MasperoMint.java || { echo "nilefix did not apply (mint 19)"; exit 1; }
+          grep -q 'if ("msnile".equals(id)) return "' src/app/src/main/java/com/YouSaKinG/app/RadioService.java || { echo "nilefix did not apply (title)"; exit 1; }
+          grep -q '|| "msnile".equals(id);' src/app/src/main/java/com/YouSaKinG/app/RadioService.java || { echo "nilefix did not apply (isMs)"; exit 1; }
+          grep -q '|| "msnile".equals(id) || RCNAMES' src/app/src/main/java/com/YouSaKinG/app/RadioService.java || { echo "nilefix did not apply (supported)"; exit 1; }
+          if grep -q 'r-msdrama' src/app/src/main/assets/www/index.html; then echo "nilefix added a drama-section entry"; exit 1; fi
+          echo "nilefix verified: one station, no other section touched"
           python3 sharefix.py src
           grep -q "public void share(final String t)" src/app/src/main/java/com/YouSaKinG/app/MainActivity.java || { echo "sharefix did not apply"; exit 1; }
           echo "sharefix applied: native share in the YK bridge"
