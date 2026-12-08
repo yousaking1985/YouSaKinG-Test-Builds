@@ -56,6 +56,19 @@ jobs:
           grep -q 'id="yk-look2-js"' src/app/src/main/assets/www/index.html || { echo "lookfix did not apply (js)"; exit 1; }
           grep -q 'yk-statsm' src/app/src/main/assets/www/index.html || { echo "lookfix did not apply (stats)"; exit 1; }
           echo "lookfix applied: index.html $(md5sum < src/app/src/main/assets/www/index.html | cut -d' ' -f1) size $(wc -c < src/app/src/main/assets/www/index.html)"
+          python3 - <<'PY3'
+          import io, sys
+          p = 'src/app/src/main/assets/www/index.html'
+          t = io.open(p, encoding='utf-8').read()
+          old = 'if(wasEmpty&&qi<0&&lib.length){q=libOrder();go(0)}'
+          n = t.count(old)
+          if n != 1:
+              sys.exit('autooff: play-on-import marker found %d times, expected 1' % n)
+          io.open(p, 'w', encoding='utf-8').write(t.replace(old, ''))
+          print('autooff: no import path starts playback any more')
+          PY3
+          if grep -q 'wasEmpty&&qi<0' src/app/src/main/assets/www/index.html; then echo "autooff did not apply"; exit 1; fi
+          grep -c 'if(qi<0&&lib.length&&!window.__noAuto)' src/app/src/main/assets/www/index.html | sed 's/^/autooff: manual-import guard still there (lines): /'
           python3 sharefix.py src
           grep -q "public void share(final String t)" src/app/src/main/java/com/YouSaKinG/app/MainActivity.java || { echo "sharefix did not apply"; exit 1; }
           echo "sharefix applied: native share in the YK bridge"
@@ -85,7 +98,7 @@ jobs:
           print('swap10 verified: -10 first, +10 last')
           PY2
           sed -i -E "s/versionName +[\"'][^\"']*[\"']/versionName \"5.3.9-test\"/" src/app/build.gradle
-          sed -i -E "s/versionCode +[0-9]+/versionCode 99959/" src/app/build.gradle
+          sed -i -E "s/versionCode +[0-9]+/versionCode 99960/" src/app/build.gradle
           grep -c 'versionName "5.3.9-test"' src/app/build.gradle | sed 's/^/versionName set to 5.3.9-test (lines): /'
           grep -n "versionCode" src/app/build.gradle | head -2
           grep -n "applicationId\|versionCode" src/app/build.gradle | cut -c1-80
