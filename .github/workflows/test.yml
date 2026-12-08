@@ -63,6 +63,10 @@ jobs:
           grep -q "SDK_INT < 30" src/app/src/main/java/com/YouSaKinG/app/MediaService.java || { echo "notiffix did not apply (tick)"; exit 1; }
           grep -q "setCustomBigContentView" src/app/src/main/java/com/YouSaKinG/app/MediaService.java || { echo "notiffix lost the old card"; exit 1; }
           echo "notiffix applied: Android 11+ gets the system media card with a working seek bar"
+          python3 notiforder.py src
+          grep -q "CustomAction.Builder(A_BACK10" src/app/src/main/java/com/YouSaKinG/app/MediaService.java || { echo "notiforder did not apply (session order)"; exit 1; }
+          grep -q "setShowActionsInCompactView(0, 2, 3)" src/app/src/main/java/com/YouSaKinG/app/MediaService.java || { echo "notiforder did not apply (compact row)"; exit 1; }
+          echo "notiforder applied: previous, -10, play, +10, next on the system media card"
           sed -i -E "s/versionName +[\"'][^\"']*[\"']/versionName \"5.3.6\"/" src/app/build.gradle
           grep -c 'versionName "5.3.6"' src/app/build.gradle | sed 's/^/versionName set to 5.3.6 (lines): /'
           grep -n "applicationId\|versionCode" src/app/build.gradle | cut -c1-80
@@ -139,4 +143,5 @@ jobs:
           TAG="test-b${{ env.BN }}"
           gh release create "$TAG" out/*.apk --repo "${{ github.repository }}" --title "Test b${{ env.BN }}" --notes "Test build b${{ env.BN }} (5.3.6)" --prerelease || true
           gh release view "$TAG" --repo "${{ github.repository }}" --json assets --jq '.assets[].name'
+
 
