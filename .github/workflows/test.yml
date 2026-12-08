@@ -88,7 +88,7 @@ jobs:
           p = 'src/app/src/main/assets/www/index.html'
           t = io.open(p, encoding='utf-8').read()
           old = """  try{const v=window.YK&&typeof YK.appVersion==='function'?YK.appVersion():'';$('ver').textContent=v?('v'+v):''}catch(_){}"""
-          new = """  try{const v=window.YK&&typeof YK.appVersion==='function'?YK.appVersion():'';const el=$('ver');if(!v){el.textContent=''}else if(/-test$/i.test(v)){el.style.position='relative';el.innerHTML='<i style="position:absolute;bottom:100%;inset-inline-start:0;font-style:normal;font-size:9px;letter-spacing:.1em;opacity:.75;line-height:1;white-space:nowrap">test</i>';const b=document.createElement('span');b.textContent='v'+v.replace(/-test$/i,'');el.appendChild(b)}else{el.textContent='v'+v}}catch(_){}"""
+          new = """  try{const v=window.YK&&typeof YK.appVersion==='function'?YK.appVersion():'';const el=$('ver');if(!v){el.textContent=''}else if(/-test$/i.test(v)){el.style.position='relative';el.innerHTML='<i style="position:absolute;bottom:100%;left:0;right:0;text-align:center;font-style:normal;font-size:9px;letter-spacing:.1em;opacity:.75;line-height:1;white-space:nowrap">test</i>';const b=document.createElement('span');b.textContent='v'+v.replace(/-test$/i,'');el.appendChild(b)}else{el.textContent='v'+v}}catch(_){}"""
           n = t.count(old)
           if n != 1:
               sys.exit('testlabel: header version line found %d times, expected 1' % n)
@@ -97,6 +97,41 @@ jobs:
           PY5
           grep -q 'position:absolute;bottom:100%' src/app/src/main/assets/www/index.html || { echo "testlabel did not apply"; exit 1; }
           grep -q "el.textContent='v'+v" src/app/src/main/assets/www/index.html || { echo "testlabel did not apply (plain branch)"; exit 1; }
+          python3 - <<'PY6'
+          import io, sys
+          W = 'src/app/src/main/assets/www/index.html'
+          R = 'src/app/src/main/java/com/YouSaKinG/app/RadioService.java'
+          M = 'src/app/src/main/java/com/YouSaKinG/app/MasperoMint.java'
+
+          def patch(path, old, new, tag):
+              t = io.open(path, encoding='utf-8').read()
+              n = t.count(old)
+              if n != 1:
+                  sys.exit('%s: anchor found %d times, expected 1' % (tag, n))
+              io.open(path, 'w', encoding='utf-8').write(t.replace(old, new))
+
+          anchor = '<div class="station"><div class="station-icon">\u274e</div><div class="station-text"><b>Arab Mix Drama</b>'
+          st1 = '<div class="station"><div class="station-icon">\u274e</div><div class="station-text"><b>\u062f\u0631\u0627\u0645\u0627 \u0625\u0641 \u0625\u0645</b><small>\u0645\u0633\u0644\u0633\u0644\u0627\u062a \u00b7 \u0645\u0627\u0633\u0628\u064a\u0631\u0648 87.8</small><span class="method">\u0628\u062b \u0635\u0648\u062a \u0645\u0628\u0627\u0634\u0631</span></div><button class="play-circle" id="r-msdrama" aria-label="\u062a\u0634\u063a\u064a\u0644 \u062f\u0631\u0627\u0645\u0627 \u0625\u0641 \u0625\u0645">\u25b6\ufe0e</button></div>'
+          st2 = '<div class="station"><div class="station-icon">\u274e</div><div class="station-text"><b>\u0627\u0644\u0646\u064a\u0644 \u0644\u0644\u062f\u0631\u0627\u0645\u0627</b><small>\u0645\u0633\u0644\u0633\u0644\u0627\u062a \u00b7 \u0645\u0627\u0633\u0628\u064a\u0631\u0648</small><span class="method">\u0628\u062b \u0635\u0648\u062a \u0645\u0628\u0627\u0634\u0631</span></div><button class="play-circle" id="r-msnile" aria-label="\u062a\u0634\u063a\u064a\u0644 \u0627\u0644\u0646\u064a\u0644 \u0644\u0644\u062f\u0631\u0627\u0645\u0627">\u25b6\ufe0e</button></div>'
+          patch(W, anchor, st1 + st2 + anchor, 'drama stations')
+          patch(W, "'msmiddle']", "'msmiddle','msdrama','msnile']", 'drama wiring')
+          patch(M, '        if ("msmiddle".equals(id)) return 16;',
+                   '        if ("msdrama".equals(id)) return 12;\n        if ("msnile".equals(id)) return 19;\n        if ("msmiddle".equals(id)) return 16;', 'mint pages')
+          patch(R, '|| "msyouth".equals(id) || "msculture".equals(id) || "msmiddle".equals(id);',
+                   '|| "msyouth".equals(id) || "msculture".equals(id) || "msmiddle".equals(id)\n            || "msdrama".equals(id) || "msnile".equals(id);', 'isMs')
+          patch(R, '|| "msculture".equals(id) || "msmiddle".equals(id) || RCNAMES.containsKey(id)',
+                   '|| "msculture".equals(id) || "msmiddle".equals(id) || "msdrama".equals(id) || "msnile".equals(id) || RCNAMES.containsKey(id)', 'supported')
+          patch(R, '        if ("msmiddle".equals(id)) return "\u0627\u0644\u0634\u0631\u0642 \u0627\u0644\u0623\u0648\u0633\u0637";',
+                   '        if ("msmiddle".equals(id)) return "\u0627\u0644\u0634\u0631\u0642 \u0627\u0644\u0623\u0648\u0633\u0637";\n        if ("msdrama".equals(id)) return "\u062f\u0631\u0627\u0645\u0627 \u0625\u0641 \u0625\u0645";\n        if ("msnile".equals(id)) return "\u0627\u0644\u0646\u064a\u0644 \u0644\u0644\u062f\u0631\u0627\u0645\u0627";', 'titles')
+          print('dramafix: drama ifm + nile drama added to the drama section')
+          PY6
+          grep -q 'id="r-msdrama"' src/app/src/main/assets/www/index.html || { echo "dramafix did not apply (station 1)"; exit 1; }
+          grep -q 'id="r-msnile"' src/app/src/main/assets/www/index.html || { echo "dramafix did not apply (station 2)"; exit 1; }
+          grep -q "'msmiddle','msdrama','msnile'" src/app/src/main/assets/www/index.html || { echo "dramafix did not apply (wiring)"; exit 1; }
+          grep -q 'if ("msdrama".equals(id)) return 12;' src/app/src/main/java/com/YouSaKinG/app/MasperoMint.java || { echo "dramafix did not apply (mint 12)"; exit 1; }
+          grep -q 'if ("msnile".equals(id)) return 19;' src/app/src/main/java/com/YouSaKinG/app/MasperoMint.java || { echo "dramafix did not apply (mint 19)"; exit 1; }
+          grep -c 'msdrama' src/app/src/main/java/com/YouSaKinG/app/RadioService.java | sed 's/^/dramafix: RadioService msdrama refs: /'
+          grep -q 'msnile' src/app/src/main/java/com/YouSaKinG/app/RadioService.java || { echo "dramafix did not apply (RadioService)"; exit 1; }
           python3 sharefix.py src
           grep -q "public void share(final String t)" src/app/src/main/java/com/YouSaKinG/app/MainActivity.java || { echo "sharefix did not apply"; exit 1; }
           echo "sharefix applied: native share in the YK bridge"
@@ -126,7 +161,7 @@ jobs:
           print('swap10 verified: -10 first, +10 last')
           PY2
           sed -i -E "s/versionName +[\"'][^\"']*[\"']/versionName \"5.3.9-test\"/" src/app/build.gradle
-          sed -i -E "s/versionCode +[0-9]+/versionCode 99963/" src/app/build.gradle
+          sed -i -E "s/versionCode +[0-9]+/versionCode 99964/" src/app/build.gradle
           grep -c 'versionName "5.3.9-test"' src/app/build.gradle | sed 's/^/versionName set to 5.3.9-test (lines): /'
           grep -n "versionCode" src/app/build.gradle | head -2
           grep -n "applicationId\|versionCode" src/app/build.gradle | cut -c1-80
