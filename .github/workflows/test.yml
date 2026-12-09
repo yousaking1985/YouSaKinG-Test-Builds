@@ -428,8 +428,25 @@ jobs:
           grep -q 'id="yk-corners-js"' src/app/src/main/assets/www/index.html || { echo "corners did not apply"; exit 1; }
           if grep -q 'yk-onebox-js' src/app/src/main/assets/www/index.html; then echo "onebox still present"; exit 1; fi
           echo "corners verified; onebox removed"
+          python3 - <<'PY16'
+          import io, sys
+          p = 'src/app/src/main/assets/www/index.html'
+          t = io.open(p, encoding='utf-8').read()
+          CSS = ("html body #t-snd{height:calc(100vh - var(--yk-hh,64px) - var(--yk-nh,57px) - 8px)!important;overflow-y:auto!important;overscroll-behavior:contain!important}"
+                 "html body #t-snd>#seg{position:sticky!important;top:0!important;z-index:50!important;background-color:var(--bg)!important;box-shadow:0 -10px 0 var(--bg)!important}")
+          JS = '(function(){var s=document.getElementById("yk-seg-css");if(!s){s=document.createElement("style");s.id="yk-seg-css"}s.textContent=' + repr(CSS) + ';document.head.appendChild(s)})();'
+          if 'yk-seg-css' in t:
+              sys.exit('seg: already applied')
+          if t.count('</body>') != 1:
+              sys.exit('seg: body anchor count %d' % t.count('</body>'))
+          t = t.replace('</body>', '<script id="yk-seg-js">' + JS + '</script></body>', 1)
+          io.open(p, 'w', encoding='utf-8', newline='').write(t)
+          print('seg: sound page strips pinned')
+          PY16
+          grep -q 'id="yk-seg-js"' src/app/src/main/assets/www/index.html || { echo "seg did not apply"; exit 1; }
+          echo "seg verified: sound page strips pinned under the header"
           sed -i -E "s/versionName +[\"'][^\"']*[\"']/versionName \"5.3.9-test\"/" src/app/build.gradle
-          sed -i -E "s/versionCode +[0-9]+/versionCode 99981/" src/app/build.gradle
+          sed -i -E "s/versionCode +[0-9]+/versionCode 99982/" src/app/build.gradle
           grep -c 'versionName "5.3.9-test"' src/app/build.gradle | sed 's/^/versionName set to 5.3.9-test (lines): /'
           grep -n "versionCode" src/app/build.gradle | head -2
           grep -n "applicationId\|versionCode" src/app/build.gradle | cut -c1-80
