@@ -1175,64 +1175,25 @@ jobs:
 
           PY
 
-          python3 - <<'PYGMS'
-          import io, sys
-          B = 'src/app/src/main/'
-          J = B + 'java/com/YouSaKinG/app/'
-          
-          boot = '''package com.YouSaKinG.app;
-          
+          python3 - <<'PYBOOT'
+          import io
+          J = 'src/app/src/main/java/com/YouSaKinG/app'
+          m = 'src/app/src/main/AndroidManifest.xml'
+          boot = r"""package com.YouSaKinG.app;
+
           import android.content.ContentProvider;
           import android.content.ContentValues;
           import android.content.Context;
           import android.database.Cursor;
           import android.net.Uri;
-          
+
           /**
-           * Takes the place of Firebase's own startup provider. Runs once when the process starts.
-           * On a device without Google Play Services it does nothing and loads no Firebase class.
-           * With Play Services it initialises FirebaseApp exactly as Firebase did before, so a push
-           * still arrives when the app is not running.
+           * Stands in for Firebase's own startup provider. On a device without Google Play Services it
+           * returns at once and never loads a Firebase class. Where Play Services is present it initialises
+           * FirebaseApp exactly as before, so a push still arrives while the app is closed.
            */
           public class YkBoot extends ContentProvider {
-              @Override
-              public boolean onCreate() {
-                  try {
-                      Context c = getContext();
-                      if (c != null && YkFcm.hasGms(c)) {
-                          com.google.firebase.FirebaseApp.initializeApp(c);
-                      }
-                  } catch (Throwable ignored) {
-                  }
-                  return true;
-              }
-          
-              @Override
-              public Cursor query(Uri u, String[] p, String s, String[] a, String o) { return null; }
-          
-              @Override
-              public String getType(Uri u) { return null; }
-          
-              @Override
-              public Uri insert(Uri u, ContentValues v) { return null; }
-          
-              @Override
-              public int delete(Uri u, String s, String[] a) { return 0; }
-          
-              @Override
-              public int update(Uri u, ContentValues v, String s, String[] a) { return 0; }
-          }
-          '''
-          io.open(J + 'YkBoot.java', 'w', encoding='utf-8', newline='\n').write(boot)
-          
-          f = io.open(J + 'YkFcm.java', encoding='utf-8').read()
-          if 'hasGms' in f:
-              sys.exit('gmsfix: YkFcm already guarded')
-          anchor = '    static void init(final Context c) {'
-          if f.count(anchor) != 1:
-              sys.exit('gmsfix: YkFcm.init anchor found %d times' % f.count(anchor))
-          gms = '''    /** True only when Google Play Services is really installed. Loads no Firebase and no GMS class. */
-              static boolean hasGms(Context c) {
+              private static boolean hasGms(Context c) {
                   if (c == null) return false;
                   try {
                       c.getPackageManager().getPackageInfo("com.google.android.gms", 0);
@@ -1241,43 +1202,53 @@ jobs:
                       return false;
                   }
               }
-          
-          '''
-          f = f.replace(anchor, gms + anchor, 1)
-          thr = '        try {\n            new Thread(new Runnable() {'
-          if f.count(thr) != 1:
-              sys.exit('gmsfix: YkFcm thread anchor found %d times' % f.count(thr))
-          f = f.replace(thr, '        try {\n            if (!hasGms(c)) return;\n        } catch (Throwable ignored) {\n            return;\n        }\n' + thr, 1)
-          io.open(J + 'YkFcm.java', 'w', encoding='utf-8', newline='\n').write(f)
-          
-          m = io.open(B + 'AndroidManifest.xml', encoding='utf-8').read()
-          if 'FirebaseInitProvider' in m:
-              sys.exit('gmsfix: manifest already carries the Firebase provider entry')
-          head = '<manifest xmlns:android="http://schemas.android.com/apk/res/android">'
-          if m.count(head) != 1:
-              sys.exit('gmsfix: manifest header anchor found %d times' % m.count(head))
-          m = m.replace(head, '<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">', 1)
-          tail = '    </application>'
-          if m.count(tail) != 1:
-              sys.exit('gmsfix: manifest application end found %d times' % m.count(tail))
-          add = ('        <provider\n'
-                 '            android:name="com.google.firebase.provider.FirebaseInitProvider"\n'
-                 '            android:authorities="${applicationId}.firebaseinitprovider"\n'
-                 '            tools:node="remove" />\n'
-                 '        <provider\n'
-                 '            android:name=".YkBoot"\n'
+
+              @Override
+              public boolean onCreate() {
+                  try {
+                      Context c = getContext();
+                      if (c != null && hasGms(c)) {
+                          com.google.firebase.FirebaseApp.initializeApp(c);
+                      }
+                  } catch (Throwable ignored) {
+                  }
+                  return true;
+              }
+
+              @Override
+              public Cursor query(Uri u, String[] p, String s, String[] a, String o) { return null; }
+
+              @Override
+              public String getType(Uri u) { return null; }
+
+              @Override
+              public Uri insert(Uri u, ContentValues v) { return null; }
+
+              @Override
+              public int delete(Uri u, String s, String[] a) { return 0; }
+
+              @Override
+              public int update(Uri u, ContentValues v, String s, String[] a) { return 0; }
+          }
+          """
+          boot = boot.replace('\n' + ' ' * 10, '\n')
+          io.open(J + '/YkBoot.java', 'w', encoding='utf-8', newline='').write(boot)
+          s = io.open(m, encoding='utf-8').read()
+          assert 'FirebaseInitProvider' in s, 'the guard step did not run first'
+          assert '.YkBoot' not in s, 'YkBoot already in the manifest'
+          add = ('        <provider android:name=".YkBoot"\n'
                  '            android:authorities="${applicationId}.ykboot"\n'
                  '            android:exported="false"\n'
                  '            android:initOrder="100" />\n')
-          m = m.replace(tail, add + tail, 1)
-          io.open(B + 'AndroidManifest.xml', 'w', encoding='utf-8', newline='\n').write(m)
-          print('gmsfix applied: Firebase starts only when Google Play Services is installed')
-          PYGMS
-          grep -q "YkBoot" src/app/src/main/AndroidManifest.xml || { echo "gmsfix did not apply (manifest)"; exit 1; }
-          grep -q "hasGms" src/app/src/main/java/com/YouSaKinG/app/YkFcm.java || { echo "gmsfix did not apply (YkFcm)"; exit 1; }
-          grep -q "xmlns:tools" src/app/src/main/AndroidManifest.xml || { echo "gmsfix did not apply (tools ns)"; exit 1; }
-          test -f src/app/src/main/java/com/YouSaKinG/app/YkBoot.java || { echo "gmsfix did not write YkBoot"; exit 1; }
-          echo "gmsfix verified: no Firebase start without Google Play Services"
+          s = s.replace('    </application>', add + '    </application>', 1)
+          io.open(m, 'w', encoding='utf-8', newline='').write(s)
+          assert '.YkBoot' in io.open(m, encoding='utf-8').read(), 'YkBoot missing from the manifest'
+          print('YkBoot provider written: FirebaseApp starts only where Play Services exists')
+          PYBOOT
+          test -f src/app/src/main/java/com/YouSaKinG/app/YkBoot.java || { echo "bootfix did not write YkBoot"; exit 1; }
+          grep -q '.YkBoot' src/app/src/main/AndroidManifest.xml || { echo "bootfix did not patch the manifest"; exit 1; }
+          grep -q 'FirebaseInitProvider' src/app/src/main/AndroidManifest.xml || { echo "FirebaseInitProvider is back"; exit 1; }
+          echo "bootfix verified: FirebaseApp starts only where Google Play Services exists"
 
       - name: Build
         working-directory: src
