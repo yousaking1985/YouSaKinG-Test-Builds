@@ -1,0 +1,22 @@
+name: Delete temp release
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to delete"
+        required: true
+jobs:
+  del:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Delete the release and its tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          gh release view "$TAG" --json tagName,assets --jq '.tagName'
+          gh release delete "$TAG" --yes --cleanup-tag
+          echo "deleted $TAG"
