@@ -445,8 +445,35 @@ jobs:
           PY16
           grep -q 'id="yk-seg-js"' src/app/src/main/assets/www/index.html || { echo "seg did not apply"; exit 1; }
           echo "seg verified: sound page strips pinned under the header"
+          python3 - <<'PY17'
+          import io, sys
+          p = 'src/app/src/main/assets/www/index.html'
+          t = io.open(p, encoding='utf-8').read()
+          CSS = ("html body #t-lib #yk-lhandle{position:sticky!important;top:0!important;z-index:40!important;"
+                 "background-color:var(--card,#201b3f)!important;"
+                 "box-shadow:0 -24px 0 var(--card,#201b3f),0 var(--yk-lhgap,10px) 0 var(--card,#201b3f)!important}")
+          JS = ('(function(){var s=document.getElementById("yk-lhpin-css");if(!s){s=document.createElement("style");s.id="yk-lhpin-css"}'
+                's.textContent=' + repr(CSS) + ';document.head.appendChild(s);'
+                'function gap(){var r=document.getElementById("yk-rescard"),h=document.getElementById("yk-lhandle"),l=document.getElementById("list");'
+                'if(!r||!h||!l||!l.firstElementChild)return;'
+                'if(Math.round(r.scrollTop)>0)return;'
+                'var g=Math.round(l.firstElementChild.getBoundingClientRect().top-h.getBoundingClientRect().bottom);'
+                'if(g<0)g=0;if(g>40)g=40;'
+                'if(h.style.getPropertyValue("--yk-lhgap")!==g+"px")h.style.setProperty("--yk-lhgap",g+"px")}'
+                'if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",gap);else gap();'
+                'document.addEventListener("click",gap,true);addEventListener("resize",gap);setInterval(gap,700)})();')
+          if 'yk-lhpin-css' in t:
+              sys.exit('lhpin: already applied')
+          if t.count('</body>') != 1:
+              sys.exit('lhpin: body anchor count %d' % t.count('</body>'))
+          t = t.replace('</body>', '<script id="yk-lhpin-js">' + JS + '</script></body>', 1)
+          io.open(p, 'w', encoding='utf-8', newline='').write(t)
+          print('lhpin: library handle pinned while the list scrolls')
+          PY17
+          grep -q 'id="yk-lhpin-js"' src/app/src/main/assets/www/index.html || { echo "lhpin did not apply"; exit 1; }
+          echo "lhpin verified: library handle pinned in both snap states"
           sed -i -E "s/versionName +[\"'][^\"']*[\"']/versionName \"5.3.9-test\"/" src/app/build.gradle
-          sed -i -E "s/versionCode +[0-9]+/versionCode 99982/" src/app/build.gradle
+          sed -i -E "s/versionCode +[0-9]+/versionCode 99983/" src/app/build.gradle
           grep -c 'versionName "5.3.9-test"' src/app/build.gradle | sed 's/^/versionName set to 5.3.9-test (lines): /'
           grep -n "versionCode" src/app/build.gradle | head -2
           grep -n "applicationId\|versionCode" src/app/build.gradle | cut -c1-80
