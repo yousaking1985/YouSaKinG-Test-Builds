@@ -1180,6 +1180,18 @@ jobs:
           _io.open(_p, 'w', encoding='utf-8', newline='').write(_s)
           print('sheets: library hide test fixed, queue sheet single-mover (pin + release)')
 
+          # ---- remove the DIAG box: it sits over the library handle so the sheet cannot be closed ----
+          import re as _re
+          _s = open(p, encoding='utf-8').read()
+          _b = len(_s)
+          for _id in ('yk-diag-head', 'yk-diag-wel', 'yk-diag-upd'):
+              _s = _re.sub(r'<script id="%s">.*?</script>' % _id, '', _s, flags=_re.S)
+          _s = _re.sub(r'<style id="yk-diag-css">.*?</style>', '', _s, flags=_re.S)
+          _s = _re.sub(r"__ykStage\([^)]*\)\s*;?", '', _s)
+          assert 'yk-diag' not in _s, 'diag blocks still present'
+          open(p, 'w', encoding='utf-8', newline='').write(_s)
+          print('DIAG box removed', _b, '->', len(_s))
+
           PY
 
       - name: Build
