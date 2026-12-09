@@ -888,7 +888,10 @@ jobs:
           sed -i "s/versionCode [0-9]*/versionCode $VC/" $G
           sed -i "s/versionName '[^']*'/versionName '$VN'/" $G
           sed -i "/finalizedBy('ykDumpApk')/d" $G
-          grep -n "applicationId\|versionCode\|versionName" $G | cut -c1-90
+          sed -i "s/keyAlias 'test'/keyAlias System.getenv('KEY_ALIAS')/" $G
+          sed -i "s/keyPassword System.getenv('TEST_KS_PASS')/keyPassword System.getenv('KEY_PASS')/" $G
+          sed -i "s/storePassword System.getenv('TEST_KS_PASS')/storePassword System.getenv('KS_PASS')/" $G
+          grep -n "applicationId\|versionCode\|versionName\|keyAlias\|Password" $G | cut -c1-100
           echo "FINAL index.html $(md5sum < src/app/src/main/assets/www/index.html | cut -d' ' -f1)"
           echo "FINAL playback-rows.js $(md5sum < src/app/src/main/assets/www/playback-rows.js | cut -d' ' -f1)"
           echo "FINAL yk57.js $(md5sum < src/app/src/main/assets/www/yk57.js | cut -d' ' -f1)"
