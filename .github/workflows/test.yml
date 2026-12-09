@@ -1086,21 +1086,34 @@ jobs:
            if(window.__ykSF)return; window.__ykSF=1;
            var MS=250;
            var st=document.createElement('style'); st.id='yk-sheetfast-css';
-           st.textContent='html body #yk-rescard{transition:none!important}'+
+           st.textContent='html body #yk-rescard{transition:top '+MS+'ms ease!important}'+
             'html[data-yksheet="1"] body #t-play>.card:nth-child(2){transition:none!important}';
            document.head.appendChild(st);
            var pin=document.createElement('style'); pin.id='yk-sheetfast-pin'; document.head.appendChild(pin);
            function sheetEl(){return document.getElementById('yk-rescard')}
            function qEl(){var c=document.querySelectorAll('#t-play>.card');return c[1]||null}
-           function libOpen(){var l=document.getElementById('t-lib');return !!(l&&l.classList.contains('yk-big'))}
            function qOpen(){var q=qEl();return !!(q&&q.dataset.open==='1')}
            function num(v){var n=parseFloat(v);return isFinite(n)?n:null}
            function snap(el){if(!el)return null;var t=num(el.style.top),h=num(el.style.height);return (t===null||h===null)?null:{top:t,h:h}}
-           var S={lib:{prev:null,cur:null,cls:'yk-anim',sel:'#yk-rescard'},q:{prev:null,cur:null,cls:'yk-qanim',sel:'#t-play>.card:nth-child(2)'}};
            function canAnim(el){return !!(el&&el.animate&&el.animate.call)}
            function reset(el,s){if(s.cur){try{s.cur.cancel()}catch(_){}s.cur=null}
             el.style.transform='';el.style.clipPath='';document.documentElement.classList.remove(s.cls);pin.textContent=''}
            function pinBox(s,box){pin.textContent='html.'+s.cls+' '+s.sel+'{top:'+Math.round(box.top)+'px!important;height:'+Math.round(box.h)+'px!important;transition:none!important}';document.documentElement.classList.add(s.cls)}
+           /* library sheet: bottom glued to the nav bar, only the top edge moves */
+           function glue(){
+            var r=sheetEl(),nav=document.querySelector('nav'); if(!r||!nav)return;
+            var nh=Math.round(nav.getBoundingClientRect().height); if(!nh)return;
+            var want=[['transition','top '+MS+'ms ease'],['bottom',nh+'px'],['height','auto'],['max-height','none'],['margin-bottom','0px']];
+            for(var i=0;i<want.length;i++){
+             var k=want[i][0],v=want[i][1];
+             if(r.style.getPropertyValue(k)!==v||r.style.getPropertyPriority(k)!=='important'){r.style.setProperty(k,v,'important')}
+            }
+           }
+           var mo=null;
+           function attach(){var r=sheetEl();if(!r){return}if(!mo){mo=new MutationObserver(function(){glue()});mo.observe(r,{attributes:true,attributeFilter:['style']})}glue()}
+           setInterval(attach,200);attach();
+           addEventListener('resize',glue);
+           var S={q:{prev:null,cur:null,cls:'yk-qanim',sel:'#t-play>.card:nth-child(2)'}};
            var lastQ=null, dragging=false;
            function trackQ(){var q=qEl();if(q&&!dragging&&!S.q.busy){var r=q.getBoundingClientRect();lastQ={top:r.top,h:r.height}}requestAnimationFrame(trackQ)}
            requestAnimationFrame(trackQ);
@@ -1126,42 +1139,15 @@ jobs:
             }
             S.q.cur.onfinish=fin;
            }
-           function step(el,s,open){
-            var now=snap(el); if(!now)return;
-            if(!s.prev){s.prev=now;return}
-            if(now.top===s.prev.top&&now.h===s.prev.h)return;
-            var p=s.prev; s.prev=now;
-            var D=Math.abs(Math.round(p.top-now.top)); if(!D)return;
-            if(!canAnim(el))return;
-            reset(el,s);
-            el.style.transition='none';
-            if(open){
-             el.style.transform='translateY('+D+'px)';el.style.clipPath='inset(0px 0px '+D+'px 0px)';el.offsetHeight;
-             s.cur=el.animate([{transform:'translateY('+D+'px)',clipPath:'inset(0px 0px '+D+'px 0px)'},{transform:'none',clipPath:'inset(0px 0px 0px 0px)'}],{duration:MS,easing:'ease'});
-             s.cur.onfinish=function(){s.cur=null;el.style.transform='';el.style.clipPath=''};
-            }else{
-             pin.textContent='html.'+s.cls+' '+s.sel+'{top:'+Math.round(p.top)+'px!important;height:'+Math.round(p.h)+'px!important;transition:none!important}';
-             document.documentElement.classList.add(s.cls);
-             el.style.transform='none';el.style.clipPath='none';el.offsetHeight;
-             s.cur=el.animate([{transform:'none',clipPath:'inset(0px 0px 0px 0px)'},{transform:'translateY('+D+'px)',clipPath:'inset(0px 0px '+D+'px 0px)'}],{duration:MS,easing:'ease'});
-             s.cur.onfinish=function(){s.cur=null;el.style.transform='';el.style.clipPath='';
-              document.documentElement.classList.remove(s.cls);pin.textContent='';
-              el.style.top=Math.round(now.top)+'px';el.style.height=Math.round(now.h)+'px'};
-            }
-           }
            function isHandle(e){var t=e&&e.target;return !!(t&&t.closest&&(t.closest('#yk-qhandle')||t.closest('#qh')))}
            document.addEventListener('pointerdown',function(e){if(!isHandle(e))return;dragging=true;var q=qEl();if(q)reset(q,S.q)},true);
            document.addEventListener('pointerup',function(){if(!dragging)return;dragging=false;S.q.prev=snap(qEl());lastQ=null},true);
            document.addEventListener('pointercancel',function(){if(!dragging)return;dragging=false;S.q.prev=snap(qEl());lastQ=null},true);
-           setInterval(function(){
-            if(!S.lib.prev){var a=snap(sheetEl());if(a&&!libOpen())S.lib.prev=a}
-            if(!S.q.prev&&!dragging){var b=snap(qEl());if(b&&!qOpen())S.q.prev=b}
-           },120);
+           setInterval(function(){if(!S.q.prev&&!dragging){var b=snap(qEl());if(b&&!qOpen())S.q.prev=b}},120);
            new MutationObserver(function(recs){
             for(var i=0;i<recs.length;i++){
              var t=recs[i].target;
              if(!t||!t.getAttribute)continue;
-             if(t.id==='t-lib'){step(sheetEl(),S.lib,libOpen());continue}
              if(t.dataset&&'open' in t.dataset&&t.parentNode&&t.parentNode.id==='t-play'){
               if(dragging){S.q.prev=snap(t);continue}
               if(S.q.busy)continue;
@@ -1177,8 +1163,9 @@ jobs:
           _s = _s[:_A] + _NEW_SF + _s[_B:]
           assert 'var hid=!l||l.hidden' in _s
           assert _s.count('lastQ') >= 5
+          assert 'function glue' in _s[_A:_B] and 'margin-bottom' in _s[_A:_B], 'sheet glue missing'
           _io.open(_p, 'w', encoding='utf-8', newline='').write(_s)
-          print('sheets: library hide test fixed, queue sheet single-mover (pin + release)')
+          print('sheets: library hide test fixed, library sheet bottom glued to the nav (top-only motion), queue sheet single-mover')
 
           # ---- remove the DIAG box: it sits over the library handle so the sheet cannot be closed ----
           import re as _re
