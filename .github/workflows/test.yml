@@ -344,6 +344,43 @@ jobs:
           print('rowstate: every station id is in the row play-state list')
           PY12
           echo "rowstate guard passed"
+          python3 - <<'PY14'
+          import io, sys
+          R = 'src/app/src/main/java/com/YouSaKinG/app/RadioService.java'
+          W = 'src/app/src/main/assets/www/index.html'
+          r = io.open(R, encoding='utf-8').read()
+          w = io.open(W, encoding='utf-8').read()
+          NAME = '\u0633\u0643\u0627\u064a \u0646\u064a\u0648\u0632 \u0639\u0631\u0628\u064a\u0629'
+          URL = 'https://stream.skynewsarabia.com/hls/index__1.m3u8'
+          
+          old = 'if ("aljazeera".equals(id)) return "https://live-hls-web-aja-gcp.thehlive.com/VOICE-AJA/index.m3u8";'
+          if r.count(old) != 1:
+              sys.exit('skyfix: url anchor found %d times' % r.count(old))
+          r = r.replace(old, old + chr(10) + '        if ("skynews".equals(id)) return "' + URL + '";', 1)
+          
+          told = 'if ("mscinema".equals(id)) return "\u0627\u0644\u0646\u064a\u0644 \u0633\u064a\u0646\u0645\u0627";'
+          if r.count(told) != 1:
+              sys.exit('skyfix: title anchor found %d times' % r.count(told))
+          r = r.replace(told, told + chr(10) + '        if ("skynews".equals(id)) return "' + NAME + '";', 1)
+          
+          sold = '|| "nablus".equals(id); }'
+          if r.count(sold) != 1:
+              sys.exit('skyfix: supported anchor found %d times' % r.count(sold))
+          r = r.replace(sold, '|| "nablus".equals(id) || "skynews".equals(id); }', 1)
+          io.open(R, 'w', encoding='utf-8').write(r)
+          
+          wold = "$('r-aljazeera').onclick=()=>nativeRadio('aljazeera');"
+          if w.count(wold) != 1:
+              sys.exit('skyfix: wiring anchor found %d times' % w.count(wold))
+          w = w.replace(wold, wold + chr(10) + "$('r-skynews').onclick=()=>nativeRadio('skynews');", 1)
+          io.open(W, 'w', encoding='utf-8', newline='').write(w)
+          print('skyfix: sky news arabia wired to the broadcaster live audio stream')
+          PY14
+          grep -q 'if ("skynews".equals(id)) return "https://stream.skynewsarabia.com/hls/index__1.m3u8";' src/app/src/main/java/com/YouSaKinG/app/RadioService.java || { echo "skyfix did not apply (url)"; exit 1; }
+          grep -q 'if ("skynews".equals(id)) return "' src/app/src/main/java/com/YouSaKinG/app/RadioService.java || { echo "skyfix did not apply (title)"; exit 1; }
+          grep -q '|| "nablus".equals(id) || "skynews".equals(id); }' src/app/src/main/java/com/YouSaKinG/app/RadioService.java || { echo "skyfix did not apply (supported)"; exit 1; }
+          grep -q "\$('r-skynews').onclick=()=>nativeRadio('skynews');" src/app/src/main/assets/www/index.html || { echo "skyfix did not apply (wiring)"; exit 1; }
+          echo "skyfix verified"
           python3 sharefix.py src
           grep -q "public void share(final String t)" src/app/src/main/java/com/YouSaKinG/app/MainActivity.java || { echo "sharefix did not apply"; exit 1; }
           echo "sharefix applied: native share in the YK bridge"
@@ -373,7 +410,7 @@ jobs:
           print('swap10 verified: -10 first, +10 last')
           PY2
           sed -i -E "s/versionName +[\"'][^\"']*[\"']/versionName \"5.3.9-test\"/" src/app/build.gradle
-          sed -i -E "s/versionCode +[0-9]+/versionCode 99973/" src/app/build.gradle
+          sed -i -E "s/versionCode +[0-9]+/versionCode 99974/" src/app/build.gradle
           grep -c 'versionName "5.3.9-test"' src/app/build.gradle | sed 's/^/versionName set to 5.3.9-test (lines): /'
           grep -n "versionCode" src/app/build.gradle | head -2
           grep -n "applicationId\|versionCode" src/app/build.gradle | cut -c1-80
