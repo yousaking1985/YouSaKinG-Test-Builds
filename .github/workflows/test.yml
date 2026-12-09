@@ -1086,75 +1086,37 @@ jobs:
            if(window.__ykSF)return; window.__ykSF=1;
            var MS=250;
            var st=document.createElement('style'); st.id='yk-sheetfast-css';
-           st.textContent='html body #yk-rescard{transition:top '+MS+'ms ease!important}'+
-            'html[data-yksheet="1"] body #t-play>.card:nth-child(2){transition:none!important}';
+           st.textContent='html body #yk-rescard{transition:top '+MS+'ms ease!important}';
            document.head.appendChild(st);
-           var pin=document.createElement('style'); pin.id='yk-sheetfast-pin'; document.head.appendChild(pin);
            function sheetEl(){return document.getElementById('yk-rescard')}
            function qEl(){var c=document.querySelectorAll('#t-play>.card');return c[1]||null}
-           function qOpen(){var q=qEl();return !!(q&&q.dataset.open==='1')}
-           function num(v){var n=parseFloat(v);return isFinite(n)?n:null}
-           function snap(el){if(!el)return null;var t=num(el.style.top),h=num(el.style.height);return (t===null||h===null)?null:{top:t,h:h}}
-           function canAnim(el){return !!(el&&el.animate&&el.animate.call)}
-           function reset(el,s){if(s.cur){try{s.cur.cancel()}catch(_){}s.cur=null}
-            el.style.transform='';el.style.clipPath='';document.documentElement.classList.remove(s.cls);pin.textContent=''}
-           function pinBox(s,box){pin.textContent='html.'+s.cls+' '+s.sel+'{top:'+Math.round(box.top)+'px!important;height:'+Math.round(box.h)+'px!important;transition:none!important}';document.documentElement.classList.add(s.cls)}
-           /* library sheet: bottom glued to the nav bar, only the top edge moves */
-           function glue(){
-            var r=sheetEl(),nav=document.querySelector('nav'); if(!r||!nav)return;
+           var dragging=false;
+           /* both sheets: bottom glued to the nav bar, only the top edge moves */
+           function glue(el){
+            var nav=document.querySelector('nav'); if(!el||!nav)return;
             var nh=Math.round(nav.getBoundingClientRect().height); if(!nh)return;
-            var want=[['transition','top '+MS+'ms ease'],['bottom',nh+'px'],['height','auto'],['max-height','none'],['margin-bottom','0px']];
+            var qfixed=(el===qEl())?(document.documentElement.dataset.yksheet==='1'&&getComputedStyle(el).position==='fixed'):true;
+            if(!qfixed){
+             if(el.__ykGlued){['bottom','height','max-height','margin-bottom','transition'].forEach(function(k){if(el.style.getPropertyPriority(k)==='important')el.style.removeProperty(k)});el.__ykGlued=0}
+             return;
+            }
+            el.__ykGlued=1;
+            var tr=dragging?'none':('top '+MS+'ms ease');
+            var want=[['transition',tr],['bottom',nh+'px'],['height','auto'],['max-height','none'],['margin-bottom','0px']];
             for(var i=0;i<want.length;i++){
              var k=want[i][0],v=want[i][1];
-             if(r.style.getPropertyValue(k)!==v||r.style.getPropertyPriority(k)!=='important'){r.style.setProperty(k,v,'important')}
+             if(el.style.getPropertyValue(k)!==v||el.style.getPropertyPriority(k)!=='important'){el.style.setProperty(k,v,'important')}
             }
            }
-           var mo=null;
-           function attach(){var r=sheetEl();if(!r){return}if(!mo){mo=new MutationObserver(function(){glue()});mo.observe(r,{attributes:true,attributeFilter:['style']})}glue()}
+           function glueAll(){glue(sheetEl());glue(qEl())}
+           function watch(el){if(!el||el.__ykW)return;el.__ykW=1;new MutationObserver(function(){glue(el)}).observe(el,{attributes:true,attributeFilter:['style']});glue(el)}
+           function attach(){watch(sheetEl());watch(qEl())}
            setInterval(attach,200);attach();
-           addEventListener('resize',glue);
-           var S={q:{prev:null,cur:null,cls:'yk-qanim',sel:'#t-play>.card:nth-child(2)'}};
-           var lastQ=null, dragging=false;
-           function trackQ(){var q=qEl();if(q&&!dragging&&!S.q.busy){var r=q.getBoundingClientRect();lastQ={top:r.top,h:r.height}}requestAnimationFrame(trackQ)}
-           requestAnimationFrame(trackQ);
-           function stepQ(el){
-            var now=snap(el); if(!now||!lastQ)return;
-            var D=Math.round(lastQ.top-now.top); if(!D)return;
-            if(!canAnim(el))return;
-            reset(el,S.q);
-            el.style.transition='none';
-            S.q.busy=1;
-            var fin=function(){S.q.cur=null;S.q.busy=0;el.style.transform='';el.style.clipPath='';
-             document.documentElement.classList.remove(S.q.cls);pin.textContent='';
-             el.style.top=Math.round(now.top)+'px';el.style.height=Math.round(now.h)+'px'};
-            if(D>0){
-             pinBox(S.q,now);
-             el.style.transform='translateY('+D+'px)';el.style.clipPath='inset(0px 0px '+D+'px 0px)';el.offsetHeight;
-             S.q.cur=el.animate([{transform:'translateY('+D+'px)',clipPath:'inset(0px 0px '+D+'px 0px)'},{transform:'none',clipPath:'inset(0px 0px 0px 0px)'}],{duration:MS,easing:'ease'});
-            }else{
-             var A=-D;
-             pinBox(S.q,lastQ);
-             el.style.transform='none';el.style.clipPath='none';el.offsetHeight;
-             S.q.cur=el.animate([{transform:'none',clipPath:'inset(0px 0px 0px 0px)'},{transform:'translateY('+A+'px)',clipPath:'inset(0px 0px '+A+'px 0px)'}],{duration:MS,easing:'ease'});
-            }
-            S.q.cur.onfinish=fin;
-           }
+           addEventListener('resize',glueAll);
            function isHandle(e){var t=e&&e.target;return !!(t&&t.closest&&(t.closest('#yk-qhandle')||t.closest('#qh')))}
-           document.addEventListener('pointerdown',function(e){if(!isHandle(e))return;dragging=true;var q=qEl();if(q)reset(q,S.q)},true);
-           document.addEventListener('pointerup',function(){if(!dragging)return;dragging=false;S.q.prev=snap(qEl());lastQ=null},true);
-           document.addEventListener('pointercancel',function(){if(!dragging)return;dragging=false;S.q.prev=snap(qEl());lastQ=null},true);
-           setInterval(function(){if(!S.q.prev&&!dragging){var b=snap(qEl());if(b&&!qOpen())S.q.prev=b}},120);
-           new MutationObserver(function(recs){
-            for(var i=0;i<recs.length;i++){
-             var t=recs[i].target;
-             if(!t||!t.getAttribute)continue;
-             if(t.dataset&&'open' in t.dataset&&t.parentNode&&t.parentNode.id==='t-play'){
-              if(dragging){S.q.prev=snap(t);continue}
-              if(S.q.busy)continue;
-              stepQ(t);S.q.prev=snap(t);
-             }
-            }
-           }).observe(document.body,{attributes:true,subtree:true,attributeFilter:['class','data-open']});
+           document.addEventListener('pointerdown',function(e){if(!isHandle(e))return;dragging=true;glue(qEl())},true);
+           document.addEventListener('pointerup',function(){if(!dragging)return;dragging=false;glue(qEl())},true);
+           document.addEventListener('pointercancel',function(){if(!dragging)return;dragging=false;glue(qEl())},true);
           })();</script>"""
           _A = _s.find('<script id="yk-sheetfast-js">')
           _B = _s.find('</script>', _A) + 9
@@ -1162,10 +1124,11 @@ jobs:
           assert 'yk-qanim' in _s[_A:_B], 'unexpected sheetfast block'
           _s = _s[:_A] + _NEW_SF + _s[_B:]
           assert 'var hid=!l||l.hidden' in _s
-          assert _s.count('lastQ') >= 5
           assert 'function glue' in _s[_A:_B] and 'margin-bottom' in _s[_A:_B], 'sheet glue missing'
+          assert 'el.animate' not in _s[_A:_B], 'transform animation still present'
+          assert 'yk-qanim' not in _s[_A:_B], 'queue transform still present'
           _io.open(_p, 'w', encoding='utf-8', newline='').write(_s)
-          print('sheets: library hide test fixed, library sheet bottom glued to the nav (top-only motion), queue sheet single-mover')
+          print('sheets: library hide test fixed, both sheets bottom-glued to the nav, top-only 250ms motion, no transform')
 
           # ---- remove the DIAG box: it sits over the library handle so the sheet cannot be closed ----
           import re as _re
