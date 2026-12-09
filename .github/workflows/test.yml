@@ -796,9 +796,90 @@ jobs:
           grep -q 'position:fixed!important' $W2 || { echo "libsheet: fixed sheet css missing"; exit 1; }
           grep -q "if(document.documentElement.dataset.yklibsheet==='1')return;" $W2 || { echo "libsheet: libfit guard missing"; exit 1; }
           grep -q 'yk-big>.card:not(#yk-rescard){max-height:0' $W2 && { echo "libsheet: old collapse css still there"; exit 1; }
-          echo "libsheet verified: library sheet over the filters, 350ms top+height ease" 
+          echo "libsheet verified: library sheet over the filters, 350ms top+height ease"
+          python3 - <<'PY40'
+          # -*- coding: utf-8 -*-
+          # keyboard: the search box is the only way to open the keyboard, opening the sheet always
+          # releases it, and the sheet is never placed over a focused search box.
+          import io, sys
+
+          P = 'src/app/src/main/assets/www/index.html'
+          t = io.open(P, encoding='utf-8').read()
+          orig = len(t)
+
+          if 'ykLibRelease' in t:
+              sys.exit('libkbd: already applied')
+
+          def once(s):
+              n = t.count(s)
+              if n != 1:
+                  sys.exit('libkbd anchor count ' + str(n) + ' for: ' + s[:70])
+
+          # 1. the search input + the focus helpers
+          OLD_TOP = " function pane(){return document.getElementById('t-lib')}"
+          once(OLD_TOP)
+          NEW_TOP = (" var srch=document.getElementById('q');\n"
+                     " function typing(){return !!srch&&document.activeElement===srch}\n"
+                     " function release(){if(!typing())return;try{srch.blur()}catch(_){}\n"
+                     "  if(document.activeElement===srch){try{document.body.setAttribute('tabindex','-1');"
+                     "document.body.focus();document.body.removeAttribute('tabindex')}catch(_){}}}\n"
+                     " function shut(){var l=pane(),r=sheet();if(!l||!r)return;l.classList.remove('yk-big');"
+                     "r.style.transition='none';lf();r.offsetHeight;r.style.transition=''}\n"
+                     " function pane(){return document.getElementById('t-lib')}")
+          t = t.replace(OLD_TOP, NEW_TOP, 1)
+
+          # 2. never place the sheet over a focused search box; drop focus when the tab is left
+          OLD_LF = ("  var l=pane(),r=sheet(),c=topCard(),nav=document.querySelector('nav');\n"
+                    "  if(!l||!r||!c||!nav||l.hidden)return;")
+          once(OLD_LF)
+          NEW_LF = ("  var l=pane(),r=sheet(),c=topCard(),nav=document.querySelector('nav');\n"
+                    "  if(l&&l.hidden){if(typing())release();return}\n"
+                    "  if(!l||!r||!c||!nav)return;\n"
+                    "  if(typing())l.classList.remove('yk-big');")
+          t = t.replace(OLD_LF, NEW_LF, 1)
+
+          # 3. opening the sheet always releases the search box first
+          OLD_GUARD = "big=v;if(l2)l2.classList.toggle('yk-big',v);"
+          once(OLD_GUARD)
+          t = t.replace(OLD_GUARD, "if(v&&window.ykLibRelease)window.ykLibRelease();big=v;if(l2)l2.classList.toggle('yk-big',v);", 1)
+
+          # 4. listeners: focus on the box shuts the sheet, a row/nav/handle tap releases the box,
+          #    and a viewport resize (the keyboard) re-places the sheet
+          OLD_TAIL = (" addEventListener('resize',lf);\n"
+                      " document.addEventListener('click',function(){setTimeout(lf,60)},true);\n"
+                      " setInterval(lf,300);lf();\n"
+                      "})();</script>")
+          once(OLD_TAIL)
+          NEW_TAIL = (" addEventListener('resize',lf);\n"
+                      " document.addEventListener('click',function(){setTimeout(lf,60)},true);\n"
+                      " document.addEventListener('focusin',function(e){if(e.target&&e.target.id==='q')shut()},true);\n"
+                      " document.addEventListener('click',function(e){if(!typing())return;var n=e.target;\n"
+                      "  if(n&&n.closest&&(n.closest('#list li')||n.closest('nav')||n.closest('#yk-lhandle')))release()},true);\n"
+                      " window.ykLibRelease=release;\n"
+                      " if(window.visualViewport){visualViewport.addEventListener('resize',lf);"
+                      "visualViewport.addEventListener('scroll',lf)}\n"
+                      " addEventListener('orientationchange',lf);\n"
+                      " setInterval(lf,300);lf();\n"
+                      "})();</script>")
+          t = t.replace(OLD_TAIL, NEW_TAIL, 1)
+
+          # 5. a tap on the handle toggles from the real state of the sheet (the local flag can lag
+          #    when the sheet was closed because the search box took focus)
+          OLD_TAP = "if(moved<8)set(!big);"
+          once(OLD_TAP)
+          t = t.replace(OLD_TAP, "if(moved<8)set(!(lib()&&lib().classList.contains('yk-big')));", 1)
+
+          io.open(P, 'w', encoding='utf-8', newline='').write(t)
+          print('libkbd: keyboard only from the search box, ' + str(orig) + ' -> ' + str(len(t)) + ' chars')
+          PY40
+          W3=src/app/src/main/assets/www/index.html
+          grep -q 'ykLibRelease' $W3 || { echo "libkbd did not apply"; exit 1; }
+          grep -q "closest('#list li')" $W3 || { echo "libkbd: row tap release missing"; exit 1; }
+          grep -q 'visualViewport.addEventListener' $W3 || { echo "libkbd: viewport hook missing"; exit 1; }
+          grep -q 'if(typing())l.classList.remove' $W3 || { echo "libkbd: focused-search guard missing"; exit 1; }
+          echo "libkbd verified: keyboard only from the search box, opening the sheet releases it"  
           sed -i -E "s/versionName +[\"'][^\"']*[\"']/versionName \"5.3.9-test\"/" src/app/build.gradle
-          sed -i -E "s/versionCode +[0-9]+/versionCode 100000/" src/app/build.gradle
+          sed -i -E "s/versionCode +[0-9]+/versionCode 100001/" src/app/build.gradle
           grep -c 'versionName "5.3.9-test"' src/app/build.gradle | sed 's/^/versionName set to 5.3.9-test (lines): /'
           grep -n "versionCode" src/app/build.gradle | head -2
           grep -n "applicationId\|versionCode" src/app/build.gradle | cut -c1-80
