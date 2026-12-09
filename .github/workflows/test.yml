@@ -476,8 +476,8 @@ jobs:
           import io, sys
           p = 'src/app/src/main/assets/www/index.html'
           t = io.open(p, encoding='utf-8').read()
-          CSS = ('html body #yk-qhandle>#qh{position:absolute!important;top:0!important;bottom:0!important;inset-inline-start:-1px!important;inset-inline-end:auto!important;margin:0!important;min-height:0!important;display:flex!important;align-items:center!important;font-size:14px!important;transform:translateY(-1px)!important;line-height:1!important;font-weight:700!important;white-space:nowrap!important;max-width:calc(50% - 22px)!important;overflow:hidden!important;text-overflow:ellipsis!important}')
-          JS = ('(function(){var s=document.getElementById("yk-qline-css");if(!s){s=document.createElement("style");s.id="yk-qline-css"}s.textContent=\'html body #yk-qhandle>#qh{position:absolute!important;top:0!important;bottom:0!important;inset-inline-start:-1px!important;inset-inline-end:auto!important;margin:0!important;min-height:0!important;display:flex!important;align-items:center!important;font-size:14px!important;transform:translateY(-1px)!important;line-height:1!important;font-weight:700!important;white-space:nowrap!important;max-width:calc(50% - 22px)!important;overflow:hidden!important;text-overflow:ellipsis!important}\';document.head.appendChild(s);function fix(){var h=document.getElementById("yk-qhandle"),qh=document.getElementById("qh");if(!h||!qh)return;if(qh.parentNode!==h)h.appendChild(qh)}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",fix);else fix();document.addEventListener("click",fix,true);setInterval(fix,500)})();')
+          CSS = ('html body #yk-qhandle>#qh{position:absolute!important;top:0!important;bottom:0!important;inset-inline-start:0!important;inset-inline-end:auto!important;margin:0!important;min-height:0!important;display:flex!important;align-items:center!important;font-size:14px!important;transform:translateY(-1px)!important;line-height:1!important;font-weight:700!important;white-space:nowrap!important;max-width:calc(50% - 30px)!important;overflow:hidden!important;text-overflow:ellipsis!important}')
+          JS = ('(function(){var s=document.getElementById("yk-qline-css");if(!s){s=document.createElement("style");s.id="yk-qline-css"}s.textContent=\'html body #yk-qhandle>#qh{position:absolute!important;top:0!important;bottom:0!important;inset-inline-start:0!important;inset-inline-end:auto!important;margin:0!important;min-height:0!important;display:flex!important;align-items:center!important;font-size:14px!important;transform:translateY(-1px)!important;line-height:1!important;font-weight:700!important;white-space:nowrap!important;max-width:calc(50% - 30px)!important;overflow:hidden!important;text-overflow:ellipsis!important}\';document.head.appendChild(s);function fix(){var h=document.getElementById("yk-qhandle"),qh=document.getElementById("qh");if(!h||!qh)return;if(qh.parentNode!==h)h.appendChild(qh)}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",fix);else fix();document.addEventListener("click",fix,true);setInterval(fix,500)})();')
           if 'yk-qline-css' in t:
               sys.exit('qline: already applied')
           if t.count('</body>') != 1:
@@ -488,8 +488,23 @@ jobs:
           PY19
           grep -q 'id="yk-qline-js"' src/app/src/main/assets/www/index.html || { echo "qline did not apply"; exit 1; }
           echo "qline verified: queue title on the handle line"
+          python3 - <<'PY20'
+          import io, sys
+          p = 'src/app/src/main/assets/www/index.html'
+          t = io.open(p, encoding='utf-8').read()
+          JS = ('(function(){var S=[14,13,12,11];function fit(){var qh=document.getElementById("qh");if(!qh)return;var m=(qh.textContent||"").match(/[0-9]+/);var d=m?m[0].length:0;var max=d>=4?13:14;var i;for(i=0;i<S.length;i++){if(S[i]<=max){qh.style.setProperty("font-size",S[i]+"px","important");if(qh.scrollWidth<=qh.clientWidth+1)return;}}}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",fit);else fit();document.addEventListener("click",fit,true);setInterval(fit,600);try{new MutationObserver(fit).observe(document.body,{subtree:true,childList:true,characterData:true})}catch(e){}})();')
+          if 'yk-qfit-js' in t:
+              sys.exit('qfit: already applied')
+          if t.count('</body>') != 1:
+              sys.exit('qfit: body anchor count %d' % t.count('</body>'))
+          t = t.replace('</body>', '<script id="yk-qfit-js">' + JS + '</script></body>', 1)
+          io.open(p, 'w', encoding='utf-8', newline='').write(t)
+          print('qfit: title steps down when the count reaches 4 digits')
+          PY20
+          grep -q 'id="yk-qfit-js"' src/app/src/main/assets/www/index.html || { echo "qfit did not apply"; exit 1; }
+          echo "qfit verified: 14px up to 3 digits, smaller from 4"
           sed -i -E "s/versionName +[\"'][^\"']*[\"']/versionName \"5.3.9-test\"/" src/app/build.gradle
-          sed -i -E "s/versionCode +[0-9]+/versionCode 99989/" src/app/build.gradle
+          sed -i -E "s/versionCode +[0-9]+/versionCode 99990/" src/app/build.gradle
           grep -c 'versionName "5.3.9-test"' src/app/build.gradle | sed 's/^/versionName set to 5.3.9-test (lines): /'
           grep -n "versionCode" src/app/build.gradle | head -2
           grep -n "applicationId\|versionCode" src/app/build.gradle | cut -c1-80
