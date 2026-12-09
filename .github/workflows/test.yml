@@ -1073,6 +1073,113 @@ jobs:
           assert n>=40,'block count %d'%n
           open(p,'w',encoding='utf-8').write(s)
           print('DIAG b513 injected size',len(s),'blocks',n,'stage calls',s.count('__ykStage('))
+
+          # ---- sheets: library close + queue shake (Test only) ----
+          import io as _io
+          _p = 'src/app/src/main/assets/www/index.html'
+          _s = _io.open(_p, encoding='utf-8').read()
+          _OLD_HID = "var hid=r.hidden||r.style.display==='none';"
+          _NEW_HID = "var hid=!l||l.hidden||l.style.display==='none';"
+          assert _s.count(_OLD_HID) == 1, 'library hide line not found exactly once'
+          _s = _s.replace(_OLD_HID, _NEW_HID)
+          _NEW_SF = r"""<script id="yk-sheetfast-js">(function(){
+           if(window.__ykSF)return; window.__ykSF=1;
+           var MS=250;
+           var st=document.createElement('style'); st.id='yk-sheetfast-css';
+           st.textContent='html body #yk-rescard{transition:none!important}'+
+            'html[data-yksheet="1"] body #t-play>.card:nth-child(2){transition:none!important}';
+           document.head.appendChild(st);
+           var pin=document.createElement('style'); pin.id='yk-sheetfast-pin'; document.head.appendChild(pin);
+           function sheetEl(){return document.getElementById('yk-rescard')}
+           function qEl(){var c=document.querySelectorAll('#t-play>.card');return c[1]||null}
+           function libOpen(){var l=document.getElementById('t-lib');return !!(l&&l.classList.contains('yk-big'))}
+           function qOpen(){var q=qEl();return !!(q&&q.dataset.open==='1')}
+           function num(v){var n=parseFloat(v);return isFinite(n)?n:null}
+           function snap(el){if(!el)return null;var t=num(el.style.top),h=num(el.style.height);return (t===null||h===null)?null:{top:t,h:h}}
+           var S={lib:{prev:null,cur:null,cls:'yk-anim',sel:'#yk-rescard'},q:{prev:null,cur:null,cls:'yk-qanim',sel:'#t-play>.card:nth-child(2)'}};
+           function canAnim(el){return !!(el&&el.animate&&el.animate.call)}
+           function reset(el,s){if(s.cur){try{s.cur.cancel()}catch(_){}s.cur=null}
+            el.style.transform='';el.style.clipPath='';document.documentElement.classList.remove(s.cls);pin.textContent=''}
+           function pinBox(s,box){pin.textContent='html.'+s.cls+' '+s.sel+'{top:'+Math.round(box.top)+'px!important;height:'+Math.round(box.h)+'px!important;transition:none!important}';document.documentElement.classList.add(s.cls)}
+           var lastQ=null, dragging=false;
+           function trackQ(){var q=qEl();if(q&&!dragging&&!S.q.busy){var r=q.getBoundingClientRect();lastQ={top:r.top,h:r.height}}requestAnimationFrame(trackQ)}
+           requestAnimationFrame(trackQ);
+           function stepQ(el){
+            var now=snap(el); if(!now||!lastQ)return;
+            var D=Math.round(lastQ.top-now.top); if(!D)return;
+            if(!canAnim(el))return;
+            reset(el,S.q);
+            el.style.transition='none';
+            S.q.busy=1;
+            var fin=function(){S.q.cur=null;S.q.busy=0;el.style.transform='';el.style.clipPath='';
+             document.documentElement.classList.remove(S.q.cls);pin.textContent='';
+             el.style.top=Math.round(now.top)+'px';el.style.height=Math.round(now.h)+'px'};
+            if(D>0){
+             pinBox(S.q,now);
+             el.style.transform='translateY('+D+'px)';el.style.clipPath='inset(0px 0px '+D+'px 0px)';el.offsetHeight;
+             S.q.cur=el.animate([{transform:'translateY('+D+'px)',clipPath:'inset(0px 0px '+D+'px 0px)'},{transform:'none',clipPath:'inset(0px 0px 0px 0px)'}],{duration:MS,easing:'ease'});
+            }else{
+             var A=-D;
+             pinBox(S.q,lastQ);
+             el.style.transform='none';el.style.clipPath='none';el.offsetHeight;
+             S.q.cur=el.animate([{transform:'none',clipPath:'inset(0px 0px 0px 0px)'},{transform:'translateY('+A+'px)',clipPath:'inset(0px 0px '+A+'px 0px)'}],{duration:MS,easing:'ease'});
+            }
+            S.q.cur.onfinish=fin;
+           }
+           function step(el,s,open){
+            var now=snap(el); if(!now)return;
+            if(!s.prev){s.prev=now;return}
+            if(now.top===s.prev.top&&now.h===s.prev.h)return;
+            var p=s.prev; s.prev=now;
+            var D=Math.abs(Math.round(p.top-now.top)); if(!D)return;
+            if(!canAnim(el))return;
+            reset(el,s);
+            el.style.transition='none';
+            if(open){
+             el.style.transform='translateY('+D+'px)';el.style.clipPath='inset(0px 0px '+D+'px 0px)';el.offsetHeight;
+             s.cur=el.animate([{transform:'translateY('+D+'px)',clipPath:'inset(0px 0px '+D+'px 0px)'},{transform:'none',clipPath:'inset(0px 0px 0px 0px)'}],{duration:MS,easing:'ease'});
+             s.cur.onfinish=function(){s.cur=null;el.style.transform='';el.style.clipPath=''};
+            }else{
+             pin.textContent='html.'+s.cls+' '+s.sel+'{top:'+Math.round(p.top)+'px!important;height:'+Math.round(p.h)+'px!important;transition:none!important}';
+             document.documentElement.classList.add(s.cls);
+             el.style.transform='none';el.style.clipPath='none';el.offsetHeight;
+             s.cur=el.animate([{transform:'none',clipPath:'inset(0px 0px 0px 0px)'},{transform:'translateY('+D+'px)',clipPath:'inset(0px 0px '+D+'px 0px)'}],{duration:MS,easing:'ease'});
+             s.cur.onfinish=function(){s.cur=null;el.style.transform='';el.style.clipPath='';
+              document.documentElement.classList.remove(s.cls);pin.textContent='';
+              el.style.top=Math.round(now.top)+'px';el.style.height=Math.round(now.h)+'px'};
+            }
+           }
+           function isHandle(e){var t=e&&e.target;return !!(t&&t.closest&&(t.closest('#yk-qhandle')||t.closest('#qh')))}
+           document.addEventListener('pointerdown',function(e){if(!isHandle(e))return;dragging=true;var q=qEl();if(q)reset(q,S.q)},true);
+           document.addEventListener('pointerup',function(){if(!dragging)return;dragging=false;S.q.prev=snap(qEl());lastQ=null},true);
+           document.addEventListener('pointercancel',function(){if(!dragging)return;dragging=false;S.q.prev=snap(qEl());lastQ=null},true);
+           setInterval(function(){
+            if(!S.lib.prev){var a=snap(sheetEl());if(a&&!libOpen())S.lib.prev=a}
+            if(!S.q.prev&&!dragging){var b=snap(qEl());if(b&&!qOpen())S.q.prev=b}
+           },120);
+           new MutationObserver(function(recs){
+            for(var i=0;i<recs.length;i++){
+             var t=recs[i].target;
+             if(!t||!t.getAttribute)continue;
+             if(t.id==='t-lib'){step(sheetEl(),S.lib,libOpen());continue}
+             if(t.dataset&&'open' in t.dataset&&t.parentNode&&t.parentNode.id==='t-play'){
+              if(dragging){S.q.prev=snap(t);continue}
+              if(S.q.busy)continue;
+              stepQ(t);S.q.prev=snap(t);
+             }
+            }
+           }).observe(document.body,{attributes:true,subtree:true,attributeFilter:['class','data-open']});
+          })();</script>"""
+          _A = _s.find('<script id="yk-sheetfast-js">')
+          _B = _s.find('</script>', _A) + 9
+          assert _A > 0 and _B > _A, 'sheetfast block not found'
+          assert 'yk-qanim' in _s[_A:_B], 'unexpected sheetfast block'
+          _s = _s[:_A] + _NEW_SF + _s[_B:]
+          assert 'var hid=!l||l.hidden' in _s
+          assert _s.count('lastQ') >= 5
+          _io.open(_p, 'w', encoding='utf-8', newline='').write(_s)
+          print('sheets: library hide test fixed, queue sheet single-mover (pin + release)')
+
           PY
 
       - name: Build
