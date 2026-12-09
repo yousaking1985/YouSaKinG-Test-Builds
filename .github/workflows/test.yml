@@ -472,8 +472,24 @@ jobs:
           PY17
           grep -q 'id="yk-lhpin-js"' src/app/src/main/assets/www/index.html || { echo "lhpin did not apply"; exit 1; }
           echo "lhpin verified: library handle pinned in both snap states"
+          python3 - <<'PY18'
+          import io, sys
+          p = 'src/app/src/main/assets/www/index.html'
+          t = io.open(p, encoding='utf-8').read()
+          CSS = ('html body #yk-qhandle{display:flex!important;align-items:center!important;justify-content:center!important;gap:10px!important;height:28px!important;padding:0 10px!important;box-sizing:border-box!important}html body #yk-qhandle::after{content:none!important}html body #yk-qbar{flex:none!important;width:44px!important;height:5px!important;border-radius:3px!important;background:var(--line,#888)!important;opacity:.7!important;display:block!important}html body #yk-qhandle>#qh{margin:0!important;min-height:0!important;height:auto!important;display:block!important;font-size:12px!important;line-height:1!important;font-weight:700!important;white-space:nowrap!important;max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important}')
+          JS = ('(function(){var s=document.getElementById("yk-qrow-css");if(!s){s=document.createElement("style");s.id="yk-qrow-css"}s.textContent=\'html body #yk-qhandle{display:flex!important;align-items:center!important;justify-content:center!important;gap:10px!important;height:28px!important;padding:0 10px!important;box-sizing:border-box!important}html body #yk-qhandle::after{content:none!important}html body #yk-qbar{flex:none!important;width:44px!important;height:5px!important;border-radius:3px!important;background:var(--line,#888)!important;opacity:.7!important;display:block!important}html body #yk-qhandle>#qh{margin:0!important;min-height:0!important;height:auto!important;display:block!important;font-size:12px!important;line-height:1!important;font-weight:700!important;white-space:nowrap!important;max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important}\';document.head.appendChild(s);function fix(){var h=document.getElementById("yk-qhandle"),qh=document.getElementById("qh");if(!h||!qh)return;if(qh.parentNode!==h)h.appendChild(qh);var b=document.getElementById("yk-qbar");if(!b){b=document.createElement("i");b.id="yk-qbar";b.setAttribute("aria-hidden","true")}if(b.parentNode!==h)h.appendChild(b)}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",fix);else fix();document.addEventListener("click",fix,true);setInterval(fix,500)})();')
+          if 'yk-qrow-css' in t:
+              sys.exit('qrow: already applied')
+          if t.count('</body>') != 1:
+              sys.exit('qrow: body anchor count %d' % t.count('</body>'))
+          t = t.replace('</body>', '<script id="yk-qrow-js">' + JS + '</script></body>', 1)
+          io.open(p, 'w', encoding='utf-8', newline='').write(t)
+          print('qrow: queue title on the handle row')
+          PY18
+          grep -q 'id="yk-qrow-js"' src/app/src/main/assets/www/index.html || { echo "qrow did not apply"; exit 1; }
+          echo "qrow verified: queue title on the handle row"
           sed -i -E "s/versionName +[\"'][^\"']*[\"']/versionName \"5.3.9-test\"/" src/app/build.gradle
-          sed -i -E "s/versionCode +[0-9]+/versionCode 99983/" src/app/build.gradle
+          sed -i -E "s/versionCode +[0-9]+/versionCode 99984/" src/app/build.gradle
           grep -c 'versionName "5.3.9-test"' src/app/build.gradle | sed 's/^/versionName set to 5.3.9-test (lines): /'
           grep -n "versionCode" src/app/build.gradle | head -2
           grep -n "applicationId\|versionCode" src/app/build.gradle | cut -c1-80
