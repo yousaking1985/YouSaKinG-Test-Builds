@@ -1117,6 +1117,17 @@ jobs:
            document.addEventListener('pointerdown',function(e){if(!isHandle(e))return;dragging=true;glue(qEl())},true);
            document.addEventListener('pointerup',function(){if(!dragging)return;dragging=false;glue(qEl())},true);
            document.addEventListener('pointercancel',function(){if(!dragging)return;dragging=false;glue(qEl())},true);
+           /* yk-qback: same reset as the library - leave the tab and the sheet goes back to its default place */
+           var tp=document.getElementById('t-play'),wasVis=false;
+           function tpVis(){return !!tp&&!tp.hidden&&getComputedStyle(tp).display!=='none'}
+           function back(){
+            if(!tp)return;
+            var v=tpVis();
+            if(wasVis&&!v){var q=qEl();if(q&&q.dataset.open==='1'&&window.ykSheet)window.ykSheet(0)}
+            wasVis=v;
+           }
+           new MutationObserver(back).observe(tp,{attributes:true,attributeFilter:['hidden','style','class']});
+           setInterval(back,300);back();
           })();</script>"""
           _A = _s.find('<script id="yk-sheetfast-js">')
           _B = _s.find('</script>', _A) + 9
@@ -1127,8 +1138,9 @@ jobs:
           assert 'function glue' in _s[_A:_B] and 'margin-bottom' in _s[_A:_B], 'sheet glue missing'
           assert 'el.animate' not in _s[_A:_B], 'transform animation still present'
           assert 'yk-qanim' not in _s[_A:_B], 'queue transform still present'
+          assert 'yk-qback' in _s[_A:_B], 'queue tab-leave reset missing'
           _io.open(_p, 'w', encoding='utf-8', newline='').write(_s)
-          print('sheets: library hide test fixed, both sheets bottom-glued to the nav, top-only 250ms motion, no transform')
+          print('sheets: library hide test fixed, both sheets bottom-glued to the nav, top-only 250ms motion, no transform, queue resets on tab leave')
 
           # ---- remove the DIAG box: it sits over the library handle so the sheet cannot be closed ----
           import re as _re
