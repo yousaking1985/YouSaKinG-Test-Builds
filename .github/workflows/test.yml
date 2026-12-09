@@ -1084,7 +1084,7 @@ jobs:
           _s = _s.replace(_OLD_HID, _NEW_HID)
           _NEW_SF = r"""<script id="yk-sheetfast-js">(function(){
            if(window.__ykSF)return; window.__ykSF=1;
-           var MS=250;
+           var MS=250,MSQ=210; /* library 221px/250ms=0.884 px/ms; queue 185px/210ms=0.881 px/ms */
            var st=document.createElement('style'); st.id='yk-sheetfast-css';
            st.textContent='html[data-yklibsheet="1"] #yk-rescard{transition:top '+MS+'ms ease}';
            document.head.appendChild(st);
@@ -1097,11 +1097,12 @@ jobs:
             var nh=Math.round(nav.getBoundingClientRect().height); if(!nh)return;
             var qfixed=(el===qEl())?(document.documentElement.dataset.yksheet==='1'&&getComputedStyle(el).position==='fixed'):true;
             if(!qfixed){
-             if(el.__ykGlued){['bottom','height','max-height','margin-bottom'].forEach(function(k){if(el.style.getPropertyPriority(k)==='important')el.style.removeProperty(k)});if(el.style.getPropertyValue('transition')==='top '+MS+'ms ease')el.style.removeProperty('transition');el.__ykGlued=0}
+             if(el.__ykGlued){['bottom','height','max-height','margin-bottom'].forEach(function(k){if(el.style.getPropertyPriority(k)==='important')el.style.removeProperty(k)});var cv=el.style.getPropertyValue('transition');if(cv==='top '+MS+'ms ease'||cv==='top '+MSQ+'ms ease')el.style.removeProperty('transition');el.__ykGlued=0}
              return;
             }
             el.__ykGlued=1;
-            var tr=dragging?'none':('top '+MS+'ms ease');
+            var ms=(el===qEl())?MSQ:MS;
+            var tr=dragging?'none':('top '+ms+'ms ease');
             if(el.style.getPropertyValue('transition')!==tr||el.style.getPropertyPriority('transition')){el.style.setProperty('transition',tr)}
             var want=[['bottom',nh+'px'],['height','auto'],['max-height','none'],['margin-bottom','0px']];
             for(var i=0;i<want.length;i++){
@@ -1155,9 +1156,10 @@ jobs:
           assert 'yk-qanim' not in _s[_A:_B], 'queue transform still present'
           assert 'yk-qback' in _s[_A:_B], 'queue tab-leave reset missing'
           assert 'yk-libback' in _s[_A:_B], 'library snap on return missing'
+          assert 'MSQ=210' in _s[_A:_B], 'queue duration missing'
           assert 'yk-qback' in _s[_A:_B], 'queue tab-leave reset missing'
           _io.open(_p, 'w', encoding='utf-8', newline='').write(_s)
-          print('sheets: library hide test fixed, both sheets bottom-glued to the nav, top-only 250ms motion, no transform, queue and library both reset on tab leave, no visible motion')
+          print('sheets: both sheets bottom-glued, top-only motion, equal px/ms (library 250ms/221px, queue 210ms/185px), both reset on tab leave')
 
           # ---- remove the DIAG box: it sits over the library handle so the sheet cannot be closed ----
           import re as _re
