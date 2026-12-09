@@ -743,8 +743,62 @@ jobs:
           grep -q 'transition:max-height .35s ease' $W2 || { echo "libhandle: 350ms transition missing"; exit 1; }
           grep -q 'yk-big>.card:not(#yk-rescard){max-height:0' $W2 || { echo "libhandle: collapse rule missing"; exit 1; }
           echo "queue+library verified: row x with confirm, library 350ms animation"
+          python3 - <<'PY39L'
+          # -*- coding: utf-8 -*-
+          # المكتبة as a fixed sheet: same shape as the queue sheet (top/height written from live rects,
+          # 350ms ease on top+height, no max-height collapse of the top card).
+          import io, sys
+
+          P = 'src/app/src/main/assets/www/index.html'
+          t = io.open(P, encoding='utf-8').read()
+          orig = len(t)
+
+          if 'yk-libsheet-js' in t:
+              sys.exit('libsheet: already applied')
+
+          def once(s):
+              n = t.count(s)
+              if n != 1:
+                  sys.exit('libsheet anchor count ' + str(n) + ' for: ' + s[:70])
+
+          # 1. drop the collapse rules so the top card stays in the flow under the sheet
+          OLD_CSS = '#t-lib>.card:not(#yk-rescard){overflow:hidden;transition:max-height .35s ease,opacity .35s ease,margin .35s ease,padding .35s ease,border-width .35s ease}#t-lib.yk-big>.card:not(#yk-rescard){max-height:0!important;opacity:0;margin-top:0!important;margin-bottom:0!important;padding-top:0!important;padding-bottom:0!important;border-width:0!important}#t-lib.yk-big #yk-lhandle{margin-top:0}'
+          once(OLD_CSS)
+          t = t.replace(OLD_CSS, '', 1)
+
+          # 2. set(): the handle only flips the class and asks the sheet to re-place itself
+          OLD_SET = "  shieldUntil=Date.now()+450;window.__ykLibAnimUntil=Date.now()+400;\n  var l=lib(),h=document.getElementById('yk-lhandle');if(!l)return;"
+          once(OLD_SET)
+          t = t.replace(OLD_SET, "  shieldUntil=Date.now()+450;window.__ykLibAnimUntil=Date.now()+400;\n  if(document.documentElement.dataset.yklibsheet==='1'){var l2=lib();big=v;if(l2)l2.classList.toggle('yk-big',v);var h2=document.getElementById('yk-lhandle');if(h2)h2.setAttribute('aria-expanded',v?'true':'false');if(window.ykLibSheet)window.ykLibSheet();return}\n  var l=lib(),h=document.getElementById('yk-lhandle');if(!l)return;", 1)
+
+          # 3. ensure(): no max-height bookkeeping in sheet mode
+          OLD_ENS = '  if(!big){var tot=0;'
+          once(OLD_ENS)
+          t = t.replace(OLD_ENS, "  if(!big&&document.documentElement.dataset.yklibsheet!=='1'){var tot=0;", 1)
+
+          # 4. libfit: inert in sheet mode (the sheet writes its own height)
+          OLD_FIT = "  var lib=document.getElementById('t-lib');if(!lib)return;"
+          once(OLD_FIT)
+          t = t.replace(OLD_FIT, "  var lib=document.getElementById('t-lib');if(!lib)return;\n  if(document.documentElement.dataset.yklibsheet==='1')return;", 1)
+
+          # 5. the sheet itself
+          BLOCK = '<style id="yk-libsheet-css">\nhtml[data-yklibsheet="1"] #t-lib{position:relative!important;overflow:hidden!important}\nhtml[data-yklibsheet="1"] #yk-rescard{position:fixed!important;z-index:40!important;transition:top .35s ease,height .35s ease;box-shadow:0 -8px 24px rgba(0,0,0,.35)!important;max-height:none!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important}\n</style>\n<script id="yk-libsheet-js">(function(){\n document.documentElement.dataset.yklibsheet=\'1\';\n function pane(){return document.getElementById(\'t-lib\')}\n function sheet(){return document.getElementById(\'yk-rescard\')}\n function topCard(){var l=pane();if(!l)return null;var cs=l.children;for(var i=0;i<cs.length;i++){if(cs[i].classList&&cs[i].classList.contains(\'card\')&&cs[i].id!==\'yk-rescard\')return cs[i]}return null}\n function lf(){\n  var l=pane(),r=sheet(),c=topCard(),nav=document.querySelector(\'nav\');\n  if(!l||!r||!c||!nav||l.hidden)return;\n  var cr=c.getBoundingClientRect(),nr=nav.getBoundingClientRect(),lr=l.getBoundingClientRect();\n  var closedT=Math.round(cr.bottom)+8,openT=Math.round(lr.top);\n  var t=l.classList.contains(\'yk-big\')?openT:closedT;\n  r.style.left=Math.round(cr.left)+\'px\';r.style.width=Math.round(cr.width)+\'px\';\n  l.style.height=Math.max(200,Math.round(nr.top)-Math.round(lr.top))+\'px\';\n  r.style.top=t+\'px\';r.style.height=Math.max(160,Math.round(nr.top)-t-8)+\'px\';\n }\n window.ykLibSheet=lf;\n var l=pane();\n if(l)new MutationObserver(function(){if(l.hidden)return;var r=sheet();if(!r)return;r.style.transition=\'none\';lf();r.offsetHeight;r.style.transition=\'\'}).observe(l,{attributes:true,attributeFilter:[\'hidden\']});\n addEventListener(\'resize\',lf);\n document.addEventListener(\'click\',function(){setTimeout(lf,60)},true);\n setInterval(lf,300);lf();\n})();</script>\n'
+          if t.count('</body>') != 1:
+              sys.exit('libsheet: body anchor count ' + str(t.count('</body>')))
+          t = t.replace('</body>', BLOCK + '</body>', 1)
+
+          io.open(P, 'w', encoding='utf-8', newline='').write(t)
+          print('libsheet: fixed library sheet over the filters, ' + str(orig) + ' -> ' + str(len(t)) + ' chars')
+          PY39L
+          W2=src/app/src/main/assets/www/index.html
+          grep -q 'yk-libsheet-js' $W2 || { echo "libsheet did not apply"; exit 1; }
+          grep -q 'ykLibSheet' $W2 || { echo "libsheet: sheet function missing"; exit 1; }
+          grep -q 'position:fixed!important' $W2 || { echo "libsheet: fixed sheet css missing"; exit 1; }
+          grep -q "if(document.documentElement.dataset.yklibsheet==='1')return;" $W2 || { echo "libsheet: libfit guard missing"; exit 1; }
+          grep -q 'yk-big>.card:not(#yk-rescard){max-height:0' $W2 && { echo "libsheet: old collapse css still there"; exit 1; }
+          echo "libsheet verified: library sheet over the filters, 350ms top+height ease" 
           sed -i -E "s/versionName +[\"'][^\"']*[\"']/versionName \"5.3.9-test\"/" src/app/build.gradle
-          sed -i -E "s/versionCode +[0-9]+/versionCode 99999/" src/app/build.gradle
+          sed -i -E "s/versionCode +[0-9]+/versionCode 100000/" src/app/build.gradle
           grep -c 'versionName "5.3.9-test"' src/app/build.gradle | sed 's/^/versionName set to 5.3.9-test (lines): /'
           grep -n "versionCode" src/app/build.gradle | head -2
           grep -n "applicationId\|versionCode" src/app/build.gradle | cut -c1-80
