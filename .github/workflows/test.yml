@@ -518,8 +518,29 @@ jobs:
           PY21
           grep -q 'id="yk-ltitle-js"' src/app/src/main/assets/www/index.html || { echo "ltitle did not apply"; exit 1; }
           echo "ltitle verified: filter title on the library handle"
+          python3 - <<'PY22'
+          import io, sys
+          p = 'src/app/src/main/assets/www/index.html'
+          t = io.open(p, encoding='utf-8').read()
+          OLD = """const hb=btn(isF(s)?'♥':'♡',()=>favT(s));hb.setAttribute('aria-label','مفضلة');li.append(n);ul.append(li);"""
+          NEW = """const hb=btn(isF(s)?'♥':'♡',function(e){if(e&&e.stopPropagation)e.stopPropagation();pldClose();favT(s)});hb.setAttribute('aria-label','مفضلة');hb.className='ykib ykib-h'+(isF(s)?' on':'');const ykp=btn('▶',function(e){if(e&&e.stopPropagation)e.stopPropagation();pldClose();q=l.slice();go(i)});ykp.setAttribute('aria-label','تشغيل');ykp.className='ykib ykib-p';li.append(hb,ykp,n);ul.append(li);"""
+          CSS = """html body #list li{display:flex!important;align-items:center!important;gap:8px!important}html body #list li>.n{flex:1 1 auto!important;min-width:0!important}html body #list .ykib{flex:0 0 auto!important;width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;padding:0!important;margin:0!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;font-size:16px!important;line-height:1!important;border-radius:12px!important;transition:transform .08s ease,filter .08s ease!important}html body #list .ykib:active{transform:scale(.92)!important;filter:brightness(.88)!important}html body #list .ykib-h.on{color:var(--gb,#D5FE00)!important}"""
+          if 'ykib' in t:
+              sys.exit('rowbtns: already applied')
+          if t.count(OLD) != 1:
+              sys.exit('rowbtns: anchor count %d' % t.count(OLD))
+          t = t.replace(OLD, NEW, 1)
+          JS = '(function(){var s=document.getElementById("yk-rowbtns-css");if(!s){s=document.createElement("style");s.id="yk-rowbtns-css";document.head.appendChild(s)}s.textContent=' + '"' + CSS + '"' + ';})();'
+          if t.count('</body>') != 1:
+              sys.exit('rowbtns: body anchor count %d' % t.count('</body>'))
+          t = t.replace('</body>', '<script id="yk-rowbtns-js">' + JS + '</script></body>', 1)
+          io.open(p, 'w', encoding='utf-8', newline='').write(t)
+          print('rowbtns: play + heart on every song row')
+          PY22
+          grep -q 'yk-rowbtns-js' src/app/src/main/assets/www/index.html || { echo "rowbtns did not apply"; exit 1; }
+          echo "rowbtns verified"
           sed -i -E "s/versionName +[\"'][^\"']*[\"']/versionName \"5.3.9-test\"/" src/app/build.gradle
-          sed -i -E "s/versionCode +[0-9]+/versionCode 99993/" src/app/build.gradle
+          sed -i -E "s/versionCode +[0-9]+/versionCode 99994/" src/app/build.gradle
           grep -c 'versionName "5.3.9-test"' src/app/build.gradle | sed 's/^/versionName set to 5.3.9-test (lines): /'
           grep -n "versionCode" src/app/build.gradle | head -2
           grep -n "applicationId\|versionCode" src/app/build.gradle | cut -c1-80
