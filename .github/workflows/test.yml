@@ -550,7 +550,7 @@ jobs:
           CSS = """html body #list li{display:flex!important;align-items:center!important;gap:4px!important;margin-inline-end:-10px!important;padding-inline-end:10px!important}html body #t-lib#t-lib #list#list li>.n{flex:1 1 auto!important;min-width:0!important}html body #t-lib#t-lib #list#list li>.n>b{text-overflow:ellipsis!important}html body #t-lib#t-lib #list#list li>.ykib{flex:0 0 auto!important;width:28px!important;height:28px!important;min-width:28px!important;min-height:28px!important;padding:0!important;margin:0!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;font-size:16px!important;line-height:1!important;border-radius:10px!important;background:transparent!important;border:0!important;box-shadow:none!important;transition:transform .08s ease,background .08s ease,box-shadow .08s ease!important}html body #t-lib#t-lib #list#list li>.ykib-a{font-size:18px!important;font-weight:700!important}html body #t-lib#t-lib #list#list li>.ykib:last-child{margin-inline-end:-10px!important}html body #t-lib#t-lib #list#list li>.ykib:active{background:rgba(0,0,0,.055)!important;box-shadow:0 0 0 5px rgba(0,0,0,.045)!important;transform:scale(.94)!important}"""
 
           def main():
-              p = sys.argv[1]
+              p = 'src/app/src/main/assets/www/index.html'
               t = io.open(p, encoding='utf-8').read()
               if t.count(OLD) != 1:
                   sys.exit('rowbtns3c: anchor count %d' % t.count(OLD))
