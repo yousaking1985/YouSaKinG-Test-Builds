@@ -1593,6 +1593,119 @@ jobs:
           print('cu: recorder first in head, faults script after it')
           PYV
           echo "cu applied: culprit recorder + reason line + session totals"
+      - name: Library scroll freeze (scroll gate, heart budget, fit/upd, playback sync)
+        run: |
+          cat > /tmp/fix4.py <<'PYEOF'
+          import io, sys
+          
+          p = sys.argv[1]
+          h = io.open(p, encoding='utf-8', newline='').read()
+          
+          
+          def once(old, new, tag):
+              global h
+              n = h.count(old)
+              if n != 1:
+                  raise SystemExit('anchor %s found %d times' % (tag, n))
+              h = h.replace(old, new, 1)
+          
+          
+          GATE = '''<script id="yk-scrollgate-js">(function(){
+          if(window.__ykScrolling!==undefined)return;
+          window.__ykScrolling=0;
+          function on(){window.__ykScrolling=1;clearTimeout(window.__ykST);window.__ykST=setTimeout(function(){window.__ykScrolling=0},220)}
+          try{document.addEventListener('scroll',on,true)}catch(_){}
+          try{document.addEventListener('touchmove',on,{capture:true,passive:true})}catch(_){}
+          try{addEventListener('wheel',on,{capture:true,passive:true})}catch(_){}
+          })();</script>
+          '''
+          once('<script id="yk-faults-js0">', GATE + '<script id="yk-faults-js0">', 'gate')
+          
+          old_mo = """ function mark(n){if(!n||!n.isConnected)return;if(n.nodeType===1&&n.classList.contains('yk-hv'))return;try{scan(n)}catch(e){}}
+           function run(){mark(document.body)}
+           window.YKHeartAll=function(){try{run()}catch(e){}};
+           function start(){
+            try{new MutationObserver(function(ms){
+             /* runs as a microtask, before the next paint: the old glyph is never drawn */
+             var seen=new Set();
+             for(var i=0;i<ms.length;i++){var m=ms[i];
+              if(m.type==='characterData'){if(!seen.has(m.target)){seen.add(m.target);mark(m.target)}}
+              else for(var j=0;j<m.addedNodes.length;j++){var n=m.addedNodes[j];if((n.nodeType===1||n.nodeType===3)&&!seen.has(n)){seen.add(n);mark(n)}}}
+            }).observe(document.body,{childList:true,subtree:true,characterData:true})}catch(e){}
+            run()}"""
+          
+          new_mo = """ function mark(n){if(!n||!n.isConnected)return;if(n.nodeType===1&&n.classList.contains('yk-hv'))return;try{scan(n)}catch(e){}}
+           function run(){mark(document.body)}
+           window.YKHeartAll=function(){try{run()}catch(e){}};
+           var dirty=new Set(),dt=null;
+           function flush(){dt=null;var a=Array.from(dirty);dirty.clear();for(var i=0;i<a.length;i++){try{scan(a[i])}catch(e){}}}
+           function defer(n){dirty.add(n);if(!dt)dt=setTimeout(flush,60)}
+           function start(){
+            try{new MutationObserver(function(ms){
+             /* idle: fix the node now, before the next paint, so a tapped heart never shows the old glyph.
+                scrolling: batch it, because the list re-renders rows every frame and a full scan there is the freeze. */
+             var now=!window.__ykScrolling;
+             var seen=new Set();
+             for(var i=0;i<ms.length;i++){var m=ms[i];
+              if(m.type==='characterData'){var tg=m.target;if(!seen.has(tg)){seen.add(tg);if(now)mark(tg);else defer(tg)}}
+              else for(var j=0;j<m.addedNodes.length;j++){var n=m.addedNodes[j];if((n.nodeType===1||n.nodeType===3)&&!seen.has(n)){seen.add(n);if(now)mark(n);else defer(n)}}}
+            }).observe(document.body,{childList:true,subtree:true,characterData:true})}catch(e){}
+            run()}"""
+          once(old_mo, new_mo, 'heart-mo')
+          
+          once("""  if(touched)par.replaceChild(frag,n);""",
+               """  if(touched){TCH=1;par.replaceChild(frag,n)}""", 'fixText-touched')
+          
+          once("""  solo(el);if(el.parentNode&&el.parentNode.nodeType===1&&el.parentNode!==document.body)solo(el.parentNode);""",
+               """            if(!TCH)return;TCH=0;
+                      solo(el);if(el.parentNode&&el.parentNode.nodeType===1&&el.parentNode!==document.body)solo(el.parentNode);""", 'scan-solo')
+          
+          once(""" function fixText(n){""", """           var TCH=0;
+                     function fixText(n){""", 'tch-decl')
+          
+          once("""function fit(){var qh=document.getElementById("qh");""",
+               """function fit(){if(window.__ykScrolling)return;var qh=document.getElementById("qh");""", 'qh-fit')
+          
+          once("""try{new MutationObserver(fit).observe(document.body,{subtree:true,childList:true,characterData:true})}catch(e){}""",
+               """try{new MutationObserver(function(){if(window.__ykScrolling||window.__ykFitQ)return;window.__ykFitQ=1;requestAnimationFrame(function(){window.__ykFitQ=0;if(!window.__ykScrolling)try{fit()}catch(e){}})}).observe(document.body,{subtree:true,childList:true,characterData:true})}catch(e){}""", 'qh-fit-mo')
+          
+          once("""function upd(){var h=document.getElementById("yk-lhandle");""",
+               """function upd(){if(window.__ykScrolling)return;var h=document.getElementById("yk-lhandle");""", 'upd')
+          
+          once("""try{new MutationObserver(upd).observe(document.body,{subtree:true,childList:true,characterData:true})}catch(e){}""",
+               """try{new MutationObserver(function(){if(window.__ykScrolling||window.__ykUpdQ)return;window.__ykUpdQ=1;requestAnimationFrame(function(){window.__ykUpdQ=0;if(!window.__ykScrolling)try{upd()}catch(e){}})}).observe(document.body,{subtree:true,childList:true,characterData:true})}catch(e){}""", 'upd-mo')
+          
+          io.open(p, 'w', encoding='utf-8', newline='').write(h)
+          print('fix4 applied', len(h.encode()))
+          PYEOF
+          python3 /tmp/fix4.py src/app/src/main/assets/www/index.html
+          python3 - <<'PY2'
+          import io
+          p='src/app/src/main/assets/www/playback-rows.js'
+          s=io.open(p,encoding='utf-8').read()
+          old='function sync(){\n  const s=read();'
+          if s.count(old)!=1: raise SystemExit('playback sync anchor %d' % s.count(old))
+          if '__ykScrolling' not in s:
+              s=s.replace(old,'function sync(){\n  if(window.__ykScrolling)return;\n  const s=read();',1)
+              io.open(p,'w',encoding='utf-8').write(s)
+          print('playback-rows sync gated on scroll')
+          PY2
+          W=src/app/src/main/assets/www/index.html
+          grep -q 'id="yk-scrollgate-js"' $W || { echo 'freeze: scroll gate missing'; exit 1; }
+          grep -q 'budget=8' $W || { echo 'freeze: heart budget missing'; exit 1; }
+          grep -q 'if(window.__ykScrolling)return;var qh' $W || { echo 'freeze: fit gate missing'; exit 1; }
+          grep -q 'if(window.__ykScrolling)return;var h=document.getElementById("yk-lhandle")' $W || { echo 'freeze: upd gate missing'; exit 1; }
+          grep -q 'window.__ykFitQ' $W || { echo 'freeze: fit coalescing missing'; exit 1; }
+          grep -q 'window.__ykUpdQ' $W || { echo 'freeze: upd coalescing missing'; exit 1; }
+          grep -q '__ykScrolling' src/app/src/main/assets/www/playback-rows.js || { echo 'freeze: playback sync gate missing'; exit 1; }
+          python3 - "$W" <<'PYV'
+          import io,sys
+          h=io.open(sys.argv[1],encoding='utf-8').read()
+          if not h.index('id="yk-scrollgate-js"')<h.index('id="yk-faults-js0"'): raise SystemExit('freeze: gate must load before the faults script')
+          if h.count('id="yk-scrollgate-js"')!=1: raise SystemExit('freeze: gate duplicated')
+          print('freeze: gate first, heart budget 8, fit/upd gated and coalesced')
+          PYV
+          echo "freeze fixes applied"
       - name: TEST ONLY - WebView debugging (must not exist in an official build)
         run: |
           M=src/app/src/main/java/com/YouSaKinG/app/MainActivity.java
