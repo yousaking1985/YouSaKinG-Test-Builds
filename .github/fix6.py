@@ -1,0 +1,96 @@
+import io, sys
+
+
+ROOT = sys.argv[1] if len(sys.argv)>1 else '.'
+p = ROOT + '/src/app/src/main/assets/www/index.html'
+h = io.open(p, encoding='utf-8', newline='').read()
+
+def once(old, new, tag):
+    global h
+    n = h.count(old)
+    if n != 1:
+        raise SystemExit('anchor %s found %d times' % (tag, n))
+    h = h.replace(old, new, 1)
+
+BRIDGE = '''<script id="yk-bridge-js">(function(){
+ if(window.__ykBridgeJS)return;window.__ykBridgeJS=1;
+ /* b587: the JS bridge runs every call one at a time on one thread, so a slow native call
+    (dlog writes prefs on disk) parks every other call behind it. Polls read this cache;
+    one background refresh every few seconds is enough for a status line. */
+ var RS={raw:'',at:0};
+ window.__ykRSread=function(){try{var r=(window.YK&&YK.radioState)?YK.radioState():'';if(typeof r==='string'&&r){RS.raw=r;RS.at=Date.now()}return RS.raw}catch(e){return RS.raw}};
+ window.__ykRSget=function(){var age=Date.now()-RS.at;
+  if(age>5000&&!window.__ykRSq){window.__ykRSq=1;setTimeout(function(){window.__ykRSq=0;try{window.__ykRSread()}catch(e){}},0)}
+  return RS.raw};
+ var ST={};window.__ykBridgeStats=function(){return ST};
+ function rec(n,d){var s=ST[n]||(ST[n]={n:0,tot:0,max:0,slow:0});s.n++;s.tot+=d;if(d>s.max)s.max=d;
+  if(d<=50)return;s.slow++;
+  try{var F=window.__ykFrames&&window.__ykFrames();
+   if(F&&F.ev&&F.ev.push)F.ev.push({t:new Date().toLocaleTimeString('en-GB'),ms:Math.round(d),src:'bridge',
+    cu:{c:[['BR '+n,Math.round(d)]],lo:''},scr:'#bridge',sh:'-',sc:'-',li:'-',len:0,row:'-'})}catch(e){}
+  try{localStorage.setItem('yk-bridge',JSON.stringify(ST))}catch(e){}}
+ function wrap(o,n){try{if(!o||typeof o[n]!=='function'||o[n].__ykw)return;var f=o[n];
+  var w=function(){var t=performance.now();try{return f.apply(this,arguments)}finally{rec(n,performance.now()-t)}};
+  w.__ykw=1;o[n]=w}catch(e){}}
+ var NS=['radioState','dbgGet','notifDone','batState','phoneVolume','phoneVolumeMax','appVersion','radioSleepLeft','sectionVolume','fileDate','radioSleep'];
+ function all(){for(var i=0;i<NS.length;i++)wrap(window.YK,NS[i])}
+ all();var c=0,iv=setInterval(function(){all();if(++c>60)clearInterval(iv)},500);
+})()</script>'''
+once('<script id="yk-scrollgate-js">', BRIDGE + '<script id="yk-scrollgate-js">', 'bridge')
+
+once("setInterval(()=>{if(!window.YK||!YK.radioState)return;try{const s=JSON.parse(YK.radioState());",
+     "setInterval(()=>{if(!window.__ykRSget)return;try{const s=JSON.parse(window.__ykRSget()||'{}');", 'iv1000')
+
+once("function tick(){\n if(!window.YK||!YK.radioState)return;\n let s;try{s=JSON.parse(YK.radioState())}catch(_){return}",
+     "function tick(){\n if(!window.__ykRSget)return;\n let s;try{s=JSON.parse(window.__ykRSget()||'{}')}catch(_){return}", 'statstick')
+
+once("if(window.YK&&YK.radioState){const st=JSON.parse(YK.radioState());",
+     "if(window.__ykRSget){const st=JSON.parse(window.__ykRSget()||'{}');", 'radioactive')
+
+# queue-number fit: no body-wide observer, no layout read unless the number really changed
+old_fit_start = '<script id="yk-qfit-js">'
+i = h.index(old_fit_start)
+j = h.index('</script>', i) + len('</script>')
+NEWFIT = ('<script id="yk-qfit-js">(function(){var S=[14,13,12,11],last="";\n'
+ ' function fit(force){if(window.__ykScrolling)return;var qh=document.getElementById("qh");if(!qh)return;\n'
+ '  var txt=qh.textContent||"";if(!force&&txt===last)return;last=txt;\n'
+ '  var m=txt.match(/[0-9]+/);var d=m?m[0].length:0;var max=d>=4?13:14;var i;\n'
+ '  for(i=0;i<S.length;i++){if(S[i]<=max){qh.style.setProperty("font-size",S[i]+"px","important");if(qh.scrollWidth<=qh.clientWidth+1)return}}}\n'
+ ' function later(){clearTimeout(window.__ykFitT);window.__ykFitT=setTimeout(function(){fit(1)},140)}\n'
+ ' if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",later);else later();\n'
+ ' document.addEventListener("click",later,true);addEventListener("resize",later);\n'
+ ' setInterval(function(){fit(0)},1200);\n'
+ '})()</script>')
+h = h[:i] + NEWFIT + h[j:]
+
+# heart pass: ignore mutations outside the song lists, and flush in smaller chunks
+once("for(var i=0;i<ms.length;i++){var m=ms[i];\n    if(m.type==='characterData'){",
+     "for(var i=0;i<ms.length;i++){var m=ms[i];\n    try{var tt=m.target;if(tt&&tt.nodeType===1&&tt.closest&&!tt.closest('#list')&&!tt.closest('#ql')&&!tt.closest('#q-lib'))continue}catch(_){}\n    if(m.type==='characterData'){", 'mofilter')
+
+once(" function flush(){dt=null;var a=Array.from(dirty);dirty.clear();var B=12;",
+     " function flush(){dt=null;var a=Array.from(dirty);dirty.clear();var B=6;", 'flush6')
+
+io.open(p, 'w', encoding='utf-8', newline='').write(h)
+print('fix6 applied to', p, len(h.encode()))
+
+# playback rows: read the cached state instead of calling the bridge from the poll
+pp = ROOT + '/src/app/src/main/assets/www/playback-rows.js'
+ps = io.open(pp, encoding='utf-8', newline='').read()
+old = "function readRaw(){try{return window.YK&&YK.radioState?JSON.parse(YK.radioState()):{}}catch(_){return {}}}"
+n = ps.count(old)
+if n != 1:
+    raise SystemExit('anchor playback readRaw found %d times' % n)
+ps = ps.replace(old, "function readRaw(){try{return window.__ykRSget?JSON.parse(window.__ykRSget()||'{}'):{}}catch(_){return {}}}", 1)
+io.open(pp, 'w', encoding='utf-8', newline='').write(ps)
+print('playback readRaw -> bridge cache')
+
+# MainActivity: the debug log must not fsync on the JS bridge thread
+mp = ROOT + '/src/app/src/main/java/com/YouSaKinG/app/MainActivity.java'
+ms = io.open(mp, encoding='utf-8', newline='').read()
+old = 'sp.edit().putString("log", sb.toString()).commit();'
+n = ms.count(old)
+if n != 1:
+    raise SystemExit('anchor dlog commit found %d times' % n)
+ms = ms.replace(old, 'sp.edit().putString("log", sb.toString()).apply();', 1)
+io.open(mp, 'w', encoding='utf-8', newline='').write(ms)
+print('dlog: commit -> apply')
