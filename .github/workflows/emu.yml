@@ -28,7 +28,17 @@ jobs:
         run: |
           export SDK="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"
           echo "SDK=$SDK"
-          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          export PATH="$SDK/cmdline-tools/latest/bin:$SDK/cmdline-tools/bin:$SDK/platform-tools:$SDK/emulator:$PATH"
+          if ! command -v sdkmanager > /dev/null 2>&1; then
+            echo "sdkmanager not on PATH, looking for it"
+            SDKM=$(find "$SDK" /usr/local -maxdepth 5 -name sdkmanager -type f 2>/dev/null | head -1)
+            echo "found: ${SDKM:-none}"
+            test -n "$SDKM" || { echo "sdkmanager is missing from the runner"; ls -l "$SDK" || true; exit 1; }
+            export PATH="$(dirname "$SDKM"):$PATH"
+          fi
+          command -v sdkmanager
+          command -v avdmanager || true
+          yes 2>/dev/null | sdkmanager --licenses > /dev/null 2>&1 || true
           sdkmanager "platform-tools" "emulator" "system-images;android-34;google_apis;x86_64" > /tmp/sdk.log 2>&1 || { tail -40 /tmp/sdk.log; exit 1; }
           echo no | avdmanager create avd -n yk -k "system-images;android-34;google_apis;x86_64" --force
           CFG="$HOME/.android/avd/yk.avd/config.ini"
