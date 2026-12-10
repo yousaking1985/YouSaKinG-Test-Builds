@@ -1450,16 +1450,16 @@ jobs:
             }
             solo(el);if(el.parentNode&&el.parentNode.nodeType===1&&el.parentNode!==document.body)solo(el.parentNode);
            }
-           var dirty=new Set(),t=null;
-           function flush(){t=null;var a=Array.from(dirty);dirty.clear();for(var i=0;i<a.length;i++){try{scan(a[i])}catch(e){}}}
-           function mark(n){if(!n)return;if(n.nodeType===1&&n.classList.contains('yk-hv'))return;dirty.add(n);if(!t)t=setTimeout(flush,60)}
+           function mark(n){if(!n||!n.isConnected)return;if(n.nodeType===1&&n.classList.contains('yk-hv'))return;try{scan(n)}catch(e){}}
            function run(){mark(document.body)}
            window.YKHeartAll=function(){try{run()}catch(e){}};
            function start(){
             try{new MutationObserver(function(ms){
+             /* runs as a microtask, before the next paint: the old glyph is never drawn */
+             var seen=new Set();
              for(var i=0;i<ms.length;i++){var m=ms[i];
-              if(m.type==='characterData'){mark(m.target)}
-              else for(var j=0;j<m.addedNodes.length;j++){var n=m.addedNodes[j];if(n.nodeType===1||n.nodeType===3)mark(n)}}
+              if(m.type==='characterData'){if(!seen.has(m.target)){seen.add(m.target);mark(m.target)}}
+              else for(var j=0;j<m.addedNodes.length;j++){var n=m.addedNodes[j];if((n.nodeType===1||n.nodeType===3)&&!seen.has(n)){seen.add(n);mark(n)}}}
             }).observe(document.body,{childList:true,subtree:true,characterData:true})}catch(e){}
             run()}
           JSEOF
@@ -1500,6 +1500,99 @@ jobs:
           grep -q "yk_prefs" src/app/src/main/java/com/YouSaKinG/app/YkFcmService.java || { echo "uilang: fcm service missing"; exit 1; }
           grep -q "YK.setUiLang" src/app/src/main/assets/www/index.html || { echo "uilang: page call missing"; exit 1; }
           echo "uilang applied: the update notification follows the app language"
+      - name: Culprit recorder in the faults screen (TEST ONLY)
+        run: |
+          cat > /tmp/cu.js <<'CUEOF'
+          <script id="yk-culprit-js">(function(){
+          if(window.__ykCU)return; var CU=window.__ykCU={yk:'لأ'};
+          var B=[{},{},{}],bi=0,TOT={},ST={},WM=typeof WeakMap==='function'?new WeakMap():null,LO=null;
+          function acc(k,d){try{var b=B[bi];b[k]=(b[k]||0)+d;var o=TOT[k]||(TOT[k]={n:0,ms:0,max:0});o.n++;o.ms+=d;if(d>o.max)o.max=d;}catch(_){}}
+          function nm(k,f){var n='';try{n=f.name||'';if(!n){n=String(f).replace(/^\s*function\s*\([^)]*\)\s*\{/,'').replace(/^\s*\([^)]*\)\s*=>\s*\{?/,'').replace(/^\s*\/\*[\s\S]*?\*\/\s*/,'').replace(/^\s*\/\/[^\n]*\n?/,'').replace(/\s+/g,' ').replace(/^\s+/,'').slice(0,30);}}catch(_){}return k+' '+n;}
+          function wrap(k,f){if(typeof f!=='function'||f.__ykw)return f;var kk=nm(k,f);
+           var w=function(){var t=performance.now();try{return f.apply(this,arguments);}finally{acc(kk,performance.now()-t);}};
+           w.__ykw=1;try{if(WM)WM.set(f,w);}catch(_){}return w;}
+          var P=window.performance;
+          try{var SI=window.setInterval,ST0=window.setTimeout,RAF=window.requestAnimationFrame;
+           window.setInterval=function(f,ms){var a=[].slice.call(arguments);if(typeof f==='function')a[0]=wrap('IV'+ms,f);return SI.apply(this,a);};
+           window.setTimeout=function(f,ms){var a=[].slice.call(arguments);if(typeof f==='function')a[0]=wrap('TO',f);return ST0.apply(this,a);};
+           window.requestAnimationFrame=function(f){return RAF.call(window,wrap('RAF',f));};
+           var MO=window.MutationObserver;
+           if(MO){window.MutationObserver=function(cb){return new MO(wrap('MO',cb));};window.MutationObserver.prototype=MO.prototype;}
+           var AE=EventTarget.prototype.addEventListener,RE=EventTarget.prototype.removeEventListener;
+           EventTarget.prototype.addEventListener=function(t,f,o){if((t==='scroll'||t==='touchmove')&&typeof f==='function')f=wrap('EV-'+t,f);return AE.call(this,t,f,o);};
+           EventTarget.prototype.removeEventListener=function(t,f,o){try{if(WM&&WM.has(f))f=WM.get(f);}catch(_){}return RE.call(this,t,f,o);};
+           // rotate the 3 buckets once per frame (this loop is registered first, so it runs first)
+           (function rot(){bi=(bi+1)%3;B[bi]={};RAF.call(window,rot);})();
+          }catch(_){}
+          // native bridge: time every YK.* call through a Proxy (keeps all members working)
+          try{var y=window.YK;
+           if(y&&typeof Proxy==='function'){var cache={};
+            var px=new Proxy(y,{get:function(t,p){var v=t[p];if(typeof p!=='string'||typeof v!=='function')return v;
+             if(!cache[p]){var kk='YK.'+p;cache[p]=function(){var s=performance.now();try{return v.apply(t,arguments);}finally{acc(kk,performance.now()-s);}};}
+             return cache[p];}});
+            try{window.YK=px;}catch(_){}
+            CU.yk=(window.YK===px)?'مغلّف':'مش اتغلّف';}
+           else CU.yk=y?'مش اتغلّف':'مفيش جسر';
+          }catch(_){CU.yk='خطأ';}
+          // long-animation-frame (newer WebView) names the script and function directly
+          try{if(window.PerformanceObserver&&PerformanceObserver.supportedEntryTypes&&PerformanceObserver.supportedEntryTypes.indexOf('long-animation-frame')>=0){
+           new PerformanceObserver(function(l){try{l.getEntries().forEach(function(e){if(e.duration<50)return;
+            var sc=(e.scripts||[]).slice().sort(function(a,b){return b.duration-a.duration;}).slice(0,2).map(function(s){
+             var u=String(s.sourceURL||'').split('/').pop()||'index';return (s.sourceFunctionName||s.invoker||'?')+' '+u+':'+(s.sourceCharPosition||0)+' '+Math.round(s.duration)+'ms';});
+            LO={at:Date.now(),txt:Math.round(e.duration)+'ms: '+sc.join(' | ')};});}catch(_){}}).observe({type:'long-animation-frame',buffered:false});
+           CU.loaf='أيوه';}else CU.loaf='لأ';}catch(_){CU.loaf='لأ';}
+          CU.top=function(){try{var m={};for(var i=0;i<3;i++)for(var k in B[i])m[k]=(m[k]||0)+B[i][k];
+           var a=Object.keys(m).map(function(k){return [k,Math.round(m[k])];}).filter(function(x){return x[1]>=2;}).sort(function(x,y){return y[1]-x[1];}).slice(0,3);
+           var r={c:a};if(LO&&Date.now()-LO.at<2500)r.lo=LO.txt;return r;}catch(_){return null;}};
+          CU.tot=function(){try{return Object.keys(TOT).map(function(k){var o=TOT[k];return [k,o.n,Math.round(o.ms),Math.round(o.max)];}).sort(function(x,y){return y[2]-x[2];}).slice(0,6);}catch(_){return [];}};
+          })();</script>
+          CUEOF
+          cat > /tmp/cu_patch.py <<'PYEOF'
+          import io,sys
+          p=sys.argv[1]
+          h=io.open(p,encoding='utf-8',newline='').read()
+          cu=io.open('/tmp/cu.js',encoding='utf-8').read().rstrip('\n')
+          # 1) wrapper first thing in <head>
+          H="<head>\n"
+          assert h.count(H)==1,'head marker'
+          h=h.replace(H,H+cu+"\n",1)
+          # 2) frame recorder stores who was busy
+          A="FR.ev.push({t:hhmmss(),ms:Math.round(ms),src:src,"
+          assert h.count(A)==1,'frrec push'
+          h=h.replace(A,"FR.ev.push({cu:(window.__ykCU?window.__ykCU.top():null),t:hhmmss(),ms:Math.round(ms),src:src,",1)
+          # 3) screen: one extra line per slow frame, plus a totals table
+          B1="   wr2.appendChild(el('div','font-size:12px;color:var(--mute,#a99fc4);margin-top:2px','شاشة '+(f.scr||'-')+' · شيت '+f.sh+' · سحب '+f.sc+' · '+f.li+' ('+f.len+') · صف '+f.row));\n"
+          assert h.count(B1)==1,'screen row'
+          B2=B1+"   if(f.cu&&((f.cu.c&&f.cu.c.length)||f.cu.lo))wr2.appendChild(el('div','font-size:12px;color:var(--gb,#7ee0f2);margin-top:2px;direction:ltr;unicode-bidi:isolate;text-align:left','سبب الجمدة: '+(f.cu.c||[]).map(function(x){return x[0]+' '+x[1]+'ms'}).join(' | ')+(f.cu.lo?' | LoAF '+f.cu.lo:'')));\n"
+          h=h.replace(B1,B2,1)
+          C1="  body.appendChild(legend('إجمالي الجمدات: '+FRC.n+' · أطول: '+FRC.max+' ms · أبطأ من 33ms: '+(FRC.n33||0)));\n"
+          assert h.count(C1)==1,'screen legend'
+          C2=C1+"  try{var CT=window.__ykCU?window.__ykCU.tot():[];if(CT.length){body.appendChild(sec('أكتر الدوال أخذاً للوقت (الجلسة)'));body.appendChild(legend('الدالة · عدد المرات · إجمالي ms · أطول ms · الجسر: '+window.__ykCU.yk+' · LoAF: '+window.__ykCU.loaf));for(var ci=0;ci<CT.length;ci++)body.appendChild(el('div','font-size:12px;direction:ltr;unicode-bidi:isolate;text-align:left;padding:3px 0',CT[ci][0]+' · '+CT[ci][1]+'x · '+CT[ci][2]+'ms · max '+CT[ci][3]+'ms'));}}catch(_){}\n"
+          h=h.replace(C1,C2,1)
+          # 4) the shared text report
+          D1="   L.push('- '+f.ms+'ms · '+f.t+' · '+f.src+' · شاشة: '+(f.scr||'-')+' · شيت: '+f.sh+' · سحب: '+f.sc+' · '+f.li+' ('+f.len+') · صف: '+f.row);}\n"
+          assert h.count(D1)==1,'text row'
+          D2="   L.push('- '+f.ms+'ms · '+f.t+' · '+f.src+' · شاشة: '+(f.scr||'-')+' · شيت: '+f.sh+' · سحب: '+f.sc+' · '+f.li+' ('+f.len+') · صف: '+f.row);\n   if(f.cu&&((f.cu.c&&f.cu.c.length)||f.cu.lo))L.push('    سبب الجمدة: '+(f.cu.c||[]).map(function(x){return x[0]+' '+x[1]+'ms'}).join(' | ')+(f.cu.lo?' | LoAF '+f.cu.lo:''));}\n   try{if(window.__ykCU){var CT2=window.__ykCU.tot();L.push('أكتر الدوال أخذاً للوقت (جسر: '+window.__ykCU.yk+' · LoAF: '+window.__ykCU.loaf+')');for(var cj=0;cj<CT2.length;cj++)L.push('  '+CT2[cj][0]+' · '+CT2[cj][1]+'x · '+CT2[cj][2]+'ms · max '+CT2[cj][3]+'ms');}}catch(_){}\n"
+          h=h.replace(D1,D2,1)
+          io.open(p,'w',encoding='utf-8',newline='').write(h)
+          print('culprit recorder patched',len(h))
+          PYEOF
+          test -s /tmp/cu.js || { echo 'cu.js did not write'; exit 1; }
+          python3 /tmp/cu_patch.py src/app/src/main/assets/www/index.html
+          W=src/app/src/main/assets/www/index.html
+          grep -q 'id="yk-culprit-js"' $W || { echo "cu: recorder missing"; exit 1; }
+          grep -q 'سبب الجمدة' $W || { echo "cu: reason line missing"; exit 1; }
+          grep -q 'أكتر الدوال' $W || { echo "cu: totals table missing"; exit 1; }
+          grep -q '__ykCU.top()' $W || { echo "cu: frame hook missing"; exit 1; }
+          python3 - "$W" <<'PYV'
+          import io,sys
+          h=io.open(sys.argv[1],encoding='utf-8').read()
+          i=h.index('id="yk-culprit-js"'); j=h.index('id="yk-faults-js0"')
+          if not i<j: raise SystemExit('cu: recorder must load before the faults script')
+          if h.count('id="yk-culprit-js"')!=1: raise SystemExit('cu: recorder duplicated')
+          print('cu: recorder first in head, faults script after it')
+          PYV
+          echo "cu applied: culprit recorder + reason line + session totals"
       - name: TEST ONLY - WebView debugging (must not exist in an official build)
         run: |
           M=src/app/src/main/java/com/YouSaKinG/app/MainActivity.java
