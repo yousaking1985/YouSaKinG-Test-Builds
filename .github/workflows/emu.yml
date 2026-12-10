@@ -9,6 +9,8 @@ on:
 jobs:
   emu:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     timeout-minutes: 45
     steps:
       - name: Enable KVM
@@ -166,3 +168,11 @@ jobs:
         with:
           name: emulator-shots
           path: shots/*.png
+      - name: Publish screenshots as a release (public download)
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="emu-${{ inputs.tag }}"
+          gh release delete "$TAG" --repo "${{ github.repository }}" --yes --cleanup-tag || true
+          gh release create "$TAG" --repo "${{ github.repository }}" --title "$TAG" --notes "emulator screenshots for ${{ inputs.tag }}" shots/*.png
