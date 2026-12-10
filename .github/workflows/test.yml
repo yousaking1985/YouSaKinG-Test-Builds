@@ -547,7 +547,7 @@ jobs:
 
           NEW = """const ykp=btn('▶',function(e){if(e&&e.stopPropagation)e.stopPropagation();pldClose();q=l.slice();go(i)});ykp.setAttribute('aria-label','تشغيل');ykp.className='ykib ykib-p';ykp.style.setProperty('color','var(--gb)','important');const hb=btn(isF(s)?'♥':'♡',function(e){if(e&&e.stopPropagation)e.stopPropagation();pldClose();favT(s)});hb.setAttribute('aria-label','مفضلة');hb.className='ykib ykib-h';hb.style.setProperty('color',isF(s)?'var(--gb)':'var(--ink)','important');const yka=btn('+',function(e){if(e&&e.stopPropagation)e.stopPropagation();songPl(s)});yka.setAttribute('aria-label','إضافة لقايمة');yka.className='ykib ykib-a';yka.style.setProperty('color','var(--ink)','important');li.append(n,ykp,hb,yka);ul.append(li);"""
 
-          CSS = """html body #list li{display:flex!important;align-items:center!important;gap:4px!important;margin-inline-end:-10px!important;padding-inline-end:10px!important}html body #t-lib#t-lib #list#list li>.n{flex:1 1 auto!important;min-width:0!important}html body #t-lib#t-lib #list#list li>.n>b{text-overflow:ellipsis!important}html body #t-lib#t-lib #list#list li>.ykib{flex:0 0 auto!important;width:28px!important;height:28px!important;min-width:28px!important;min-height:28px!important;padding:0!important;margin:0!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;font-size:16px!important;line-height:1!important;border-radius:10px!important;background:transparent!important;border:0!important;box-shadow:none!important;transition:transform .08s ease,background .08s ease,box-shadow .08s ease!important}html body #t-lib#t-lib #list#list li>.ykib-a{font-size:18px!important;font-weight:700!important}html body #t-lib#t-lib #list#list li>.ykib:last-child{margin-inline-end:-10px!important}html body #t-lib#t-lib #list#list li>.ykib:active{background:rgba(0,0,0,.055)!important;box-shadow:0 0 0 5px rgba(0,0,0,.045)!important;transform:scale(.94)!important}"""
+          CSS = """html body #list li{display:flex!important;align-items:center!important;gap:4px!important;margin-inline-end:-10px!important;padding-inline-end:10px!important}html body #t-lib#t-lib #list#list li>.n{flex:1 1 auto!important;min-width:0!important}html body #t-lib#t-lib #list#list li .n b{text-overflow:clip!important}html body #t-lib#t-lib #list#list li>.ykib{flex:0 0 auto!important;width:28px!important;height:28px!important;min-width:28px!important;min-height:28px!important;padding:0!important;margin:0!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;font-size:16px!important;line-height:1!important;border-radius:10px!important;background:transparent!important;border:0!important;box-shadow:none!important;transition:transform .08s ease,background .08s ease,box-shadow .08s ease!important}html body #t-lib#t-lib #list#list li>.ykib-a{font-size:18px!important;font-weight:700!important}html body #t-lib#t-lib #list#list li>.ykib:last-child{margin-inline-end:-10px!important}html body #t-lib#t-lib #list#list li>.ykib:active{background:rgba(0,0,0,.055)!important;box-shadow:0 0 0 5px rgba(0,0,0,.045)!important;transform:scale(.94)!important}"""
 
           def main():
               p = 'src/app/src/main/assets/www/index.html'
@@ -572,6 +572,35 @@ jobs:
           grep -q 'margin-inline-end:-10px' src/app/src/main/assets/www/index.html || { echo "missing margin-inline-end:-10px"; exit 1; }
           grep -q 'songPl(s)});' src/app/src/main/assets/www/index.html || { echo "missing songPl(s)});"; exit 1; }
           echo "rowbtns3c verified: heart, play, add on every row"
+          python3 - <<'PYSCROLL'
+          # -*- coding: utf-8 -*-
+          import io, sys
+
+          p = 'src/app/src/main/assets/www/index.html'
+          t = io.open(p, encoding='utf-8').read()
+
+          PAIRS = [
+              ("function scan(){document.querySelectorAll('#onl li .n b,#yk-favs .station-text b').forEach(wrapB)}",
+               "function scan(){document.querySelectorAll('#onl li .n b,#yk-favs .station-text b,#list li .n b,#ql li .n b').forEach(wrapB)}",
+               'scan'),
+              ("function refresh(){document.querySelectorAll('#onl .ykw,#yk-favs .ykw').forEach(function(w){if(w._r&&w.offsetParent)w._r()})}",
+               "function refresh(){document.querySelectorAll('#onl .ykw,#yk-favs .ykw,#list .ykw,#ql .ykw').forEach(function(w){if(w._r&&w.offsetParent)w._r()})}",
+               'refresh'),
+              ("var mo=new MutationObserver(scan);mo.observe(u,{childList:true,subtree:true});mo.observe(f,{childList:true,subtree:true});scan();return true}",
+               "var mo=new MutationObserver(scan);mo.observe(u,{childList:true,subtree:true});mo.observe(f,{childList:true,subtree:true});['list','ql'].forEach(function(id){var e=$(id);if(e)mo.observe(e,{childList:true,subtree:true})});scan();return true}",
+               'watch'),
+          ]
+          for old, new, name in PAIRS:
+              if t.count(old) != 1:
+                  sys.exit('titlelane: %s anchor count %d' % (name, t.count(old)))
+              t = t.replace(old, new, 1)
+          io.open(p, 'w', encoding='utf-8', newline='').write(t)
+          print('titlelane: library and queue titles use the same dots-and-drag lane as the radio lists')
+          PYSCROLL
+          grep -q "#list li .n b,#ql li .n b" src/app/src/main/assets/www/index.html || { echo "titlelane did not apply (scan)"; exit 1; }
+          grep -q "#list .ykw,#ql .ykw" src/app/src/main/assets/www/index.html || { echo "titlelane did not apply (refresh)"; exit 1; }
+          grep -q "if(e)mo.observe(e" src/app/src/main/assets/www/index.html || { echo "titlelane did not apply (watch)"; exit 1; }
+          echo "titlelane verified: one lane for library, queue and radio lists"
           python3 - <<'PY33'
           # -*- coding: utf-8 -*-
           import io, sys
