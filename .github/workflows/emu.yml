@@ -40,14 +40,27 @@ jobs:
           export PATH="$(dirname "$SDKM"):$PATH"
           ( yes | "$SDKM" --licenses > /tmp/lic.log 2>&1 ) || true
           "$SDKM" "platform-tools" "emulator" "system-images;android-34;google_apis;x86_64" > /tmp/sdk.log 2>&1 || { echo "FATAL: sdkmanager install failed"; tail -40 /tmp/sdk.log; exit 1; }
-          echo no | "$AVDM" create avd -n yk -k "system-images;android-34;google_apis;x86_64" --force || { echo "FATAL: avdmanager create failed"; exit 1; }
-          CFG="$HOME/.android/avd/yk.avd/config.ini"
+          export ANDROID_USER_HOME="$HOME/.android"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          printf 'no\n' | "$AVDM" create avd -n yk -k "system-images;android-34;google_apis;x86_64" --force || echo "avdmanager exit $?"
+          echo "--- avd dir ---"
+          ls -la "$ANDROID_AVD_HOME" || true
+          CFG=$(find "$HOME" -path '*yk.avd/config.ini' 2>/dev/null | head -1)
+          if [ -z "$CFG" ]; then
+            echo "FATAL: no yk.avd/config.ini found"; find "$HOME" -name '*.ini' 2>/dev/null | head -20; exit 1
+          fi
+          echo "CFG=$CFG"
           printf 'hw.lcd.width=1080\nhw.lcd.height=2460\nhw.lcd.density=480\nhw.keyboard=yes\nhw.ramSize=2048\n' >> "$CFG"
           grep -E 'hw.lcd|hw.ramSize' "$CFG"
       - name: Boot the emulator
         run: |
-          export SDK="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"
+          SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          export ANDROID_USER_HOME="$HOME/.android"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
           export PATH="$SDK/emulator:$SDK/platform-tools:$PATH"
+          echo "--- list avds ---"
+          emulator -list-avds || true
           nohup emulator -avd yk -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -accel on > /tmp/emu.log 2>&1 &
           adb wait-for-device
           for i in $(seq 1 120); do
