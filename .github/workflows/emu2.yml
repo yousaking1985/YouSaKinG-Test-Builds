@@ -28,86 +28,80 @@ jobs:
           ls -l out
       - name: Write the check script
         run: |
-          cat > /tmp/yk_real.py <<'PYEOF'
-          import json, subprocess, time, urllib.request, re
-          import websocket
+          cat > /tmp/yk_saf.py <<'PYEOF'
+          import subprocess, time, re, sys
           def adb(*a):
               return subprocess.run(['adb']+list(a), capture_output=True).stdout
           def shot(name):
               open('shots/'+name,'wb').write(adb('exec-out','screencap','-p'))
               print('SHOT', name, flush=True)
-          def ui():
+          def dump():
               adb('shell','uiautomator','dump','/sdcard/ui.xml')
-              x=adb('shell','cat','/sdcard/ui.xml').decode('utf-8','replace')
-              return x
-          def tap_text(xml, words):
+              return adb('shell','cat','/sdcard/ui.xml').decode('utf-8','replace')
+          def nodes(x):
+              out=[]
+              for m in re.finditer(r'<node[^>]*>', x):
+                  t=m.group(0)
+                  tx=re.search(r'text="([^"]*)"', t)
+                  cd=re.search(r'content-desc="([^"]*)"', t)
+                  b=re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', t)
+                  if not b: continue
+                  label=(tx.group(1) if tx else '') or (cd.group(1) if cd else '')
+                  x1,y1,x2,y2=[int(g) for g in b.groups()]
+                  out.append((label, (x1+x2)//2, (y1+y2)//2, x2-x1, y2-y1))
+              return out
+          def tap(words, xml=None, exact=False):
+              x = xml if xml is not None else dump()
               for w in words:
-                  for m in re.finditer(r'text="([^"]*)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml):
-                      if w in m.group(1):
-                          cx=(int(m.group(2))+int(m.group(4)))//2
-                          cy=(int(m.group(3))+int(m.group(5)))//2
-                          print('TAP', m.group(1), cx, cy, flush=True)
+                  for (lab,cx,cy,wid,hgt) in nodes(x):
+                      if not lab: continue
+                      hit = (lab.strip()==w) if exact else (w in lab)
+                      if hit:
+                          print('TAP', repr(lab[:40]), cx, cy, flush=True)
                           adb('shell','input','tap',str(cx),str(cy))
                           return True
               return False
-          # --- devtools ---
-          tg=None
-          for _ in range(120):
-              try:
-                  d=json.load(urllib.request.urlopen('http://127.0.0.1:9222/json'))
-                  ps=[t for t in d if t.get('type')=='page']
-                  if ps: tg=ps[0]; break
-              except Exception: pass
-              time.sleep(0.5)
-          if not tg: raise SystemExit('NO-DEVTOOLS-TARGET')
-          ws=websocket.create_connection(tg['webSocketDebuggerUrl'], timeout=60, suppress_origin=True)
-          mid=[0]; errs=[]
-          def ev(expr, wait=40):
-              mid[0]+=1; i=mid[0]
-              ws.send(json.dumps({'id':i,'method':'Runtime.evaluate','params':{'expression':expr,'returnByValue':True,'awaitPromise':True}}))
-              t0=time.time()
-              while time.time()-t0<wait:
-                  m=json.loads(ws.recv())
-                  if m.get('method')=='Runtime.exceptionThrown':
-                      errs.append(str(m['params'].get('exceptionDetails',{}).get('text'))+' '+str(m['params'].get('exceptionDetails',{}).get('exception',{}).get('description'))[:200])
-                  if m.get('id')==i:
-                      r=m.get('result',{})
-                      if 'exceptionDetails' in r:
-                          errs.append(str(r['exceptionDetails'].get('text'))+' @'+str(r['exceptionDetails'].get('lineNumber')))
-                          return 'EXC'
-                      return r.get('result',{}).get('value')
-              return 'TIMEOUT'
-          ws.send(json.dumps({'id':900,'method':'Runtime.enable'}))
-          time.sleep(1)
-          print('START-ERRORS', json.dumps(errs), flush=True)
-          print('DIR-BUTTON', ev("(function(){var b=document.getElementById('dir');return b?b.textContent.trim():'missing'})()"), flush=True)
-          shot('01-home.png')
-          print('CLICK-DIR', ev("(function(){var b=document.getElementById('dir');if(!b)return 'missing';b.click();return 'clicked'})()"), flush=True)
-          time.sleep(5)
-          x=ui(); print('SAF-TEXT', ' '.join(sorted(set(re.findall(r'text="([^"]{1,30})"', x)))[:40]), flush=True)
-          shot('02-picker.png')
-          tap_text(x, ['Music','الموسيقى','Downloads'])
-          time.sleep(3)
-          x=ui()
-          ok=tap_text(x, ['USE THIS FOLDER','استخدام هذا المجلد','Use this folder'])
-          print('PICK-FOLDER', ok, flush=True)
+          print('STEP nav-library', flush=True)
+          tap(['المكتبة','Library'])
           time.sleep(2)
-          x=ui(); tap_text(x, ['ALLOW','السماح'])
-          time.sleep(6)
-          x=ui(); tap_text(x, ['ALLOW','السماح'])
+          shot('01-library-empty.png')
+          print('STEP add-folder', flush=True)
+          ok = tap(['أضف مجلد','Add folder','مجلد'])
+          print('add-folder-clicked', ok, flush=True)
+          time.sleep(4)
+          x=dump(); shot('02-picker.png')
+          print('PICKER-NODES', [n[0][:24] for n in nodes(x) if n[0]][:25], flush=True)
+          # open the roots drawer if the Music shortcut is not on screen
+          if not any(('Music' in n[0] or 'الموسيقى' in n[0]) for n in nodes(x)):
+              print('STEP open-roots', flush=True)
+              tap(['Show roots','إظهار الجذور','Show root','Open drawer','فتح'])
+              time.sleep(2); x=dump()
+              print('ROOTS-NODES', [n[0][:24] for n in nodes(x) if n[0]][:25], flush=True)
+          print('STEP pick-music', flush=True)
+          ok = tap(['Music','الموسيقى','Downloads','التنزيلات'])
+          print('music-clicked', ok, flush=True)
+          time.sleep(3); x=dump(); shot('03-music.png')
+          print('STEP use-folder', flush=True)
+          ok = tap(['USE THIS FOLDER','استخدام هذا المجلد','Use this folder','SELECT','تحديد'])
+          print('use-folder-clicked', ok, flush=True)
+          time.sleep(2); x=dump()
+          print('STEP allow', flush=True)
+          tap(['ALLOW','السماح','Allow'])
+          time.sleep(3)
+          tap(['ALLOW','السماح','Allow'])
           time.sleep(8)
-          shot('03-library.png')
-          print('ROWS', ev("(function(){try{return document.querySelectorAll('#q .q-surah,#list li').length}catch(e){return 'ERR'}})()"), flush=True)
-          print('COUNT', ev("(function(){try{return document.querySelector('#q-count')?document.querySelector('#q-count').textContent:'-'}catch(e){return 'ERR'}})()"), flush=True)
-          print('TAP-SONG', ev("(function(){try{var r=document.querySelector('#q .q-surah,#list li');if(!r)return 'no-row';r.click();return 'clicked'}catch(e){return 'ERR '+e}})()"), flush=True)
+          shot('04-library.png')
+          x=dump()
+          labels=[n[0] for n in nodes(x) if n[0]]
+          print('LIB-NODES', labels[:40], flush=True)
+          print('STEP tap-song', flush=True)
+          ok = tap(['t1','t2','t3'])
+          print('song-clicked', ok, flush=True)
           time.sleep(6)
-          shot('04-song.png')
-          print('PLAYING', ev("(function(){try{var a=document.querySelector('audio');return a?(a.paused?'paused':'playing')+' '+String(a.currentSrc).split('/').pop():'no-audio'}catch(e){return 'ERR'}})()"), flush=True)
-          print('ERRORS', json.dumps(errs), flush=True)
-          print('CU', ev("(function(){try{return JSON.stringify(window.__ykCU?window.__ykCU.tot():'none')}catch(e){return 'ERR'}})()"), flush=True)
-          ws.close()
+          shot('05-playing.png')
+          print('DONE', flush=True)
           PYEOF
-          cat > /tmp/yk_run2.sh <<'SHEOF'
+          cat > /tmp/yk_run3.sh <<'SHEOF'
           exec < /dev/null
           set +e
           set -x
@@ -126,38 +120,30 @@ jobs:
             curl -sL -o /tmp/t3.mp3 https://download.samplelib.com/mp3/sample-9s.mp3
           fi
           ls -l /tmp/t*.mp3 || true
-          file /tmp/t1.mp3 2>/dev/null || true
           adb shell mkdir -p /sdcard/Music
           adb push /tmp/t1.mp3 /tmp/t2.mp3 /tmp/t3.mp3 /sdcard/Music/ || echo FAIL-PUSH
-          adb shell ls -l /sdcard/Music
-          for f in t1 t2 t3; do adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Music/$f.mp3 || true; done
+          adb shell ls -l /sdcard/Music || true
+          for f in t1 t2 t3; do adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Music/$f.mp3 > /dev/null || true; done
           timeout 300 adb install -r out/*.apk || echo FAIL-INSTALL
           adb shell pm grant com.YouSaKinG.app.test android.permission.POST_NOTIFICATIONS || true
           adb shell am start -n com.YouSaKinG.app.test/com.YouSaKinG.app.MainActivity || echo FAIL-START
-          sleep 12
-          adb shell dumpsys window 2>/dev/null | grep -E 'mCurrentFocus' | head -2 || true
+          sleep 10
           adb shell input tap 540 1230 || true
-          sleep 3
-          mkdir -p shots
+          sleep 4
           adb exec-out screencap -p > shots/00-launch.png || echo FAIL-SHOT0
-          PID=$(adb shell pidof com.YouSaKinG.app.test | tr -d '\r')
-          echo "PID=$PID"
-          adb forward tcp:9222 localabstract:webview_devtools_remote_$PID || echo FAIL-FORWARD
-          curl -s --max-time 5 http://127.0.0.1:9222/json | head -c 200 || echo NO-DEVTOOLS
-          pip install --quiet websocket-client || true
-          timeout 420 python3 /tmp/yk_real.py || echo PYTHON-FAILED
+          timeout 300 python3 /tmp/yk_saf.py || echo PYTHON-FAILED
           adb exec-out screencap -p > shots/99-final.png || echo FAIL-SHOT99
           adb logcat -d -v brief > /tmp/logcat.txt || true
-          grep -iE "Uncaught|TypeError|chromium.*(error|Error)" /tmp/logcat.txt | tail -40 || echo NO-JS-ERRORS-IN-LOGCAT
+          grep -iE "Uncaught|TypeError|chromium.*(error|Error)" /tmp/logcat.txt | tail -30 || echo NO-JS-ERRORS-IN-LOGCAT
           ls -l shots
           SHEOF
-          chmod +x /tmp/yk_run2.sh
-          cat > /tmp/yk_wrap2.sh <<'WEOF'
-          bash /tmp/yk_run2.sh > /tmp/emu2.log 2>&1
+          chmod +x /tmp/yk_run3.sh
+          cat > /tmp/yk_wrap3.sh <<'WEOF'
+          bash /tmp/yk_run3.sh > /tmp/emu3.log 2>&1
           echo "SCRIPT-EXIT=$?"
-          tail -c 6000 /tmp/emu2.log
+          tail -c 6000 /tmp/emu3.log
           WEOF
-          chmod +x /tmp/yk_wrap2.sh
+          chmod +x /tmp/yk_wrap3.sh
       - name: Boot Android 14 and check real songs
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -169,7 +155,7 @@ jobs:
           disable-animations: true
           emulator-boot-timeout: 900
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: bash /tmp/yk_wrap2.sh
+          script: bash /tmp/yk_wrap3.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -182,8 +168,8 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="emu-real-${{ github.run_number }}"
-          cp /tmp/emu2.log /tmp/emu2.txt 2>/dev/null || true
+          cp /tmp/emu3.log /tmp/emu3.txt 2>/dev/null || true
           shopt -s nullglob
           FILES=(shots/*.png)
           echo "shots: ${#FILES[@]}"
-          gh release create "$TAG" "${FILES[@]}" /tmp/emu2.txt --repo "${{ github.repository }}" --title "Emulator real-songs run ${{ github.run_number }}" --notes "$(tail -c 3000 /tmp/emu2.txt)" --prerelease || echo RELEASE-FAILED
+          gh release create "$TAG" "${FILES[@]}" /tmp/emu3.txt --repo "${{ github.repository }}" --title "Emulator real-songs run ${{ github.run_number }}" --notes "$(tail -c 3000 /tmp/emu3.txt)" --prerelease || echo RELEASE-FAILED
