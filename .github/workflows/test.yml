@@ -1644,11 +1644,11 @@ jobs:
             try{new MutationObserver(function(ms){
              /* idle: fix the node now, before the next paint, so a tapped heart never shows the old glyph.
                 scrolling: batch it, because the list re-renders rows every frame and a full scan there is the freeze. */
-             var now=!window.__ykScrolling;
+             var now=!window.__ykScrolling,budget=8;
              var seen=new Set();
              for(var i=0;i<ms.length;i++){var m=ms[i];
-              if(m.type==='characterData'){var tg=m.target;if(!seen.has(tg)){seen.add(tg);if(now)mark(tg);else defer(tg)}}
-              else for(var j=0;j<m.addedNodes.length;j++){var n=m.addedNodes[j];if((n.nodeType===1||n.nodeType===3)&&!seen.has(n)){seen.add(n);if(now)mark(n);else defer(n)}}}
+              if(m.type==='characterData'){var tg=m.target;if(!seen.has(tg)){seen.add(tg);if(now&&budget-->0)mark(tg);else defer(tg)}}
+              else for(var j=0;j<m.addedNodes.length;j++){var n=m.addedNodes[j];if((n.nodeType===1||n.nodeType===3)&&!seen.has(n)){seen.add(n);if(now&&budget-->0)mark(n);else defer(n)}}}
             }).observe(document.body,{childList:true,subtree:true,characterData:true})}catch(e){}
             run()}"""
           once(old_mo, new_mo, 'heart-mo')
