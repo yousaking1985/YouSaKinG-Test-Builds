@@ -630,8 +630,6 @@ jobs:
           PYBOOT
           grep -q 'var g=setTimeout(fin,2000)' src/app/src/main/assets/www/index.html || { echo "boot guard did not apply"; exit 1; }
           echo "boot guard verified"
-          grep -q 'var done=false,guard=setTimeout(fin,2000)' src/app/src/main/assets/www/index.html || { echo "boot guard did not apply"; exit 1; }
-          echo "boot guard verified"
           python3 - <<'PY33'
           # -*- coding: utf-8 -*-
           import io, sys
