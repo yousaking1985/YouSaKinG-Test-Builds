@@ -40,8 +40,17 @@ jobs:
           command -v avdmanager || true
           yes 2>/dev/null | sdkmanager --licenses > /dev/null 2>&1 || true
           sdkmanager "platform-tools" "emulator" "system-images;android-34;google_apis;x86_64" > /tmp/sdk.log 2>&1 || { tail -40 /tmp/sdk.log; exit 1; }
-          echo no | avdmanager create avd -n yk -k "system-images;android-34;google_apis;x86_64" --force
-          CFG="$HOME/.android/avd/yk.avd/config.ini"
+          mkdir -p "$HOME/.android/avd"
+          echo no | avdmanager create avd -n yk -k "system-images;android-34;google_apis;x86_64" --force || true
+          CFG=$(find "$HOME/.android" -path '*yk.avd*' -name config.ini 2>/dev/null | head -1)
+          if [ -z "$CFG" ]; then
+            echo "avd config not found, listing what exists:"
+            find "$HOME/.android" -maxdepth 3 2>/dev/null | head -20
+            mkdir -p "$HOME/.android/avd/yk.avd"
+            printf 'AvdId=yk\nabi.type=x86_64\nimage.sysdir.1=system-images/android-34/google_apis/x86_64/\ntag.id=google_apis\ntag.display=Google APIs\n' > "$HOME/.android/avd/yk.avd/config.ini"
+            CFG="$HOME/.android/avd/yk.avd/config.ini"
+          fi
+          echo "config: $CFG"
           printf 'hw.lcd.width=1080\nhw.lcd.height=2460\nhw.lcd.density=480\nhw.keyboard=yes\nhw.ramSize=2048\n' >> "$CFG"
           grep -E 'hw.lcd|hw.ramSize' "$CFG"
       - name: Boot the emulator
