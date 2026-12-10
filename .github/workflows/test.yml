@@ -1830,48 +1830,51 @@ jobs:
           python3 - <<'PYSCROLL'
           import io
           W='src/app/src/main/assets/www/'
-          def rep(s,a,b,n=1):
-              c=s.count(a)
-              if c==0: return s,'SKIP'
-              if c!=n: raise SystemExit('anchor count %d for %r' % (c,a[:60]))
-              return s.replace(a,b),'OK'
-          p=W+'index.html'
-          s=io.open(p,encoding='utf-8').read(); log=[]
-          for name,a,b in [
-            ('heart-narrow',
-             "function mark(){var els=document.querySelectorAll('.fav-heart,button');",
+          def patch(fn,pairs):
+              p=W+fn; s=io.open(p,encoding='utf-8').read(); log=[]
+              for name,a,b in pairs:
+                  c=s.count(a)
+                  if c==0: log.append(name+':SKIP'); continue
+                  if c!=1: raise SystemExit('%s anchor count %d' % (name,c))
+                  s=s.replace(a,b); log.append(name+':OK')
+              io.open(p,'w',encoding='utf-8',newline='').write(s)
+              return log
+          log=[]
+          log+=patch('index.html',[
+            ('heart-narrow', "function mark(){var els=document.querySelectorAll('.fav-heart,button');",
              "function mark(){var els=document.querySelectorAll('#r-stations .fav-heart,#r-stations button');"),
-            ('heart-scrollgate',
-             "function run(){if(document.hidden)return;mark();pads();radio()}",
+            ('heart-gate', "function run(){if(document.hidden)return;mark();pads();radio()}",
              "function run(){if(document.hidden||window.__ykScrolling)return;mark();pads();radio()}"),
-            ('heartall-flushgate',
-             "function flush(){dt=null;var a=Array.from(dirty);dirty.clear();var B=6;",
+            ('heartall-gate', "function flush(){dt=null;var a=Array.from(dirty);dirty.clear();var B=6;",
              "function flush(){dt=null;if(window.__ykScrolling){dt=setTimeout(flush,150);return}var a=Array.from(dirty);dirty.clear();var B=6;"),
-            ('qcap-raf',
-             "window.addEventListener('scroll',f,{passive:true});window.addEventListener('resize',f);",
+            ('qcap-raf', "window.addEventListener('scroll',f,{passive:true});window.addEventListener('resize',f);",
              "var __ykq=0;window.addEventListener('scroll',function(){if(__ykq)return;__ykq=requestAnimationFrame(function(){__ykq=0;f()})},{passive:true});window.addEventListener('resize',f);"),
-            ('pcfix-noscrollwrite',
-             "window.addEventListener('scroll',z,{passive:true});if(tp)new MutationObserver(z).observe(tp,{attributes:true,attributeFilter:['hidden']});z()",
+            ('pcfix-nowrite', "window.addEventListener('scroll',z,{passive:true});if(tp)new MutationObserver(z).observe(tp,{attributes:true,attributeFilter:['hidden']});z()",
              "if(tp)new MutationObserver(z).observe(tp,{attributes:true,attributeFilter:['hidden']});z()"),
-          ]:
-              s,r=rep(s,a,b); log.append(name+':'+r)
-          io.open(p,'w',encoding='utf-8',newline='').write(s)
-          q=W+'yk57.js'
-          t=io.open(q,encoding='utf-8').read()
-          for name,a,b in [
-            ('sf-scrollgate',
-             "setInterval(sf,300);sf();wire()",
+            ('sweep-gate', "function sweep(){\n  glow();",
+             "function sweep(){\n  if(window.__ykScrolling){clearTimeout(t);t=setTimeout(sweep,300);return}\n  glow();"),
+            ('lhpin-gate', "setInterval(gap,700)", "setInterval(function(){if(window.__ykScrolling)return;gap()},700)"),
+            ('qline-gate', "setInterval(fix,500)", "setInterval(function(){if(window.__ykScrolling)return;fix()},500)"),
+            ('libsheet-gate', "setInterval(function(){if(!window.__lfT){window.__lfT=1;}lf()},300)",
+             "setInterval(function(){if(window.__ykScrolling)return;if(!window.__lfT){window.__lfT=1;}lf()},300)"),
+          ])
+          log+=patch('yk57.js',[
+            ('sf-gate', "setInterval(sf,300);sf();wire()",
              "setInterval(function(){if(window.__ykScrolling)return;sf()},300);sf();wire()"),
-            ('tp-observer-raf',
-             "var __tpH=tp?tp.hidden:false;if(tp)new MutationObserver(()=>{if(tp.hidden===__tpH)return;__tpH=tp.hidden;if(tp.hidden)return;if(window.ykFit)window.ykFit();const qc=document.querySelectorAll('#t-play>.card')[1];if(qc){qc.style.transition='none';sf();qc.offsetHeight;qc.style.transition=''}else sf()}).observe(tp,{attributes:true,attributeFilter:['hidden']});",
-             "var __tpH=tp?tp.hidden:false;if(tp)new MutationObserver(()=>{if(tp.hidden===__tpH)return;__tpH=tp.hidden;if(tp.hidden)return;if(window.__ykTpQ)return;window.__ykTpQ=1;requestAnimationFrame(function(){window.__ykTpQ=0;if(window.ykFit)window.ykFit();const qc=document.querySelectorAll('#t-play>.card')[1];if(qc){qc.style.transition='none';sf();qc.offsetHeight;qc.style.transition=''}else sf()})}).observe(tp,{attributes:true,attributeFilter:['hidden']});"),
-          ]:
-              t,r=rep(t,a,b); log.append(name+':'+r)
-          io.open(q,'w',encoding='utf-8',newline='').write(t)
-          print('scrollfix', ' '.join(log))
+            ('fit-gate', "setInterval(fit,500);fit();window.ykFit=fit",
+             "setInterval(function(){if(window.__ykScrolling)return;fit()},500);fit();window.ykFit=fit"),
+            ('tp-raf', "if(tp)new MutationObserver(()=>{if(tp.hidden===__tpH)return;__tpH=tp.hidden;if(tp.hidden)return;if(window.ykFit)window.ykFit();",
+             "if(tp)new MutationObserver(()=>{if(tp.hidden===__tpH)return;__tpH=tp.hidden;if(tp.hidden)return;if(window.__ykTpQ)return;window.__ykTpQ=1;requestAnimationFrame(function(){window.__ykTpQ=0;if(window.ykFit)window.ykFit();"),
+            ('tp-raf-close', "}else sf()}).observe(tp,", "}else sf()})}).observe(tp,"),
+          ])
+          log+=patch('dots.js',[
+            ('dots-gate', "if(n!==__dsig){__dsig=n;apply()}},900)",
+             "if(window.__ykScrolling)return;if(n!==__dsig){__dsig=n;apply()}},900)"),
+          ])
+          print('scrollfix',' '.join(log))
           PYSCROLL
-          grep -q "#r-stations .fav-heart" src/app/src/main/assets/www/index.html || echo "heart-narrow not applied"
-          grep -q "__ykTpQ" src/app/src/main/assets/www/yk57.js || echo "tp-observer-raf not applied"
+          grep -q "#r-stations .fav-heart" src/app/src/main/assets/www/index.html || { echo "heart-narrow not applied"; exit 1; }
+          grep -q "__ykTpQ" src/app/src/main/assets/www/yk57.js || { echo "tp-raf not applied"; exit 1; }
           node --check src/app/src/main/assets/www/yk57.js && echo "yk57 syntax ok"
       - name: Build
         working-directory: src
