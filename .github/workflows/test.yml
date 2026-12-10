@@ -1905,11 +1905,11 @@ jobs:
           grep -q "__ykCapSig" src/app/src/main/assets/www/index.html || { echo "cap-gate not applied"; exit 1; }
           grep -q "__ykPfitSig" src/app/src/main/assets/www/yk57.js || { echo "fit-sig not applied"; exit 1; }
           grep -q "__ykTpQ" src/app/src/main/assets/www/yk57.js || { echo "tp-raf not applied"; exit 1; }
-          grep -q "closest('script,style,noscript,template,textarea')" src/app/src/main/assets/www/index.html || { echo "heartall-skip not applied"; exit 1; }
-          grep -q "__ykHMo=mo;attach()" src/app/src/main/assets/www/index.html || { echo "heartall-attach not applied"; exit 1; }
-          grep -q "var ROOTS=['t-online','list','ql']" src/app/src/main/assets/www/index.html || { echo "heartall-roots not applied"; exit 1; }
-          grep -q "setInterval(attach,2000)" src/app/src/main/assets/www/index.html || { echo "heartall-attachfn not applied"; exit 1; }
-          grep -q 'observe(document.body,{childList:true,subtree:true,characterData:true})}catch(e){}' src/app/src/main/assets/www/index.html && { echo "heartall still observes body"; exit 1; }
+          grep -qF "closest('script,style,noscript,template,textarea')" src/app/src/main/assets/www/index.html || { echo "heartall-skip not applied"; exit 1; }
+          grep -qF "__ykHMo=mo;attach()" src/app/src/main/assets/www/index.html || { echo "heartall-attach not applied"; exit 1; }
+          grep -qF "var ROOTS=['t-online','list','ql']" src/app/src/main/assets/www/index.html || { echo "heartall-roots not applied"; exit 1; }
+          grep -qF "setInterval(attach,2000)" src/app/src/main/assets/www/index.html || { echo "heartall-attachfn not applied"; exit 1; }
+          grep -qF 'observe(document.body,{childList:true,subtree:true,characterData:true})}catch(e){}' src/app/src/main/assets/www/index.html && { echo "heartall still observes body"; exit 1; }
           node --check src/app/src/main/assets/www/yk57.js && echo "yk57 syntax ok"
       - name: Build
         working-directory: src
