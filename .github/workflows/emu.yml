@@ -8,6 +8,8 @@ on:
         default: test-b548
 jobs:
   emu:
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -120,3 +122,10 @@ jobs:
         with:
           name: emulator-shots
           path: shots/*.png
+      - name: Publish the screenshots as a pre-release (so they can be downloaded)
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ls -l shots || true
+          gh release create "emu-shots-${{ github.run_number }}" shots/*.png --repo "${{ github.repository }}" --title "Emulator shots run ${{ github.run_number }}" --notes "tag ${{ inputs.tag }}" --prerelease || true
