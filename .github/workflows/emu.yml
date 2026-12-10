@@ -91,6 +91,9 @@ jobs:
           pip install --quiet websocket-client
           PID=$(adb shell pidof com.YouSaKinG.app.test | tr -d '\r')
           echo "pid=$PID"
+          echo "--- device ---"
+          adb shell wm size; adb shell wm density
+          adb shell dumpsys webviewupdate | grep -i -m3 'Current WebView package\|versionName'
           adb forward tcp:9222 localabstract:webview_devtools_remote_$PID
           adb exec-out screencap -p > shots/00-launch.png
           python3 - <<'PY'
@@ -111,7 +114,7 @@ jobs:
               time.sleep(0.5)
           if not tg: raise SystemExit('no webview target')
           print('target', tg.get('url'), tg.get('title'))
-          ws=websocket.create_connection(tg['webSocketDebuggerUrl'], timeout=40)
+          ws=websocket.create_connection(tg['webSocketDebuggerUrl'], timeout=40, suppress_origin=True)
           mid=[0]
           def ev(expr):
               mid[0]+=1; i=mid[0]
