@@ -9,7 +9,7 @@ on:
 jobs:
   emu:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 25
     steps:
       - name: Enable KVM
         run: |
@@ -24,77 +24,9 @@ jobs:
           mkdir -p out
           gh release download "${{ inputs.tag }}" --repo "${{ github.repository }}" --pattern '*.apk' --dir out
           ls -l out
-      - name: Emulator and system image
+      - name: Write the test scripts
         run: |
-          export SDK="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"
-          echo "SDK=$SDK"
-          export PATH="$SDK/cmdline-tools/latest/bin:$SDK/cmdline-tools/bin:$SDK/platform-tools:$SDK/emulator:$PATH"
-          if ! command -v sdkmanager > /dev/null 2>&1; then
-            echo "sdkmanager not on PATH, looking for it"
-            SDKM=$(find "$SDK" /usr/local -maxdepth 5 -name sdkmanager -type f 2>/dev/null | head -1)
-            echo "found: ${SDKM:-none}"
-            test -n "$SDKM" || { echo "sdkmanager is missing from the runner"; ls -l "$SDK" || true; exit 1; }
-            export PATH="$(dirname "$SDKM"):$PATH"
-          fi
-          command -v sdkmanager
-          command -v avdmanager || true
-          yes 2>/dev/null | sdkmanager --licenses > /dev/null 2>&1 || true
-          sdkmanager "platform-tools" "emulator" "system-images;android-34;google_apis;x86_64" > /tmp/sdk.log 2>&1 || { tail -40 /tmp/sdk.log; exit 1; }
-          mkdir -p "$HOME/.android/avd"
-          echo no | avdmanager create avd -n yk -k "system-images;android-34;google_apis;x86_64" --force || true
-          CFG=$(find "$HOME/.android" -path '*yk.avd*' -name config.ini 2>/dev/null | head -1)
-          if [ -z "$CFG" ]; then
-            echo "avd config not found, listing what exists:"
-            find "$HOME/.android" -maxdepth 3 2>/dev/null | head -20
-            mkdir -p "$HOME/.android/avd/yk.avd"
-            printf 'AvdId=yk\nabi.type=x86_64\nimage.sysdir.1=system-images/android-34/google_apis/x86_64/\ntag.id=google_apis\ntag.display=Google APIs\n' > "$HOME/.android/avd/yk.avd/config.ini"
-            CFG="$HOME/.android/avd/yk.avd/config.ini"
-          fi
-          echo "config: $CFG"
-          printf 'hw.lcd.width=1080\nhw.lcd.height=2460\nhw.lcd.density=480\nhw.keyboard=yes\nhw.ramSize=2048\n' >> "$CFG"
-          grep -E 'hw.lcd|hw.ramSize' "$CFG"
-      - name: Boot the emulator
-        run: |
-          export SDK="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"
-          export PATH="$SDK/emulator:$SDK/platform-tools:$PATH"
-          nohup emulator -avd yk -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -accel auto > /tmp/emu.log 2>&1 &
-          sleep 15
-          echo "--- kvm ---"; ls -l /dev/kvm 2>&1 || true
-          echo "--- avd list ---"; emulator -list-avds || true
-          echo "--- emu log head ---"; head -40 /tmp/emu.log 2>/dev/null || true
-          adb devices
-          timeout 600 adb wait-for-device || { echo "emulator never came up"; tail -80 /tmp/emu.log; exit 1; }
-          for i in $(seq 1 120); do
-            b=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
-            if [ "$b" = "1" ]; then echo "booted after $((i*3))s"; break; fi
-            sleep 3
-          done
-          adb shell getprop sys.boot_completed
-          adb shell wm size
-          adb shell wm density
-          echo "--- webview ---"
-          adb shell dumpsys webviewupdate | grep -i -A3 'Current WebView package' | head -6
-          echo "--- tail of the emulator log ---"
-          tail -5 /tmp/emu.log
-      - name: Install and launch
-        run: |
-          export SDK="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"
-          export PATH="$SDK/platform-tools:$PATH"
-          adb install -r out/*.apk
-          adb shell monkey -p com.YouSaKinG.app.test -c android.intent.category.LAUNCHER 1
-          sleep 10
-          adb shell pidof com.YouSaKinG.app.test
-      - name: Real touch scroll and screenshots
-        run: |
-          export SDK="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"
-          export PATH="$SDK/platform-tools:$PATH"
-          mkdir -p shots
-          pip install --quiet websocket-client
-          PID=$(adb shell pidof com.YouSaKinG.app.test | tr -d '\r')
-          echo "pid=$PID"
-          adb forward tcp:9222 localabstract:webview_devtools_remote_$PID
-          adb exec-out screencap -p > shots/00-launch.png
-          python3 - <<'PY'
+          cat > /tmp/yk_emu.py <<'PYEOF'
           import json, subprocess, time, urllib.request
           import websocket
           def adb(*a):
@@ -144,8 +76,41 @@ jobs:
           shot('03-scrolled-2.png')
           print('diag:', json.dumps(ev("(function(){var d=window.__ykDiag&&window.__ykDiag();if(!d)return 'none';var s=d.samples[d.samples.length-1];return {n:d.n,w:s.w,hb:s.hb,rs:s.rs,p1:s.p1,p2:s.p2,p3:s.p3,ho:s.ho,bo:s.bo,sy:s.sy,lk:s.lk,hp:s.hp,hz:s.hz,fb:s.fb,rb:s.rb,ro:s.ro}})()")))
           ws.close()
-          PY
+          PYEOF
+          cat > /tmp/yk_run.sh <<'SHEOF'
+          set -x
+          adb wait-for-device
+          adb shell wm size 1080x2460
+          adb shell wm density 480
+          adb shell wm size
+          adb shell wm density
+          adb shell getprop ro.build.version.release
+          adb shell dumpsys webviewupdate | grep -i -A3 'Current WebView package' | head -6
+          adb install -r out/*.apk
+          adb shell monkey -p com.YouSaKinG.app.test -c android.intent.category.LAUNCHER 1
+          sleep 12
+          adb shell pidof com.YouSaKinG.app.test
+          mkdir -p shots
+          pip install --quiet websocket-client
+          PID=$(adb shell pidof com.YouSaKinG.app.test | tr -d '\r')
+          adb forward tcp:9222 localabstract:webview_devtools_remote_$PID
+          adb exec-out screencap -p > shots/00-launch.png
+          python3 /tmp/yk_emu.py
           ls -l shots
+          SHEOF
+          chmod +x /tmp/yk_run.sh
+      - name: Boot Android 14 and run the real touch check
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          ram-size: 2048M
+          disable-animations: true
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: bash /tmp/yk_run.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
