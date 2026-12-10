@@ -1,0 +1,129 @@
+name: Emulator check
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag that holds the APK (e.g. test-b548)
+        required: true
+        default: test-b548
+jobs:
+  emu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+      - name: Download the APK
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p out
+          gh release download "${{ inputs.tag }}" --repo "${{ github.repository }}" --pattern '*.apk' --dir out
+          ls -l out
+      - name: Emulator and system image
+        run: |
+          export SDK="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"
+          echo "SDK=$SDK"
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager "platform-tools" "emulator" "system-images;android-34;google_apis;x86_64" > /tmp/sdk.log 2>&1 || { tail -40 /tmp/sdk.log; exit 1; }
+          echo no | avdmanager create avd -n yk -k "system-images;android-34;google_apis;x86_64" --force
+          CFG="$HOME/.android/avd/yk.avd/config.ini"
+          printf 'hw.lcd.width=1080\nhw.lcd.height=2460\nhw.lcd.density=480\nhw.keyboard=yes\nhw.ramSize=2048\n' >> "$CFG"
+          grep -E 'hw.lcd|hw.ramSize' "$CFG"
+      - name: Boot the emulator
+        run: |
+          export SDK="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"
+          export PATH="$SDK/emulator:$SDK/platform-tools:$PATH"
+          nohup emulator -avd yk -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -accel on > /tmp/emu.log 2>&1 &
+          adb wait-for-device
+          for i in $(seq 1 120); do
+            b=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
+            if [ "$b" = "1" ]; then echo "booted after $((i*3))s"; break; fi
+            sleep 3
+          done
+          adb shell getprop sys.boot_completed
+          adb shell wm size
+          adb shell wm density
+          echo "--- webview ---"
+          adb shell dumpsys webviewupdate | grep -i -A3 'Current WebView package' | head -6
+          echo "--- tail of the emulator log ---"
+          tail -5 /tmp/emu.log
+      - name: Install and launch
+        run: |
+          export SDK="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"
+          export PATH="$SDK/platform-tools:$PATH"
+          adb install -r out/*.apk
+          adb shell monkey -p com.YouSaKinG.app.test -c android.intent.category.LAUNCHER 1
+          sleep 10
+          adb shell pidof com.YouSaKinG.app.test
+      - name: Real touch scroll and screenshots
+        run: |
+          export SDK="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"
+          export PATH="$SDK/platform-tools:$PATH"
+          mkdir -p shots
+          pip install --quiet websocket-client
+          PID=$(adb shell pidof com.YouSaKinG.app.test | tr -d '\r')
+          echo "pid=$PID"
+          adb forward tcp:9222 localabstract:webview_devtools_remote_$PID
+          adb exec-out screencap -p > shots/00-launch.png
+          python3 - <<'PY'
+          import json, subprocess, time, urllib.request
+          import websocket
+          def adb(*a):
+              return subprocess.run(['adb']+list(a), capture_output=True).stdout
+          def shot(name):
+              open('shots/'+name,'wb').write(adb('exec-out','screencap','-p'))
+              print('shot', name)
+          tg=None
+          for _ in range(40):
+              try:
+                  d=json.load(urllib.request.urlopen('http://127.0.0.1:9222/json'))
+                  ps=[t for t in d if t.get('type')=='page']
+                  if ps: tg=ps[0]; break
+              except Exception: pass
+              time.sleep(0.5)
+          if not tg: raise SystemExit('no webview target')
+          print('target', tg.get('url'), tg.get('title'))
+          ws=websocket.create_connection(tg['webSocketDebuggerUrl'], timeout=40)
+          mid=[0]
+          def ev(expr):
+              mid[0]+=1; i=mid[0]
+              ws.send(json.dumps({'id':i,'method':'Runtime.evaluate','params':{'expression':expr,'returnByValue':True,'awaitPromise':True}}))
+              t0=time.time()
+              while time.time()-t0<40:
+                  m=json.loads(ws.recv())
+                  if m.get('id')==i:
+                      r=m.get('result',{})
+                      if 'exceptionDetails' in r: return 'EXC '+str(r['exceptionDetails'])[:300]
+                      return r.get('result',{}).get('value')
+              return 'timeout'
+          print('inject:', ev("""(function(){try{
+            var b=[...document.querySelectorAll('button')].find(function(x){return x.textContent.trim()==='\u064a\u0644\u0627 \u0646\u0628\u062f\u0623'});
+            if(b)b.click();
+            var t=[...document.querySelectorAll('nav button,nav a')].find(function(x){return x.textContent.trim()==='\u0627\u0644\u0645\u0643\u062a\u0628\u0629'});
+            if(t)t.click();
+            var arr=[];for(var i=0;i<16;i++)arr.push({id:'e'+i,title:'\u0623\u063a\u0646\u064a\u0629 \u0627\u062e\u062a\u0628\u0627\u0631 '+i,artist:'\u0641\u0646\u0627\u0646 '+i,album:'\u0623\u0644\u0628\u0648\u0645',tv:2});
+            lib.length=0;arr.forEach(function(s){lib.push(s)});renderLib();
+            return {rows:document.querySelectorAll('#list li').length, vw:innerWidth, vh:innerHeight, dpr:devicePixelRatio};
+          }catch(e){return 'ERR '+e}})()"""))
+          time.sleep(2)
+          shot('01-before-scroll.png')
+          print('swipe 1', adb('shell','input','swipe','540','1900','540','1100','500')[:80])
+          time.sleep(1.5)
+          shot('02-after-scroll.png')
+          print('swipe 2', adb('shell','input','swipe','540','1900','540','900','400')[:80])
+          time.sleep(1.5)
+          shot('03-scrolled-2.png')
+          print('diag:', json.dumps(ev("(function(){var d=window.__ykDiag&&window.__ykDiag();if(!d)return 'none';var s=d.samples[d.samples.length-1];return {n:d.n,w:s.w,hb:s.hb,rs:s.rs,p1:s.p1,p2:s.p2,p3:s.p3,ho:s.ho,bo:s.bo,sy:s.sy,lk:s.lk,hp:s.hp,hz:s.hz,fb:s.fb,rb:s.rb,ro:s.ro}})()")))
+          ws.close()
+          PY
+          ls -l shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emulator-shots
+          path: shots/*.png
