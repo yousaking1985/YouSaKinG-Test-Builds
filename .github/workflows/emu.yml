@@ -102,15 +102,16 @@ jobs:
           ls -l out
           echo UPGRADE-TEST
           timeout 300 adb install -r out574/*.apk || echo FAIL-install-574
+          timeout 30 adb shell pm grant com.YouSaKinG.app.test android.permission.POST_NOTIFICATIONS || true
           timeout 60 adb shell am start -n com.YouSaKinG.app.test/com.YouSaKinG.app.MainActivity || true
-          sleep 8
+          sleep 18
           mkdir -p shots
           timeout 60 adb exec-out screencap -p > shots/01-b574-installed.png || echo FAIL-shot-574
           timeout 60 adb shell pidof com.YouSaKinG.app.test || true
           timeout 300 adb install -r out/*.apk || echo FAIL-UPGRADE
           echo UPGRADE-DONE
           timeout 60 adb shell am start -n com.YouSaKinG.app.test/com.YouSaKinG.app.MainActivity || true
-          sleep 8
+          sleep 18
           timeout 60 adb exec-out screencap -p > shots/02-b580-over-b574.png || echo FAIL-shot-up
           ls -l shots
           timeout 30 adb shell pm list packages | grep -i yousaking || true
