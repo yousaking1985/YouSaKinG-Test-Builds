@@ -132,7 +132,7 @@ jobs:
           sleep 3
           FOCUS=$(timeout 30 adb shell dumpsys window 2>/dev/null | grep -E 'mCurrentFocus|mFocusedApp' | head -3)
           echo "focus: $FOCUS"
-          case "$FOCUS" in *ermissioncontroller*|*rantPermission*) echo "dialog-up -> allow"; timeout 30 adb shell input tap 360 900 || true; sleep 1; timeout 30 adb shell input keyevent 4 || true;; esac
+          case "$FOCUS" in *ermissioncontroller*|*rantPermission*) echo "dialog-up -> allow"; timeout 30 adb shell input tap 360 900 || true || true;; esac
           sleep 15
           mkdir -p shots
           timeout 60 adb exec-out screencap -p > shots/01-b574-installed.png || echo FAIL-shot-574
@@ -143,24 +143,28 @@ jobs:
           sleep 3
           FOCUS=$(timeout 30 adb shell dumpsys window 2>/dev/null | grep -E 'mCurrentFocus|mFocusedApp' | head -3)
           echo "focus: $FOCUS"
-          case "$FOCUS" in *ermissioncontroller*|*rantPermission*) echo "dialog-up -> allow"; timeout 30 adb shell input tap 360 900 || true; sleep 1; timeout 30 adb shell input keyevent 4 || true;; esac
+          case "$FOCUS" in *ermissioncontroller*|*rantPermission*) echo "dialog-up -> allow"; timeout 30 adb shell input tap 360 900 || true || true;; esac
           sleep 15
           timeout 60 adb exec-out screencap -p > shots/02-b580-over-b574.png || echo FAIL-shot-up
           ls -l shots
           timeout 30 adb shell pm list packages | grep -i yousaking || true
+          timeout 30 adb shell am force-stop com.YouSaKinG.app.test || true
+          sleep 1
           timeout 30 adb shell pm grant com.YouSaKinG.app.test android.permission.POST_NOTIFICATIONS || true
           timeout 60 adb shell am start -n com.YouSaKinG.app.test/com.YouSaKinG.app.MainActivity || echo FAIL-am-start
           echo STAGE-launched
-          sleep 12
-          timeout 20 adb shell input keyevent 4 || true
-          sleep 2
-          PID=$(timeout 30 adb shell pidof com.YouSaKinG.app.test | tr -d '\r')
+          sleep 10
+          PID=
+          for i in $(seq 1 60); do PID=$(timeout 20 adb shell pidof com.YouSaKinG.app.test 2>/dev/null | tr -d '\r'); [ -n "$PID" ] && break; sleep 1; done
           echo "PID=$PID"
+          timeout 30 adb shell dumpsys window 2>/dev/null | grep -E 'mCurrentFocus' | head -1 || true
+          sleep 2
           mkdir -p shots
           timeout 60 adb exec-out screencap -p > shots/00-launch.png || echo FAIL-shot0
           ls -l shots
           pip install --quiet websocket-client || echo FAIL-pip
           if [ -n "$PID" ]; then timeout 30 adb forward tcp:9222 localabstract:webview_devtools_remote_$PID || echo FAIL-forward; fi
+          curl -s --max-time 5 http://127.0.0.1:9222/json | head -c 300 || echo NO-DEVTOOLS-JSON
           echo STAGE-python
           timeout 420 python3 /tmp/yk_emu.py || echo PYTHON-FAILED
           echo STAGE-done
