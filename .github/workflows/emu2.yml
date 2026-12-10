@@ -180,4 +180,7 @@ jobs:
         run: |
           TAG="emu-real-${{ github.run_number }}"
           cp /tmp/emu2.log /tmp/emu2.txt 2>/dev/null || true
-          gh release create "$TAG" shots/*.png /tmp/emu2.txt --repo "${{ github.repository }}" --title "Emulator real-songs run ${{ github.run_number }}" --notes "tag ${{ inputs.tag }}" --prerelease || echo RELEASE-FAILED
+          shopt -s nullglob
+          FILES=(shots/*.png)
+          echo "shots: ${#FILES[@]}"
+          gh release create "$TAG" "${FILES[@]}" /tmp/emu2.txt --repo "${{ github.repository }}" --title "Emulator real-songs run ${{ github.run_number }}" --notes "$(tail -c 3000 /tmp/emu2.txt)" --prerelease || echo RELEASE-FAILED
