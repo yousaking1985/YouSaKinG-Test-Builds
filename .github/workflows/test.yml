@@ -1845,8 +1845,6 @@ jobs:
              "function mark(){var els=document.querySelectorAll('#r-stations .fav-heart,#r-stations button');"),
             ('heart-gate', "function run(){if(document.hidden)return;mark();pads();radio()}",
              "function run(){if(document.hidden||window.__ykScrolling)return;mark();pads();radio()}"),
-            ('heartall-gate', "function flush(){dt=null;var a=Array.from(dirty);dirty.clear();var B=6;",
-             "function flush(){dt=null;if(window.__ykScrolling){dt=setTimeout(flush,150);return}var a=Array.from(dirty);dirty.clear();var B=6;"),
             ('qcap-raf', "window.addEventListener('scroll',f,{passive:true});window.addEventListener('resize',f);",
              "var __ykq=0;window.addEventListener('scroll',function(){if(__ykq)return;__ykq=requestAnimationFrame(function(){__ykq=0;f()})},{passive:true});window.addEventListener('resize',f);"),
             ('pcfix-nowrite', "window.addEventListener('scroll',z,{passive:true});if(tp)new MutationObserver(z).observe(tp,{attributes:true,attributeFilter:['hidden']});z()",
@@ -1863,20 +1861,50 @@ jobs:
              "document.addEventListener('click',function(){setTimeout(function(){f(1)},50)},true);setInterval(f,300)"),
             ('cap-lp', "if(!lp.hidden&&(window.scrollY||document.documentElement.scrollTop)>0)window.scrollTo(0,0);f()})",
              "if(!lp.hidden&&(window.scrollY||document.documentElement.scrollTop)>0)window.scrollTo(0,0);f(1)})"),
-            ('heartall-skip', "function skip(el){if(!el||!el.closest)return true;if(el.closest('.yk-hrt,.yk-fh'))return true;if(el.closest('.fav-heart'))return true;",
-             "function skip(el){if(!el||!el.closest)return true;if(el.closest('.yk-hrt,.yk-fh'))return true;if(el.closest('.fav-heart'))return true;if(el.closest('script,style,noscript,template,textarea'))return true;"),
-            ('heartall-veto', "function fixText(n){\n  var par=n.parentNode;if(!par||par.nodeType!==1)return;\n  var v=n.nodeValue;if(!v||(v.indexOf(FI)<0&&v.indexOf(OU)<0))return;\n  if(skip(par))return;\n  if(par.querySelector&&par.querySelector('.yk-hv'))return;",
-             "function fixText(n,vetoed){\n  var par=n.parentNode;if(!par||par.nodeType!==1)return;\n  var v=n.nodeValue;if(!v||(v.indexOf(FI)<0&&v.indexOf(OU)<0))return;\n  if(!vetoed){if(skip(par))return;\n  if(par.querySelector&&par.querySelector('.yk-hv'))return}"),
-            ('heartall-batch', "  if(root.nodeType===3){fixText(root)}\n  else{\n   var w=document.createTreeWalker(root,4,null),list=[],x;\n   while((x=w.nextNode())){var s=x.nodeValue;if(s&&(s.indexOf(FI)>=0||s.indexOf(OU)>=0))list.push(x)}\n   for(var i=0;i<list.length;i++)fixText(list[i]);\n  }",
-             "  var list=[],x;\n  if(root.nodeType===3){list.push(root)}\n  else{\n   var w=document.createTreeWalker(root,4,null);\n   while((x=w.nextNode())){var s=x.nodeValue;if(s&&(s.indexOf(FI)>=0||s.indexOf(OU)>=0))list.push(x)}\n  }\n  if(list.length){\n   /* read every parent first, then write: one style pass instead of a forced recalc per replacement */\n   var ok=[],seen=[],p;\n   for(var i=0;i<list.length;i++){p=list[i].parentNode;\n    if(!p||p.nodeType!==1)continue;\n    if(seen.indexOf(p)>=0)continue;\n    if(skip(p))continue;\n    if(p.querySelector&&p.querySelector('.yk-hv'))continue;\n    seen.push(p);ok.push(list[i])}\n   for(var j=0;j<ok.length;j++)fixText(ok[j],1);\n  }"),
-            ('heartall-roots', "function run(){mark(document.body)}",
-             "var ROOTS=['t-online','list','ql'];\n function run(){for(var i=0;i<ROOTS.length;i++){var e=document.getElementById(ROOTS[i]);if(e)mark(e)}}"),
-            ('heartall-mo', "  try{new MutationObserver(function(ms){",
-             "  try{var mo=new MutationObserver(function(ms){"),
-            ('heartall-attach', "  }).observe(document.body,{childList:true,subtree:true,characterData:true})}catch(e){}\n  run()}",
-             "  });window.__ykHMo=mo;attach()}catch(e){}\n  run()}"),
-            ('heartall-attachfn', " function start(){",
-             " function attach(){var mo=window.__ykHMo;if(!mo)return;\n  for(var i=0;i<ROOTS.length;i++){var e=document.getElementById(ROOTS[i]);\n   if(e&&e.__ykMo!==mo){e.__ykMo=mo;try{mo.observe(e,{childList:true,subtree:true,characterData:true})}catch(_){}}}}\n setInterval(attach,2000);\n function start(){"),
+            ("favb-static", "<button id=\"favb\">♡ مفضلة</button>",
+             "<button id=\"favb\">مفضلة</button>"),
+            ("favui", "$('favb').textContent=(f?'♥':'♡')+' مفضلة';",
+             "$('favb').textContent='مفضلة';"),
+            ("librow-heart", "const hb=btn(isF(s)?'♥':'♡',function(e){if(e&&e.stopPropagation)e.stopPropagation();pldClose();favT(s)});hb.setAttribute('aria-label','مفضلة');hb.className='ykib ykib-h';",
+             "const hb=btn('',function(e){if(e&&e.stopPropagation)e.stopPropagation();pldClose();favT(s)});hb.setAttribute('aria-label','مفضلة');hb.className='ykib ykib-h';hb.innerHTML=isF(s)?HV:HV_O;"),
+            ("favupd", "if(hb){hb.textContent=on?'\\u2665':'\\u2661';",
+             "if(hb){hb.innerHTML=on?HV:HV_O;"),
+            ("menu-label", "[isF(s)?'♥ إزالة من المفضلة':'♡ إضافة للمفضلة',",
+             "[isF(s)?HV+' إزالة من المفضلة':HV_O+' إضافة للمفضلة',"),
+            ("menu-inner", "items.forEach(it=>{const x=mkEl('button','mi',it[0]);",
+             "items.forEach(it=>{const x=mkEl('button','mi');x.innerHTML=it[0];"),
+            ("en-regex", "[/^([♡♥]) مفضلة$/,m=>m[1]+' Favorite'],",
+             "[/^مفضلة$/,m=>'Favorite'],"),
+            ("en-dict", "\"♥ إزالة من المفضلة\":\"♥ Remove from favorites\",\"♡ إضافة للمفضلة\":\"♡ Add to favorites\",",
+             ""),
+            ("station-heart", "h.textContent=on?'♥':'♡';h.classList.toggle('on',on);",
+             "h.textContent='';h.classList.toggle('on',on);"),
+            ("fav-title", "$('fav-title').textContent='♥ '+T('محطاتي المفضلة','My favourite stations');",
+             "$('fav-title').innerHTML=HV+' '+T('محطاتي المفضلة','My favourite stations');"),
+            ("hint-fav", "p.textContent=T('اضغط ♡ جنب أي محطة عشان تظهر هنا','Tap ♡ next to any station to show it here');",
+             "p.innerHTML=YKHX(T('اضغط {h} جنب أي محطة عشان تظهر هنا','Tap {h} next to any station to show it here'));"),
+            ("hint-ab", "p.textContent=mode==='last'?T('لسه ما شغّلتش أي محطة','No station played yet'):T('اضغط ♡ جنب أي محطة عشان تظهر هنا','Tap \\u2661 next to any station to show it here');",
+             "p.innerHTML=mode==='last'?T('لسه ما شغّلتش أي محطة','No station played yet'):YKHX(T('اضغط {h} جنب أي محطة عشان تظهر هنا','Tap {h} next to any station to show it here'));"),
+            ("hint-rec", "p.textContent=T('لسه ما ضفتش مقرئين. دوّر على مقرئ واضغط ♡ جنب اسمه','No favourites yet. Search a reciter and tap \\u2661 next to the name');",
+             "p.innerHTML=YKHX(T('لسه ما ضفتش مقرئين. دوّر على مقرئ واضغط {h} جنب اسمه','No favourites yet. Search a reciter and tap {h} next to the name'));"),
+            ("abh", "nb.className='abh';nb.textContent='\\u2665';",
+             "nb.className='abh';nb.innerHTML=HV;"),
+            ("abfav-btn", "if(b){b.textContent='\\u2665 '+T('المفضلة','Favourites');",
+             "if(b){b.innerHTML=HV+' '+T('المفضلة','Favourites');"),
+            ("ab-title", "$('yk-abt').textContent=mode==='last'?'\\u21BA '+T('آخر ٥ محطات','Last 5 stations'):'\\u2665 '+T('المفضلة','Favourites')}",
+             "$('yk-abt').innerHTML=mode==='last'?'\\u21BA '+T('آخر ٥ محطات','Last 5 stations'):HV+' '+T('المفضلة','Favourites')}"),
+            ("heart-read-1", "var isH=e.classList.contains('fav-heart'),t=(e.textContent||'').trim();\n   if(!isH&&t!=='♥'&&t!=='♡')continue;",
+             "var isH=e.classList.contains('fav-heart');\n   if(!isH)continue;"),
+            ("heart-read-2", "var on=isH?(e.classList.contains('on')||e.getAttribute('aria-pressed')==='true'):(t==='♥');",
+             "var on=(e.classList.contains('on')||e.getAttribute('aria-pressed')==='true');"),
+            ("favui-dataf", "$('favb').textContent='مفضلة';$('favb').classList.toggle('on',f)",
+             "$('favb').textContent='مفضلة';$('favb').dataset.f=f?'1':'0';$('favb').classList.toggle('on',f)"),
+            ("drop-heartall", "<script>/* yk-heartall: the approved heart (same path as the station rows) everywhere a heart is drawn */\n(function(){\n var FI=String.fromCharCode(9829), OU=String.fromCharCode(9825);\n function skip(el){if(!el||!el.closest)return true;if(el.closest('.yk-hrt,.yk-fh'))return true;if(el.closest('.fav-heart'))return true;\n  try{var cs=getComputedStyle(el);if(parseFloat(cs.fontSize)===0)return true}catch(e){}\n  return false}\n           var TCH=0;\n           function fixText(n){\n  var par=n.parentNode;if(!par||par.nodeType!==1)return;\n  var v=n.nodeValue;if(!v||(v.indexOf(FI)<0&&v.indexOf(OU)<0))return;\n  if(skip(par))return;\n  if(par.querySelector&&par.querySelector('.yk-hv'))return;\n  var parts=v.split(/([\\u2665\\u2661])/),frag=document.createDocumentFragment(),touched=false;\n  for(var j=0;j<parts.length;j++){var pt=parts[j];\n   if(pt===FI||pt===OU){touched=true;var sp=document.createElement('span');sp.className='yk-hv'+(pt===OU?' o':'');frag.appendChild(sp)}\n   else if(pt)frag.appendChild(document.createTextNode(pt))}\n  if(touched){TCH=1;par.replaceChild(frag,n)}\n }\n function solo(p){\n  if(!p||p.nodeType!==1)return;\n  var hs=p.querySelectorAll('.yk-hv'),i;\n  for(i=0;i<hs.length;i++){var par=hs[i].parentNode;\n   if(par&&par.nodeType===1){var t=(par.textContent||'').trim();\n    if(t===''){if(!hs[i].classList.contains('solo'))hs[i].classList.add('solo')}\n    else if(hs[i].classList.contains('solo'))hs[i].classList.remove('solo')}}\n }\n function scan(root){\n  if(!root||!root.isConnected)return;\n  var el=root.nodeType===1?root:root.parentNode;\n  if(!el||el.nodeType!==1||el.classList&&el.classList.contains('yk-hv'))return;\n  if(root.nodeType===3){fixText(root)}\n  else{\n   var w=document.createTreeWalker(root,4,null),list=[],x;\n   while((x=w.nextNode())){var s=x.nodeValue;if(s&&(s.indexOf(FI)>=0||s.indexOf(OU)>=0))list.push(x)}\n   for(var i=0;i<list.length;i++)fixText(list[i]);\n  }\n            if(!TCH)return;TCH=0;\n            solo(el);if(el.parentNode&&el.parentNode.nodeType===1&&el.parentNode!==document.body)solo(el.parentNode);\n }\n function mark(n){if(!n||!n.isConnected)return;if(n.nodeType===1&&n.classList.contains('yk-hv'))return;try{scan(n)}catch(e){}}\n function run(){mark(document.body)}\n window.YKHeartAll=function(){try{run()}catch(e){}};\n var dirty=new Set(),dt=null;\n function flush(){dt=null;if(window.__ykScrolling){dt=setTimeout(flush,150);return}var a=Array.from(dirty);dirty.clear();var B=6;\n  for(var i=0;i<a.length;i++){try{scan(a[i])}catch(e){}\n   if(i===B-1&&a.length>B){for(var j=i+1;j<a.length;j++)dirty.add(a[j]);dt=setTimeout(flush,0);break}}}\n function defer(n){dirty.add(n);if(!dt)dt=setTimeout(flush,60)}\n function start(){\n  try{new MutationObserver(function(ms){\n   /* idle: fix the node now, before the next paint, so a tapped heart never shows the old glyph.\n      scrolling: batch it, because the list re-renders rows every frame and a full scan there is the freeze. */\n   var now=!window.__ykScrolling,budget=4;if(document.hidden)return;\n   var seen=new Set();\n   for(var i=0;i<ms.length;i++){var m=ms[i];\n    try{var tt=m.target;if(tt&&tt.nodeType===1&&tt.closest&&!tt.closest('#list')&&!tt.closest('#ql')&&!tt.closest('#q-lib'))continue}catch(_){}\n    if(m.type==='characterData'){var tg=m.target;if(!seen.has(tg)){seen.add(tg);if(now&&budget-->0)mark(tg);else defer(tg)}}\n    else for(var j=0;j<m.addedNodes.length;j++){var n=m.addedNodes[j];if((n.nodeType===1||n.nodeType===3)&&!seen.has(n)){seen.add(n);if(now&&budget-->0)mark(n);else defer(n)}}}\n  }).observe(document.body,{childList:true,subtree:true,characterData:true})}catch(e){}\n  run()}\n if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();\n})()</script>\n",
+             ""),
+            ("drop-hrtfix", "<script id=\"yk-hrtfix\">\n(function(){\n var SVG='<svg class=\"ykhrt\" viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" aria-hidden=\"true\" style=\"width:14px;height:14px;vertical-align:-2px;fill:currentColor;flex:none;display:inline-block\"><path d=\"M12 21s-7-4.6-9.2-9C1.2 8.5 3 5 6.5 5c2 0 3.4 1.1 4.2 2.2l1.3 1.7 1.3-1.7C14.1 6.1 15.5 5 17.5 5 21 5 22.8 8.5 21.2 12 19 16.4 12 21 12 21z\"/></svg>';\n function fix(el){\n  if(!el||el.querySelector('.ykhrt'))return;\n  var t=el.textContent||'';\n  var ch=t.indexOf('\\u2661')>-1?'\\u2661':(t.indexOf('\\u2665')>-1?'\\u2665':'');\n  if(!ch)return;\n  var parts=t.split(ch);\n  el.textContent='';\n  parts.forEach(function(seg,i){\n   if(i){var w=document.createElement('span');w.innerHTML=SVG;el.appendChild(w.firstChild);}\n   if(seg)el.appendChild(document.createTextNode(seg));\n  });\n }\n function run(){\n  fix(document.getElementById('yk-abt'));\n  var f=document.getElementById('yk-favs');\n  if(f)f.querySelectorAll('.hint').forEach(fix);\n }\n run();\n try{var mo=new MutationObserver(run);\n  ['yk-abt','yk-favs'].forEach(function(id){var e=document.getElementById(id);if(e)mo.observe(e,{childList:true,subtree:true,characterData:true})});\n }catch(e){}\n})();\n</script>\n",
+             ""),
+            ("add-icons", "<script>/* yk-heart: pure-CSS heart",
+             "<script id=\"yk-hicons\">/* the drawn heart is the source: no glyph is ever written or rewritten */\nvar HV='<span class=\"yk-hv\"></span>',HV_O='<span class=\"yk-hv o\"></span>',YKH_SVG='<svg class=\"ykhrt\" viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" aria-hidden=\"true\" style=\"width:14px;height:14px;vertical-align:-2px;fill:currentColor;flex:none;display:inline-block\"><path d=\"M12 21s-7-4.6-9.2-9C1.2 8.5 3 5 6.5 5c2 0 3.4 1.1 4.2 2.2l1.3 1.7 1.3-1.7C14.1 6.1 15.5 5 17.5 5 21 5 22.8 8.5 21.2 12 19 16.4 12 21 12 21z\"/></svg>';\nvar YKHX=function(t){return String(t==null?'':t).split('{h}').join(YKH_SVG)};\n</script>\n<script>/* yk-heart: pure-CSS heart"),
           ])
           log+=patch('yk57.js',[
             ('sf-gate', "setInterval(sf,300);sf();wire()",
@@ -1892,6 +1920,26 @@ jobs:
              "function sf(){if(document.documentElement.dataset.yksheet!=='1')return;\n var __q0=document.querySelector('#t-play>.card:nth-child(2)'),__tp=document.getElementById('t-play');\n var __sg=[innerWidth,innerHeight,(window.visualViewport?Math.round(visualViewport.height):0),document.documentElement.dataset.yksheet||'',document.documentElement.dataset.ykstop||'0',document.documentElement.lang||'',document.documentElement.dataset.theme||'',document.documentElement.dataset.skin||'',__q0?(__q0.dataset.open||'0'):'-',__tp&&__tp.hidden?1:0].join('|');\n if(!(__q0&&__q0.dataset.open==='1')&&__sg===window.__ykSfSig&&Date.now()-(window.__ykSfT||0)<4000)return;\n window.__ykSfSig=__sg;window.__ykSfT=Date.now();"),
             ('onl-observe', "new MutationObserver(sch).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','class','open']});",
              "new MutationObserver(sch).observe(document.getElementById('t-online')||document.getElementById('onl')||document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','class','open']});"),
+            ("fh-on", "h.textContent=on?'\\u2665':'\\u2661';h.setAttribute('aria-pressed',String(on));",
+             "h.textContent='';h.setAttribute('aria-pressed',String(on));"),
+            ("fh-click", "h.textContent=now?'\\u2665':'\\u2661';h.setAttribute('aria-pressed',String(now));",
+             "h.textContent='';h.setAttribute('aria-pressed',String(now));"),
+            ("fh-604", "h.textContent=favs.includes(x.id)?'\\u2665':'\\u2661';",
+             "h.textContent='';"),
+            ("summary", "fv.querySelector(':scope>summary .t').textContent='\\u2665 '+(fv._cur?fv._cur:(a?'مفضلتي':'My favourites'));",
+             "fv.querySelector(':scope>summary .t').innerHTML=HV+' '+(fv._cur?fv._cur:(a?'مفضلتي':'My favourites'));"),
+            ("empty", "const empty=t=>{const p=document.createElement('p');p.className='yk-empty';p.textContent=t;return p};",
+             "const empty=t=>{const p=document.createElement('p');p.className='yk-empty';p.innerHTML=YKHX(t);return p};"),
+            ("hint-singer", "'اضغط \\u2661 جنب أي مطرب (ألبوماتي) عشان يظهر هنا':'Tap \\u2661 next to an Albumaty singer to show him here'",
+             "'اضغط {h} جنب أي مطرب (ألبوماتي) عشان يظهر هنا':'Tap {h} next to an Albumaty singer to show him here'"),
+            ("hint-song", "'اضغط \\u2661 جنب أي أغنية (ألبوماتي) عشان تظهر هنا':'Tap \\u2661 next to an Albumaty song to show it here'",
+             "'اضغط {h} جنب أي أغنية (ألبوماتي) عشان تظهر هنا':'Tap {h} next to an Albumaty song to show it here'"),
+            ("dataf", "if(f){f.dataset.f=/^♥/.test(T(f))?'1':'0';f.setAttribute('aria-label',T(f).replace(/^[♡♥]\\s*/,''))}",
+             "if(f){f.dataset.f=f.classList.contains('on')?'1':'0';f.setAttribute('aria-label',T(f))}"),
+            ("favb907", "b.textContent='\\u2665';b.setAttribute('aria-label','My favourites');",
+             "b.textContent='';b.setAttribute('aria-label','My favourites');"),
+            ("drop-mo", "function fix(){const t=document.querySelector('#yk-favs>summary .t');if(!t)return;const n=t.firstChild;if(n&&n.nodeType===3&&n.nodeValue.charAt(0)==='\\u2665'){const sp=document.createElement('span');sp.className='yk-hv';n.nodeValue=n.nodeValue.replace(/^\\u2665\\s*/,'');t.insertBefore(sp,n)}}\nnew MutationObserver(fix).observe(document.body,{childList:true,subtree:true,characterData:true});\nsetInterval(fix,300);fix();\n",
+             ""),
           ])
           log+=patch('dots.js',[
             ('dots-gate', "if(n!==__dsig){__dsig=n;apply()}},900)",
@@ -1905,11 +1953,14 @@ jobs:
           grep -q "__ykCapSig" src/app/src/main/assets/www/index.html || { echo "cap-gate not applied"; exit 1; }
           grep -q "__ykPfitSig" src/app/src/main/assets/www/yk57.js || { echo "fit-sig not applied"; exit 1; }
           grep -q "__ykTpQ" src/app/src/main/assets/www/yk57.js || { echo "tp-raf not applied"; exit 1; }
-          grep -qF "closest('script,style,noscript,template,textarea')" src/app/src/main/assets/www/index.html || { echo "heartall-skip not applied"; exit 1; }
-          grep -qF "__ykHMo=mo;attach()" src/app/src/main/assets/www/index.html || { echo "heartall-attach not applied"; exit 1; }
-          grep -qF "var ROOTS=['t-online','list','ql']" src/app/src/main/assets/www/index.html || { echo "heartall-roots not applied"; exit 1; }
-          grep -qF "setInterval(attach,2000)" src/app/src/main/assets/www/index.html || { echo "heartall-attachfn not applied"; exit 1; }
-          grep -qF 'observe(document.body,{childList:true,subtree:true,characterData:true})}catch(e){}' src/app/src/main/assets/www/index.html && { echo "heartall still observes body"; exit 1; }
+          grep -qF 'id="yk-hicons"' src/app/src/main/assets/www/index.html || { echo "yk-hicons not applied"; exit 1; }
+          grep -qF 'class="yk-hv"' src/app/src/main/assets/www/index.html || { echo "no static drawn heart"; exit 1; }
+          grep -qF 'class="ykhrt"' src/app/src/main/assets/www/yk57.js || { echo "yk57 hint heart missing"; exit 1; }
+          grep -qF "f.dataset.f=f.classList.contains('on')" src/app/src/main/assets/www/yk57.js || { echo "data-f not fixed"; exit 1; }
+          grep -q "function start(){" src/app/src/main/assets/www/index.html && { echo "heartall still present"; exit 1; }
+          grep -q "yk-hrtfix" src/app/src/main/assets/www/index.html && { echo "hrtfix still present"; exit 1; }
+          if grep -qP "[\x{2665}\x{2661}]" src/app/src/main/assets/www/index.html src/app/src/main/assets/www/yk57.js; then echo "a heart glyph is still in the source"; exit 1; fi
+          echo "drawn hearts only: $(grep -c 'class=\"yk-hv\"' src/app/src/main/assets/www/index.html) spans"
           node --check src/app/src/main/assets/www/yk57.js && echo "yk57 syntax ok"
       - name: Build
         working-directory: src
