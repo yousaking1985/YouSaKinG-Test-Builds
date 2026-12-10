@@ -617,7 +617,8 @@ jobs:
           CSS = ('html body #t-lib #yk-rescard{overflow-x:hidden!important;background-clip:padding-box!important}'
                  'html body #t-lib#t-lib #list#list li{margin-inline-end:0!important;padding-inline-end:0!important}'
                  'html body #t-lib #yk-lhandle{z-index:60!important;isolation:isolate!important;background-color:var(--card,#201b3f)!important}'
-                 'html body .card:has(#ql){overflow:hidden!important}')
+                 'html body .card:has(#ql){overflow:hidden!important}'
+                 'html body #t-lib #list,html body #ql{contain:layout paint!important}')
           if t.count('</body>') != 1:
               sys.exit('sheetclip: body anchor %d' % t.count('</body>'))
           t = t.replace('</body>', '<style id="yk-sheetclip">' + CSS + '</style></body>', 1)
