@@ -57,8 +57,13 @@ jobs:
         run: |
           export SDK="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"
           export PATH="$SDK/emulator:$SDK/platform-tools:$PATH"
-          nohup emulator -avd yk -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -accel on > /tmp/emu.log 2>&1 &
-          adb wait-for-device
+          nohup emulator -avd yk -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -accel auto > /tmp/emu.log 2>&1 &
+          sleep 15
+          echo "--- kvm ---"; ls -l /dev/kvm 2>&1 || true
+          echo "--- avd list ---"; emulator -list-avds || true
+          echo "--- emu log head ---"; head -40 /tmp/emu.log 2>/dev/null || true
+          adb devices
+          timeout 600 adb wait-for-device || { echo "emulator never came up"; tail -80 /tmp/emu.log; exit 1; }
           for i in $(seq 1 120); do
             b=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
             if [ "$b" = "1" ]; then echo "booted after $((i*3))s"; break; fi
