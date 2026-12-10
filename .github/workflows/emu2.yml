@@ -60,7 +60,7 @@ jobs:
               except Exception: pass
               time.sleep(0.5)
           if not tg: raise SystemExit('NO-DEVTOOLS-TARGET')
-          ws=websocket.create_connection(tg['webSocketDebuggerUrl'], timeout=60)
+          ws=websocket.create_connection(tg['webSocketDebuggerUrl'], timeout=60, suppress_origin=True)
           mid=[0]; errs=[]
           def ev(expr, wait=40):
               mid[0]+=1; i=mid[0]
@@ -138,12 +138,15 @@ jobs:
           adb shell dumpsys window 2>/dev/null | grep -E 'mCurrentFocus' | head -2 || true
           adb shell input tap 540 1230 || true
           sleep 3
+          mkdir -p shots
+          adb exec-out screencap -p > shots/00-launch.png || echo FAIL-SHOT0
           PID=$(adb shell pidof com.YouSaKinG.app.test | tr -d '\r')
           echo "PID=$PID"
           adb forward tcp:9222 localabstract:webview_devtools_remote_$PID || echo FAIL-FORWARD
           curl -s --max-time 5 http://127.0.0.1:9222/json | head -c 200 || echo NO-DEVTOOLS
           pip install --quiet websocket-client || true
           timeout 420 python3 /tmp/yk_real.py || echo PYTHON-FAILED
+          adb exec-out screencap -p > shots/99-final.png || echo FAIL-SHOT99
           adb logcat -d -v brief > /tmp/logcat.txt || true
           grep -iE "Uncaught|TypeError|chromium.*(error|Error)" /tmp/logcat.txt | tail -40 || echo NO-JS-ERRORS-IN-LOGCAT
           ls -l shots
