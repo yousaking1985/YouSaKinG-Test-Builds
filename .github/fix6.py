@@ -18,7 +18,7 @@ BRIDGE = '''<script id="yk-bridge-js">(function(){
     (dlog writes prefs on disk) parks every other call behind it. Polls read this cache;
     one background refresh every few seconds is enough for a status line. */
  var RS={raw:'',at:0};
- window.__ykRSread=function(){try{all();var r=(window.YK&&YK.radioState)?YK.radioState():'';if(typeof r==='string'&&r){RS.raw=r;RS.at=Date.now()}return RS.raw}catch(e){return RS.raw}};
+ window.__ykRSread=function(){try{all();var r=(window.YK&&YK.radioState)?YK.radioState():'';if(typeof r==='string'&&r){RS.raw=r;RS.at=Date.now();try{if(!JSON.parse(r).station)window.__ykRadioOn=0}catch(_){}}return RS.raw}catch(e){return RS.raw}};
  window.__ykRSclr=function(){RS.raw='';RS.at=0};
  /* b588: the bridge is only touched while the radio is engaged; local playback never asks it. */
  window.__ykRSget=function(){
@@ -98,6 +98,34 @@ if ps.count(oldb)!=1: raise SystemExit('anchor bump found %d' % ps.count(oldb))
 ps = ps.replace(oldb, "function bump(station,status,audio){opt={station:station,status:status||'buffering',audio:audio,until:Date.now()+4000};mine={station:station,status:opt.status,audio:audio};sync()}", 1)
 io.open(pp, 'w', encoding='utf-8', newline='').write(ps)
 print('playback readRaw -> bridge cache')
+
+# --- b590: the Quran library and the radio-status overlay also read the bridge; route them through
+# the same cache so no direct YK.radioState() poll is left, and engage the cache only for native playback.
+ql = ROOT + '/src/app/src/main/assets/www/quran-library.js'
+q = io.open(ql, encoding='utf-8', newline='').read()
+old_i = "if(!window.YK||!YK.radioState)return;try{const s=JSON.parse(YK.radioState());"
+n_i = q.count(old_i)
+if n_i != 2:
+    raise SystemExit('anchor quran-library intervals found %d' % n_i)
+q = q.replace(old_i, "if(!window.__ykRSget)return;try{const s=JSON.parse(window.__ykRSget()||'{}');")
+for a, b, tag in [("a.pause();o.pause();YK.quranPlay(url,chosen);",
+                   "a.pause();o.pause();window.__ykRadioOn=1;setTimeout(function(){try{window.__ykRSread()}catch(_){}},0);YK.quranPlay(url,chosen);", 'quranPlay1'),
+                  ("YK.quranPlay(b.url,b.title);",
+                   "window.__ykRadioOn=1;setTimeout(function(){try{window.__ykRSread()}catch(_){}},0);YK.quranPlay(b.url,b.title);", 'quranPlay2')]:
+    if q.count(a) != 1:
+        raise SystemExit('anchor %s found %d' % (tag, q.count(a)))
+    q = q.replace(a, b, 1)
+io.open(ql, 'w', encoding='utf-8', newline='').write(q)
+print('quran-library: polls -> cache, quranPlay engages cache')
+
+yk = ROOT + '/src/app/src/main/assets/www/yk57.js'
+y = io.open(yk, encoding='utf-8', newline='').read()
+old_y = "try{return window.YK&&YK.radioState?JSON.parse(YK.radioState()):{}}catch(e){return {}}"
+if y.count(old_y) != 1:
+    raise SystemExit('anchor yk57 radio found %d' % y.count(old_y))
+y = y.replace(old_y, "try{return window.__ykRSget?JSON.parse(window.__ykRSget()||'{}'):{}}catch(e){return {}}", 1)
+io.open(yk, 'w', encoding='utf-8', newline='').write(y)
+print('yk57: radio helper -> cache')
 
 # MainActivity: the debug log must not fsync on the JS bridge thread
 mp = ROOT + '/src/app/src/main/java/com/YouSaKinG/app/MainActivity.java'
