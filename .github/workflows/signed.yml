@@ -264,29 +264,7 @@ jobs:
         VC: ${{ inputs.version_code }}
         VN: ${{ inputs.version_name }}
         TP: ${{ inputs.test_package }}
-      run: 'G=src/app/build.gradle
-
-        if [ "${TP:-0}" != "1" ]; then sed -i "s/applicationId ''\([^'']*\)\.test''/applicationId ''\1''/" $G; fi
-
-        sed -i "s/versionCode [0-9]*/versionCode $VC/" $G
-
-        sed -i "s/versionName ''[^'']*''/versionName ''$VN''/" $G
-
-        sed -i "/finalizedBy(''ykDumpApk'')/d" $G
-
-        sed -i "s/keyAlias ''test''/keyAlias System.getenv(''KEY_ALIAS'')/" $G
-
-        sed -i "s/keyPassword System.getenv(''TEST_KS_PASS'')/keyPassword System.getenv(''KEY_PASS'')/" $G
-
-        sed -i "s/storePassword System.getenv(''TEST_KS_PASS'')/storePassword System.getenv(''KS_PASS'')/" $G
-
-        grep -n "applicationId\|versionCode\|versionName\|keyAlias\|Password" $G | cut -c1-100
-
-        grep -q "storePassword System.getenv(''KS_PASS'')" $G || { echo "signing password not wired to the real key"; exit 1; }
-
-        grep -q "versionCode $VC" $G || { echo "versionCode not set"; exit 1; }
-
-        echo "official build config ok: versionCode $VC versionName $VN"'
+      run: "G=src/app/build.gradle\nif [ \"${TP:-0}\" != \"1\" ]; then sed -i \"s/applicationId '\\([^']*\\)\\.test'/applicationId '\\1'/\" $G; fi\nsed -i \"s/versionCode [0-9]*/versionCode $VC/\" $G\nsed -i -E \"s/versionName +[\\\"'][^\\\"']*[\\\"']/versionName '$VN'/\" $G\nsed -i \"/finalizedBy('ykDumpApk')/d\" $G\nsed -i \"s/keyAlias 'test'/keyAlias System.getenv('KEY_ALIAS')/\" $G\nsed -i \"s/keyPassword System.getenv('TEST_KS_PASS')/keyPassword System.getenv('KEY_PASS')/\" $G\nsed -i \"s/storePassword System.getenv('TEST_KS_PASS')/storePassword System.getenv('KS_PASS')/\" $G\ngrep -n \"applicationId\\|versionCode\\|versionName\\|keyAlias\\|Password\" $G | cut -c1-100\nif [ \"${TP:-0}\" != \"1\" ]; then\npython3 - <<'PY2'\nimport re,glob\nfor p in glob.glob('src/app/src/main/res/values*/strings.xml'):\n    t=open(p,encoding='utf-8').read()\n    t=re.sub(r'(<string name=\"app_name\"[^>]*>)[^<]*(</string>)',r'\\1YouSaKinG\\2',t)\n    open(p,'w',encoding='utf-8').write(t)\nm='src/app/src/main/AndroidManifest.xml'\nt=open(m,encoding='utf-8').read()\nt=re.sub(r'(android:label=\")(?!@)[^\"]*(\")',r'\\1YouSaKinG\\2',t,count=1)\nopen(m,'w',encoding='utf-8').write(t)\nPY2\ngrep -rIl \"YouSaKinG-Updates-test-disabled\" src | while read f; do sed -i 's#YouSaKinG-Updates-test-disabled#YouSaKinG-Updates#g' \"$f\"; echo \"update url restored in $f\"; done\ngrep -rIl \"YouSaKinG Test\" src/app/src/main/res src/app/src/main/AndroidManifest.xml && { echo \"test label still present\"; exit 1; } || true\ngrep -rIq \"test-disabled\" src && { echo \"test-disabled URL still present\"; exit 1; } || true\nfi\ngrep -q \"storePassword System.getenv('KS_PASS')\" $G || { echo \"signing password not wired to the real key\"; exit 1; }\ngrep -q \"versionCode $VC\" $G || { echo \"versionCode not set\"; exit 1; }\necho \"official build config ok: versionCode $VC versionName $VN\""
     - uses: actions/setup-java@v4
       with:
         distribution: temurin
