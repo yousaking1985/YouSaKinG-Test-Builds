@@ -1846,10 +1846,6 @@ jobs:
             ('heart-gate', "function run(){if(document.hidden)return;mark();pads();radio()}",
              "function run(){if(document.hidden||window.__ykScrolling)return;mark();pads();radio()}"),
             ('heartall-gate', "function flush(){dt=null;var a=Array.from(dirty);dirty.clear();var B=6;",
-            ('heartall-batch', "var a=Array.from(dirty);dirty.clear();var B=6;",
-             "var a=Array.from(dirty);dirty.clear();var B=12;"),
-            ('defer-200', "function defer(n){dirty.add(n);if(!dt)dt=setTimeout(flush,60)}",
-             "function defer(n){dirty.add(n);if(!dt)dt=setTimeout(flush,200)}"),
              "function flush(){dt=null;if(window.__ykScrolling){dt=setTimeout(flush,150);return}var a=Array.from(dirty);dirty.clear();var B=6;"),
             ('qcap-raf', "window.addEventListener('scroll',f,{passive:true});window.addEventListener('resize',f);",
              "var __ykq=0;window.addEventListener('scroll',function(){if(__ykq)return;__ykq=requestAnimationFrame(function(){__ykq=0;f()})},{passive:true});window.addEventListener('resize',f);"),
@@ -1866,9 +1862,9 @@ jobs:
             ('sf-gate', "setInterval(sf,300);sf();wire()",
              "setInterval(function(){if(window.__ykScrolling)return;sf()},300);sf();wire()"),
             ('fit-gate', "setInterval(fit,500);fit();window.ykFit=fit",
+             "setInterval(function(){if(window.__ykScrolling)return;fit()},500);fit();window.ykFit=fit"),
             ('fit-sig', "function fit(){if(document.documentElement.dataset.ykvar!=='3')return;const t=document.getElementById('t-play'),n=document.querySelector('nav');if(!t||!n)return;",
              "function fit(){if(document.documentElement.dataset.ykvar!=='3')return;const t=document.getElementById('t-play'),n=document.querySelector('nav');if(!t||!n)return;var qc=document.querySelector('#t-play>.card:nth-child(2)');var sig=[innerWidth,innerHeight,(window.visualViewport?Math.round(visualViewport.height):0),document.documentElement.dataset.yksheet||'',qc?(qc.dataset.open||'0'):'-',t.hidden?1:0].join('|');if(!(qc&&qc.dataset.open==='1')&&sig===window.__ykPfitSig&&Date.now()-(window.__ykPfitT||0)<4000)return;window.__ykPfitSig=sig;window.__ykPfitT=Date.now();"),
-             "setInterval(function(){if(window.__ykScrolling)return;fit()},500);fit();window.ykFit=fit"),
             ('tp-raf', "if(tp)new MutationObserver(()=>{if(tp.hidden===__tpH)return;__tpH=tp.hidden;if(tp.hidden)return;if(window.ykFit)window.ykFit();",
              "if(tp)new MutationObserver(()=>{if(tp.hidden===__tpH)return;__tpH=tp.hidden;if(tp.hidden)return;if(window.__ykTpQ)return;window.__ykTpQ=1;requestAnimationFrame(function(){window.__ykTpQ=0;if(window.ykFit)window.ykFit();"),
             ('tp-raf-close', "}else sf()}).observe(tp,", "}else sf()})}).observe(tp,"),
@@ -1880,10 +1876,8 @@ jobs:
           print('scrollfix',' '.join(log))
           PYSCROLL
           grep -q "#r-stations .fav-heart" src/app/src/main/assets/www/index.html || { echo "heart-narrow not applied"; exit 1; }
-          grep -q "__ykTpQ" src/app/src/main/assets/www/yk57.js || { echo "tp-raf not applied"; exit 1; }
-          grep -q "dirty.clear();var B=12;" src/app/src/main/assets/www/index.html || { echo "heartall-batch not applied"; exit 1; }
-          grep -q "setTimeout(flush,200)" src/app/src/main/assets/www/index.html || { echo "defer-200 not applied"; exit 1; }
           grep -q "__ykPfitSig" src/app/src/main/assets/www/yk57.js || { echo "fit-sig not applied"; exit 1; }
+          grep -q "__ykTpQ" src/app/src/main/assets/www/yk57.js || { echo "tp-raf not applied"; exit 1; }
           node --check src/app/src/main/assets/www/yk57.js && echo "yk57 syntax ok"
       - name: Build
         working-directory: src
