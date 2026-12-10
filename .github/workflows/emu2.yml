@@ -109,15 +109,24 @@ jobs:
           PYEOF
           cat > /tmp/yk_run2.sh <<'SHEOF'
           exec < /dev/null
+          set +e
           set -x
           adb wait-for-device || echo NO-DEVICE
           adb shell wm size 1080x2460 || true
           adb shell wm density 480 || true
           mkdir -p shots
-          ffmpeg -hide_banner -loglevel error -f lavfi -i "sine=frequency=440:duration=6" -ac 1 -ar 22050 -q:a 9 /tmp/t1.mp3 -y || echo FAIL-FF1
-          ffmpeg -hide_banner -loglevel error -f lavfi -i "sine=frequency=660:duration=6" -ac 1 -ar 22050 -q:a 9 /tmp/t2.mp3 -y || echo FAIL-FF2
-          ffmpeg -hide_banner -loglevel error -f lavfi -i "sine=frequency=880:duration=6" -ac 1 -ar 22050 -q:a 9 /tmp/t3.mp3 -y || echo FAIL-FF3
-          ls -l /tmp/t*.mp3
+          ( sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg ) > /tmp/apt.log 2>&1 || echo APT-FAILED
+          if command -v ffmpeg >/dev/null; then
+            ffmpeg -hide_banner -loglevel error -f lavfi -i "sine=frequency=440:duration=6" -ac 1 -ar 22050 -q:a 9 /tmp/t1.mp3 -y
+            ffmpeg -hide_banner -loglevel error -f lavfi -i "sine=frequency=660:duration=6" -ac 1 -ar 22050 -q:a 9 /tmp/t2.mp3 -y
+            ffmpeg -hide_banner -loglevel error -f lavfi -i "sine=frequency=880:duration=6" -ac 1 -ar 22050 -q:a 9 /tmp/t3.mp3 -y
+          else
+            curl -sL -o /tmp/t1.mp3 https://download.samplelib.com/mp3/sample-3s.mp3
+            curl -sL -o /tmp/t2.mp3 https://download.samplelib.com/mp3/sample-6s.mp3
+            curl -sL -o /tmp/t3.mp3 https://download.samplelib.com/mp3/sample-9s.mp3
+          fi
+          ls -l /tmp/t*.mp3 || true
+          file /tmp/t1.mp3 2>/dev/null || true
           adb shell mkdir -p /sdcard/Music
           adb push /tmp/t1.mp3 /tmp/t2.mp3 /tmp/t3.mp3 /sdcard/Music/ || echo FAIL-PUSH
           adb shell ls -l /sdcard/Music
