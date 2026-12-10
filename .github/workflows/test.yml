@@ -937,7 +937,7 @@ jobs:
           grep -q 'if(typing())l.classList.remove' $W3 || { echo "libkbd: focused-search guard missing"; exit 1; }
           echo "libkbd verified: keyboard only from the search box, opening the sheet releases it"  
           sed -i -E "s/versionName +[\"'][^\"']*[\"']/versionName \"5.3.9-test\"/" src/app/build.gradle
-          sed -i -E "s/versionCode +[0-9]+/versionCode 100001/" src/app/build.gradle
+          sed -i -E "s/versionCode +[0-9]+/versionCode $((100025 + GITHUB_RUN_NUMBER))/" src/app/build.gradle
           grep -c 'versionName "5.3.9-test"' src/app/build.gradle | sed 's/^/versionName set to 5.3.9-test (lines): /'
           grep -n "versionCode" src/app/build.gradle | head -2
           grep -n "applicationId\|versionCode" src/app/build.gradle | cut -c1-80
@@ -1337,6 +1337,18 @@ jobs:
           grep -q '__ykTrC' src/app/src/main/assets/www/index.html || { echo "tr cache missing"; exit 1; }
           grep -q 'window.fixTags=(async function()' src/app/src/main/assets/www/index.html || { echo "lazy fixTags missing"; exit 1; }
           echo "caps verified"
+      - name: Sheet fixes (row gap, page lock, header strip)
+        run: |
+          B64='IyAtKi0gY29kaW5nOiB1dGYtOCAtKi0KIiIiVGhyZWUgZml4ZXMgZm9yIHRoZSBsaWJyYXJ5IHNoZWV0LCBhcHBsaWVkIHRvIGFzc2V0cy93d3cvaW5kZXguaHRtbC4KSWRlbXBvdGVudDogcnVubmluZyB0d2ljZSBjaGFuZ2VzIG5vdGhpbmcuCjEpIG9wZW4gc2hlZXQgc3RvcHMgYXQgdGhlIHRvcCBjYXJkJ3MgdG9wIGVkZ2UgKG9wZW5UID0gY3IudG9wKSBzbyB0aGUgZ2FwIHVuZGVyIHRoZSBhcHAgYmFyIGlzIHRoZSBzYW1lIG9wZW4gYW5kIGNsb3NlZC4KMikgcGFnZSBzY3JvbGwgaXMgbG9ja2VkIHdoaWxlIHRoZSBsaWJyYXJ5IHRhYiBpcyBzaG93aW5nLCBzbyB0aGUgdG9wIGNhcmQgY2Fubm90IG1vdmUgd2l0aCB0aGUgZHJhZy4KMykgYSByZWFsIG9wYXF1ZSBzdHJpcCBhYm92ZSB0aGUgc3RpY2t5IHNoZWV0IGhlYWRlciwgc28gc2Nyb2xsZWQgcm93cyBjYW4gbmV2ZXIgc2hvdyBhYm92ZSBpdC4KIiIiCmltcG9ydCBpbywgc3lzCgpQID0gc3lzLmFyZ3ZbMV0gaWYgbGVuKHN5cy5hcmd2KSA+IDEgZWxzZSAnYXNzZXRzL3d3dy9pbmRleC5odG1sJwpzID0gaW8ub3BlbihQLCBlbmNvZGluZz0ndXRmLTgnKS5yZWFkKCkKb3JpZyA9IHMKbG9nID0gW10KCiMgMSkgZ2FwOiBvcGVuVCA9IGNyLnRvcApvbGQxID0gInZhciBjbG9zZWRUPU1hdGgucm91bmQoY3IuYm90dG9tKSs4LG9wZW5UPU1hdGgucm91bmQobHIudG9wKTsiCm5ldzEgPSAidmFyIGNsb3NlZFQ9TWF0aC5yb3VuZChjci5ib3R0b20pKzgsb3BlblQ9TWF0aC5yb3VuZChjci50b3ApOyIKaWYgb2xkMSBpbiBzOgogICAgcyA9IHMucmVwbGFjZShvbGQxLCBuZXcxKTsgbG9nLmFwcGVuZCgnMSBnYXA6IG9wZW5UIC0+IGNyLnRvcCcpCmVsaWYgbmV3MSBpbiBzOgogICAgbG9nLmFwcGVuZCgnMSBnYXA6IGFscmVhZHknKQplbHNlOgogICAgcmFpc2UgU3lzdGVtRXhpdCgnRkFJTCAxOiBsZigpIGxpbmUgbm90IGZvdW5kJykKCiMgMikgbG9jayB0aGUgcGFnZSBzY3JvbGwgd2hpbGUgdGhlIGxpYnJhcnkgdGFiIGlzIHZpc2libGUKYW5jaG9yID0gIiBmdW5jdGlvbiBsZigpe1xuIgppZiAiZnVuY3Rpb24geWtQYWdlTG9jaygiIG5vdCBpbiBzOgogICAgbG9ja2ZuID0gKCIgZnVuY3Rpb24geWtQYWdlTG9jaygpe3ZhciBsPXBhbmUoKTt2YXIgb249ISFsJiYhbC5oaWRkZW47IgogICAgICAgICAgICAgICJ0cnl7dmFyIG09ZG9jdW1lbnQucXVlcnlTZWxlY3RvcignbWFpbicpOyIKICAgICAgICAgICAgICAiaWYobSl7aWYobS5kYXRhc2V0LnlrcGI9PT11bmRlZmluZWQpbS5kYXRhc2V0LnlrcGI9bS5zdHlsZS5wYWRkaW5nQm90dG9tfHwnQCc7IgogICAgICAgICAgICAgICJ2YXIgd2FudD1vbj8nOHB4JzoobS5kYXRhc2V0LnlrcGI9PT0nQCc/Jyc6bS5kYXRhc2V0LnlrcGIpOyIKICAgICAgICAgICAgICAiaWYobS5zdHlsZS5wYWRkaW5nQm90dG9tIT09d2FudCltLnN0eWxlLnBhZGRpbmdCb3R0b209d2FudH0iCiAgICAgICAgICAgICAgInZhciBzZT1kb2N1bWVudC5zY3JvbGxpbmdFbGVtZW50OyIKICAgICAgICAgICAgICAidmFyIGZpdHM9IXNlfHxzZS5zY3JvbGxIZWlnaHQ8PXNlLmNsaWVudEhlaWdodCsxOyIKICAgICAgICAgICAgICAidmFyIHcyPShvbiYmZml0cyk/J2hpZGRlbic6Jyc7IgogICAgICAgICAgICAgICJpZihkb2N1bWVudC5kb2N1bWVudEVsZW1lbnQuc3R5bGUub3ZlcmZsb3chPT13Milkb2N1bWVudC5kb2N1bWVudEVsZW1lbnQuc3R5bGUub3ZlcmZsb3c9dzJ9Y2F0Y2goXyl7fX1cbiIpCiAgICBpZiBhbmNob3Igbm90IGluIHM6CiAgICAgICAgcmFpc2UgU3lzdGVtRXhpdCgnRkFJTCAyOiBsZigpIGFuY2hvciBub3QgZm91bmQnKQogICAgcyA9IHMucmVwbGFjZShhbmNob3IsIGxvY2tmbiArIGFuY2hvciwgMSkKICAgICMgY2FsbCBpdCBmaXJzdCB0aGluZyBpbiBsZigpLCBiZWZvcmUgdGhlIGhpZGRlbiBlYXJseS1yZXR1cm4KICAgIG9sZDIgPSAiICB2YXIgbD1wYW5lKCkscj1zaGVldCgpLGM9dG9wQ2FyZCgpLG5hdj1kb2N1bWVudC5xdWVyeVNlbGVjdG9yKCduYXYnKTtcbiAgaWYobCYmbC5oaWRkZW4pIgogICAgbmV3MiA9ICIgIHlrUGFnZUxvY2soKTtcbiAgdmFyIGw9cGFuZSgpLHI9c2hlZXQoKSxjPXRvcENhcmQoKSxuYXY9ZG9jdW1lbnQucXVlcnlTZWxlY3RvcignbmF2Jyk7XG4gIGlmKGwmJmwuaGlkZGVuKSIKICAgIGlmIG9sZDIgbm90IGluIHM6CiAgICAgICAgcmFpc2UgU3lzdGVtRXhpdCgnRkFJTCAyYjogbGYoKSBib2R5IGFuY2hvciBub3QgZm91bmQnKQogICAgcyA9IHMucmVwbGFjZShvbGQyLCBuZXcyLCAxKQogICAgbG9nLmFwcGVuZCgnMiBwYWdlIGxvY2s6IGFkZGVkIHlrUGFnZUxvY2soKSBhbmQgY2FsbCBmcm9tIGxmKCknKQplbHNlOgogICAgbG9nLmFwcGVuZCgnMiBwYWdlIGxvY2s6IGFscmVhZHknKQoKIyAzKSBvcGFxdWUgc3RyaXAgYWJvdmUgdGhlIHN0aWNreSBoZWFkZXIgKHJlYWwgYm94LCBub3QganVzdCB0aGUgYm94LXNoYWRvdykKY3NzMyA9ICgiPHN0eWxlIGlkPVwieWstbGhzdHJpcFwiPiIKICAgICAgICAiaHRtbCBib2R5ICN0LWxpYiAjeWstbGhhbmRsZXtpc29sYXRpb246aXNvbGF0ZSFpbXBvcnRhbnR9IgogICAgICAgICJodG1sIGJvZHkgI3QtbGliICN5ay1saGFuZGxlOjpiZWZvcmV7Y29udGVudDpcIlwiO3Bvc2l0aW9uOmFic29sdXRlO2xlZnQ6MDtyaWdodDowO2JvdHRvbToxMDAlOyIKICAgICAgICAiaGVpZ2h0OjQwcHg7YmFja2dyb3VuZC1jb2xvcjp2YXIoLS1jYXJkLCMyMDFiM2YpIWltcG9ydGFudDtwb2ludGVyLWV2ZW50czpub25lO3otaW5kZXg6MH0iCiAgICAgICAgIjwvc3R5bGU+IikKaWYgJ2lkPSJ5ay1saHN0cmlwIicgbm90IGluIHM6CiAgICBpZiAnPC9oZWFkPicgbm90IGluIHM6CiAgICAgICAgcmFpc2UgU3lzdGVtRXhpdCgnRkFJTCAzOiBubyA8L2hlYWQ+JykKICAgIHMgPSBzLnJlcGxhY2UoJzwvaGVhZD4nLCBjc3MzICsgJzwvaGVhZD4nLCAxKQogICAgbG9nLmFwcGVuZCgnMyBoZWFkZXIgc3RyaXA6IGNzcyBhZGRlZCcpCmVsc2U6CiAgICBsb2cuYXBwZW5kKCczIGhlYWRlciBzdHJpcDogYWxyZWFkeScpCgppZiBzICE9IG9yaWc6CiAgICBpby5vcGVuKFAsICd3JywgZW5jb2Rpbmc9J3V0Zi04JywgbmV3bGluZT0nJykud3JpdGUocykKcHJpbnQoJ1BBVENIRUQnIGlmIHMgIT0gb3JpZyBlbHNlICdVTkNIQU5HRUQnKQpmb3IgbCBpbiBsb2c6IHByaW50KCcgLScsIGwpCg=='
+          printf '%s' "$B64" | base64 -d > /tmp/sheetfix.py
+          test -s /tmp/sheetfix.py || { echo "sheetfix.py did not decode"; exit 1; }
+          python3 /tmp/sheetfix.py src/app/src/main/assets/www/index.html
+          W3=src/app/src/main/assets/www/index.html
+          grep -q 'openT=Math.round(cr.top)' $W3 || { echo "sheetfix: row gap not applied"; exit 1; }
+          grep -q 'function ykPageLock(' $W3 || { echo "sheetfix: page lock not applied"; exit 1; }
+          grep -q 'ykPageLock();' $W3 || { echo "sheetfix: page lock not called"; exit 1; }
+          grep -q 'id="yk-lhstrip"' $W3 || { echo "sheetfix: header strip not applied"; exit 1; }
+          echo "sheetfix verified: row gap, page lock, header strip"
       - name: Build
         working-directory: src
         run: gradle assembleRelease --no-daemon --stacktrace
@@ -1372,5 +1384,4 @@ jobs:
           TAG="test-b${{ env.BN }}"
           gh release create "$TAG" out/*.apk --repo "${{ github.repository }}" --title "Test b${{ env.BN }}" --notes "Test build b${{ env.BN }} (5.3.9-test)" --prerelease || true
           gh release view "$TAG" --repo "${{ github.repository }}" --json assets --jq '.assets[].name'
-
 
