@@ -1349,7 +1349,7 @@ jobs:
           BOOT=base64.b64decode("dmFyIGc9c2V0VGltZW91dChmaW4sMjAwMCk7").decode("utf-8")
           FIX_NEW=base64.b64decode("d2luZG93LmZpeFRhZ3M9KGFzeW5jIGZ1bmN0aW9uKCl7dHJ5e3ZhciBiYWQ9L1tcdTMwNDAtXHUzMGZmXHUzNDAwLVx1OWZmZlx1YWMwMC1cdWQ3YWZdfFtcdTAwQzAtXHUwMEZGXXszLH0vO3ZhciB1bD1kb2N1bWVudC5nZXRFbGVtZW50QnlJZCgnbGlzdCcpO2lmKCF1bClyZXR1cm47dmFyIG5hbWVzPXt9O1tdLnNsaWNlLmNhbGwodWwuY2hpbGRyZW4pLnNsaWNlKDAsNjApLmZvckVhY2goZnVuY3Rpb24obGkpe3ZhciBuPWxpLnF1ZXJ5U2VsZWN0b3IoJy5uJyk7aWYobiYmbi50ZXh0Q29udGVudCluYW1lc1tuLnRleHRDb250ZW50LnRyaW0oKV09MX0pO3ZhciBkb25lPTA7Zm9yKHZhciBpPTA7aTxsaWIubGVuZ3RoJiZkb25lPDI1O2krKyl7dmFyIHM9bGliW2ldO2lmKCFzfHxzLnR2PT09Mnx8KCFzLmJsb2ImJiFzLnVyaSkpY29udGludWU7aWYoIShuYW1lc1tzLnRpdGxlXXx8bmFtZXNbcy5uYW1lXSkpY29udGludWU7aWYoIShiYWQudGVzdChzLnRpdGxlKXx8YmFkLnRlc3Qocy5hcnRpc3QpfHxiYWQudGVzdChzLmFsYnVtKSkpY29udGludWU7ZG9uZSsrO3RyeXt2YXIgdD1hd2FpdCB0YWdzKHMuYmxvYnx8bGlua0ZpbGUoe3VyaTpzLnVyaSxzaXplOnMuc2l6ZX0pKTt2YXIgbnQ9dC50aXRsZXx8cy50aXRsZSxuYT10LmFydGlzdHx8cy5hcnRpc3Qsbmw9dC5hbGJ1bXx8cy5hbGJ1bTtpZihudCE9PXMudGl0bGV8fG5hIT09cy5hcnRpc3R8fG5sIT09cy5hbGJ1bSl7cy50aXRsZT1udDtzLmFydGlzdD1uYTtzLmFsYnVtPW5sfXMudHY9Mjthd2FpdCBkYm9wKCdwdXQnLHMsMSl9Y2F0Y2goXyl7fX19Y2F0Y2goXyl7fX0pOwo=").decode("utf-8")
           for nm,a in [('obs',OBS_OLD),('tr',TR_OLD),('rl',RL_OLD),('boot',BOOT)]:
-              if t.count(a)!=1: sys.exit('anchor %s %%d' %% (nm,t.count(a)))
+              if t.count(a)!=1: sys.exit('anchor %s %d' % (nm,t.count(a)))
           t=t.replace(OBS_OLD,OBS_NEW,1)
           t=t.replace(TR_OLD,TR_NEW,1)
           t=t.replace(RL_OLD,RL_NEW,1)
