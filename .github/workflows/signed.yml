@@ -1024,6 +1024,18 @@ jobs:
           grep -q '__ykTrC' src/app/src/main/assets/www/index.html || { echo "tr cache missing"; exit 1; }
           grep -q 'window.fixTags=(async function()' src/app/src/main/assets/www/index.html || { echo "lazy fixTags missing"; exit 1; }
           echo "caps verified"
+      - name: Firebase config for push (google-services.json)
+        env:
+          GS: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          test -n "${GS:-}" || { echo "GOOGLE_SERVICES_JSON is not set: an official build must carry Firebase"; exit 1; }
+          printf '%s' "$GS" | base64 -d > src/app/google-services.json
+          test -s src/app/google-services.json || { echo "google-services.json is empty"; exit 1; }
+          echo "google-services.json written: $(wc -c < src/app/google-services.json) bytes"
+          grep -o '"package_name": "[^"]*"' src/app/google-services.json
+          grep -q '"package_name": "com.YouSaKinG.app"' src/app/google-services.json || { echo "the official package com.YouSaKinG.app is missing from the Firebase config"; exit 1; }
+          grep -q 'project_number' src/app/google-services.json || { echo "project_number missing from the Firebase config"; exit 1; }
+          echo "firebase config ok"
       - name: Build and sign
         working-directory: src
         env:
@@ -1056,6 +1068,32 @@ jobs:
           echo "update link in dex:"; cat classes*.dex | strings | grep -o "github.com/yousaking1985/YouSaKinG-Updates[a-zA-Z0-9_./-]*" | sort -u
           cat classes*.dex | strings | grep -c "Updates-test-disabled" || true
           echo "dump task removed: $(grep -c ykDumpApk ../src/app/build.gradle || true) refs left (finalizer)"
+      - name: Firebase gate (refuse to publish an APK with no Firebase config)
+        run: |
+          python3 - <<'PYFB'
+          import glob, sys, zipfile
+          apks = glob.glob('out/*.apk')
+          if len(apks) != 1:
+              print('expected exactly one APK in out/, found:', apks)
+              sys.exit(1)
+          p = apks[0]
+          with zipfile.ZipFile(p) as z:
+              arsc = z.read('resources.arsc')
+              man = z.read('AndroidManifest.xml')
+          checks = {
+              'google_app_id': b'google_app_id' in arsc,
+              'gcm_defaultSenderId': b'gcm_defaultSenderId' in arsc,
+              'google_api_key': b'google_api_key' in arsc,
+              'YkFcmService in manifest': 'YkFcmService'.encode('utf-16le') in man,
+          }
+          for k, v in checks.items():
+              print('%-26s %s' % (k, 'ok' if v else 'MISSING'))
+          if not all(checks.values()):
+              print('FIREBASE MISSING FROM THE APK: the update notification would never reach anyone.')
+              print('Refusing to go on. Fix the Firebase config step above.')
+              sys.exit(1)
+          print('firebase gate ok: ' + p)
+          PYFB
       - uses: actions/upload-artifact@v4
         with:
           name: YouSaKinG-${{ inputs.version_name }}-code${{ inputs.version_code }}
@@ -1066,4 +1104,3 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "tmp-${{ inputs.version_name }}-code${{ inputs.version_code }}-${{ github.run_number }}" out/*.apk --title "temporary build, will be deleted" --notes "temporary" --prerelease
-
