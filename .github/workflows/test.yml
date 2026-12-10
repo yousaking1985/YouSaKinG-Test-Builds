@@ -621,7 +621,7 @@ jobs:
           hits = pat.findall(t)
           if len(hits) != 1:
               sys.exit('boot: anchor %d' % len(hits))
-          PRE = "  (function(){try{['cleanLib','renderLib','resumeLast','fixTags','walk','tr','tags','resume','render'].forEach(function(n){var f=window[n];if(typeof f!=='function')return;window[n]=function(){window.__ykStageName=n;try{window.__ykP&&window.__ykP()}catch(_){}var t0=Date.now();var r=f.apply(this,arguments);var d=Date.now()-t0;if(d>30)window.__ykStageName=n+' '+d+'ms';try{window.__ykP&&window.__ykP()}catch(_){}return r}})}catch(_){} var g=setTimeout(fin,2000);function fin(){try{renderLib()}catch(_){}try{window.ykReady=true}catch(_){}try{YK.restored()}catch(_){}} Promise.resolve("
+          PRE = "  (function(){var g=setTimeout(fin,2000);function fin(){try{renderLib()}catch(_){}try{window.ykReady=true}catch(_){}try{YK.restored()}catch(_){}} Promise.resolve("
           POST = ").then(function(){clearTimeout(g)}).catch(function(){});})();"
           new = PRE + hits[0].strip()[:-1] + POST
           t = pat.sub(lambda _: new, t, count=1)
@@ -1308,30 +1308,6 @@ jobs:
           grep -q 'FirebaseInitProvider' src/app/src/main/AndroidManifest.xml || { echo "FirebaseInitProvider is back"; exit 1; }
           echo "bootfix verified: FirebaseApp starts only where Google Play Services exists"
 
-      - name: WebView boot panel
-        run: |
-          python3 - <<'PYDIAG'
-          # -*- coding: utf-8 -*-
-          import io, sys
-          p='src/app/src/main/assets/www/index.html'
-          t=io.open(p,encoding='utf-8').read()
-          if 'yk-diag2box' in t:
-              sys.exit('panel already present')
-          PANEL = '<script id="yk-diag2">' + r'''(function(){try{var UA=navigator.userAgent||"";var m=UA.match(/Chrome\/([\d.]+)/);var box=document.createElement("div");box.id="yk-diag2box";box.style.cssText="position:fixed;top:0;left:0;right:0;z-index:2147483647;background:#000;color:#0f0;font:11px/1.35 monospace;padding:3px 6px;white-space:pre-wrap;pointer-events:none;max-height:46%;overflow:hidden";document.documentElement.appendChild(box);var t0=Date.now(),ticks=0,errs=[];window.__ykS0=t0;function paint(){var rows=0;try{rows=document.querySelectorAll("#list li,#ql li").length}catch(_){}box.textContent="YK TEST "+window.__ykS0+" | tick "+ticks+" "+(Date.now()-t0)+"ms\nUA: "+UA.slice(0,110)+"\nWebView Chrome: "+(m?m[1]:"?")+(/ wv\)/.test(UA)?" (wv)":"")+"\nready: "+document.readyState+" scripts:"+document.scripts.length+" end:"+(window.__ykEnd?"yes":"no")+"\nstage: "+(window.__ykStageName||"-")+" rows:"+rows+" ykReady:"+(window.ykReady?"1":"0")+(errs.length?"\nerr: "+errs[errs.length-1]:"");}window.__ykP=paint;window.__ykS=function(s){window.__ykStageName=s;paint()};window.addEventListener("error",function(e){errs.push((e.message||"err")+"@"+(e.lineno||0));paint()},true);window.addEventListener("unhandledrejection",function(e){errs.push("reject "+(e.reason&&e.reason.message||e.reason));paint()},true);setInterval(function(){ticks++;paint()},250);paint();}catch(_){}})();''' + '</script>'
-          k=t.find('<head>')
-          if k<0: sys.exit('no head')
-          k=k+len('<head>')
-          t=t[:k]+PANEL+t[k:]
-          END='<script id="yk-diag2end">window.__ykEnd=1;try{window.__ykS&&__ykS("END")}catch(_){}</script>'
-          j=t.rfind('</body>')
-          if j<0: sys.exit('no body')
-          t=t[:j]+END+t[j:]
-          io.open(p,'w',encoding='utf-8',newline='').write(t)
-          print('diag panel installed', len(t))
-          PYDIAG
-          grep -q 'yk-diag2box' src/app/src/main/assets/www/index.html || { echo "panel missing"; exit 1; }
-          grep -q 'yk-diag2end' src/app/src/main/assets/www/index.html || { echo "end marker missing"; exit 1; }
-          echo "diag panel verified"
       - name: Cheap row render and lazy tag fix
         run: |
           python3 - <<'PYCAP'
