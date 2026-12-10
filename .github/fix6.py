@@ -18,10 +18,15 @@ BRIDGE = '''<script id="yk-bridge-js">(function(){
     (dlog writes prefs on disk) parks every other call behind it. Polls read this cache;
     one background refresh every few seconds is enough for a status line. */
  var RS={raw:'',at:0};
- window.__ykRSread=function(){try{var r=(window.YK&&YK.radioState)?YK.radioState():'';if(typeof r==='string'&&r){RS.raw=r;RS.at=Date.now()}return RS.raw}catch(e){return RS.raw}};
- window.__ykRSget=function(){var age=Date.now()-RS.at;
+ window.__ykRSread=function(){try{all();var r=(window.YK&&YK.radioState)?YK.radioState():'';if(typeof r==='string'&&r){RS.raw=r;RS.at=Date.now()}return RS.raw}catch(e){return RS.raw}};
+ window.__ykRSclr=function(){RS.raw='';RS.at=0};
+ /* b588: the bridge is only touched while the radio is engaged; local playback never asks it. */
+ window.__ykRSget=function(){
+  if(!window.__ykRadioOn)return RS.raw;
+  var age=Date.now()-RS.at;
   if(age>5000&&!window.__ykRSq){window.__ykRSq=1;setTimeout(function(){window.__ykRSq=0;try{window.__ykRSread()}catch(e){}},0)}
   return RS.raw};
+ setTimeout(function(){try{var s=JSON.parse(window.__ykRSread()||'{}');if(s&&s.station)window.__ykRadioOn=1}catch(e){}},300);
  var ST={};window.__ykBridgeStats=function(){return ST};
  function rec(n,d){var s=ST[n]||(ST[n]={n:0,tot:0,max:0,slow:0});s.n++;s.tot+=d;if(d>s.max)s.max=d;
   if(d<=50)return;s.slow++;
@@ -70,6 +75,13 @@ once("for(var i=0;i<ms.length;i++){var m=ms[i];\n    if(m.type==='characterData'
 once(" function flush(){dt=null;var a=Array.from(dirty);dirty.clear();var B=12;",
      " function flush(){dt=null;var a=Array.from(dirty);dirty.clear();var B=6;", 'flush6')
 
+# radio engage / disengage flags
+once("function closeRadio(){if(window.YK&&YK.radioStop)YK.radioStop();",
+     "function closeRadio(){window.__ykRadioOn=0;if(window.__ykRSclr)window.__ykRSclr();if(window.YK&&YK.radioStop)YK.radioStop();", 'closeRadio')
+
+once("a.pause();o.pause();YK.radioPlay(station);",
+     "a.pause();o.pause();window.__ykRadioOn=1;setTimeout(function(){try{window.__ykRSread()}catch(_){}},0);YK.radioPlay(station);", 'radioPlay')
+
 io.open(p, 'w', encoding='utf-8', newline='').write(h)
 print('fix6 applied to', p, len(h.encode()))
 
@@ -80,7 +92,10 @@ old = "function readRaw(){try{return window.YK&&YK.radioState?JSON.parse(YK.radi
 n = ps.count(old)
 if n != 1:
     raise SystemExit('anchor playback readRaw found %d times' % n)
-ps = ps.replace(old, "function readRaw(){try{return window.__ykRSget?JSON.parse(window.__ykRSget()||'{}'):{}}catch(_){return {}}}", 1)
+ps = ps.replace(old, "let mine={};\n  function readRaw(){try{if(!window.__ykRadioOn)return mine;return window.__ykRSget?JSON.parse(window.__ykRSget()||'{}'):{}}catch(_){return {}}}", 1)
+oldb = "function bump(station,status,audio){opt={station:station,status:status||'buffering',audio:audio,until:Date.now()+4000};sync()}"
+if ps.count(oldb)!=1: raise SystemExit('anchor bump found %d' % ps.count(oldb))
+ps = ps.replace(oldb, "function bump(station,status,audio){opt={station:station,status:status||'buffering',audio:audio,until:Date.now()+4000};mine={station:station,status:opt.status,audio:audio};sync()}", 1)
 io.open(pp, 'w', encoding='utf-8', newline='').write(ps)
 print('playback readRaw -> bridge cache')
 
