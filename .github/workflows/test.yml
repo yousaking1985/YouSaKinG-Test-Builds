@@ -1370,6 +1370,15 @@ jobs:
           grep -q 'window.__ykDiagLK' $W3 || { echo "diag: ykPageLock counter missing"; exit 1; }
           grep -q 'شيت المكتبة' $W3 || { echo "diag: faults section missing"; exit 1; }
           echo "diag verified: sheet sampler + faults section"
+      - name: Sheet header inset (list header clear of the rounded top edge)
+        run: |
+          printf '%s' 'IyAtKi0gY29kaW5nOiB1dGYtOCAtKi0KIiIiVG9wIGluc2V0IGluc2lkZSB0aGUgbGlicmFyeSBzaGVldCAoYjU0OSkuCgpUaGUgbGlzdCBoZWFkZXIgwqvYp9mE2YPZhCAoTinCuyBpcyBkcmF3biBpbiB0aGUgc2hlZXQncyB2ZXJ5IGZpcnN0IHJvdywgc28gdGhlIHNoZWV0J3MKcm91bmRlZCB0b3AgY29ybmVyIGNsaXBzIGl0LiBUaGlzIGFkZHMgYSB0b3AgcGFkZGluZyBpbnNpZGUgdGhlIHNoZWV0IHNvIHRoYXQgcm93CnN0YXJ0cyBiZWxvdyB0aGUgcm91bmRlZCBlZGdlLiBUaGUgc2hlZXQncyBvd24gdG9wIHBvc2l0aW9uIChvcGVuVCkgaXMgdW50b3VjaGVkLgpJZGVtcG90ZW50LiIiIgppbXBvcnQgaW8sIHN5cwoKUCA9IHN5cy5hcmd2WzFdIGlmIGxlbihzeXMuYXJndikgPiAxIGVsc2UgJ2Fzc2V0cy93d3cvaW5kZXguaHRtbCcKcyA9IGlvLm9wZW4oUCwgZW5jb2Rpbmc9J3V0Zi04JykucmVhZCgpCm9yaWcgPSBzCgpDU1MgPSAoJzxzdHlsZSBpZD0ieWstc2hlZXQzLWNzcyI+JwogICAgICAgJ2h0bWwgYm9keSAjdC1saWIgI3lrLXJlc2NhcmQjeWstcmVzY2FyZHtwYWRkaW5nLXRvcDoxMnB4IWltcG9ydGFudH0nCiAgICAgICAnPC9zdHlsZT4nKQoKaWYgJ2lkPSJ5ay1zaGVldDMtY3NzIicgbm90IGluIHM6CiAgICBpZiAnPC9oZWFkPicgbm90IGluIHM6CiAgICAgICAgcmFpc2UgU3lzdGVtRXhpdCgnRkFJTDogbm8gPC9oZWFkPicpCiAgICBzID0gcy5yZXBsYWNlKCc8L2hlYWQ+JywgQ1NTICsgJzwvaGVhZD4nLCAxKQogICAgcHJpbnQoJ1BBVENIRUQnKQplbHNlOgogICAgcHJpbnQoJ1VOQ0hBTkdFRCcpCgppZiBzICE9IG9yaWc6CiAgICBpby5vcGVuKFAsICd3JywgZW5jb2Rpbmc9J3V0Zi04JywgbmV3bGluZT0nJykud3JpdGUocykK' | base64 -d > /tmp/sheet3.py
+          test -s /tmp/sheet3.py || { echo "sheet3.py did not decode"; exit 1; }
+          python3 /tmp/sheet3.py src/app/src/main/assets/www/index.html
+          W3=src/app/src/main/assets/www/index.html
+          grep -q 'id="yk-sheet3-css"' $W3 || { echo "sheet3: css missing"; exit 1; }
+          grep -q 'padding-top:12px!important' $W3 || { echo "sheet3: inset missing"; exit 1; }
+          echo "sheet3 verified: 12px top inset inside the sheet, openT untouched"
       - name: TEST ONLY - WebView debugging (must not exist in an official build)
         run: |
           M=src/app/src/main/java/com/YouSaKinG/app/MainActivity.java
