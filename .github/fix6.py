@@ -143,17 +143,8 @@ dd = dd.replace(old_d, new_d, 1)
 io.open(dp, 'w', encoding='utf-8', newline='').write(dd)
 print('dots: deferred + guarded')
 
-bands_old = "const bandsEl=$('bands');" + NL + "F.forEach((f,i)=>{"
-if h.count(bands_old) != 1:
-    print('BANDS ANCHOR MISS count=%d' % h.count(bands_old))
-else:
-    h = h.replace(bands_old, "const bandsEl=$('bands');" + NL + "function __ykBands(){" + NL + "F.forEach((f,i)=>{", 1)
-    bands_tail = "  d.querySelector('input').addEventListener('input',e=>{gains[i]=+e.target.value;apply()});" + NL + "});"
-    if h.count(bands_tail) == 1:
-        h = h.replace(bands_tail, bands_tail + NL + "}" + NL + "setTimeout(__ykBands,900);document.addEventListener('click',function(){setTimeout(__ykBands,0)},{once:true});", 1)
-        print('bands deferred')
-    else:
-        print('BANDS TAIL MISS count=%d' % h.count(bands_tail))
+# b594: the equalizer sliders must exist before sync() runs - building them lazily threw on a null
+# slider and aborted the rest of the block (library never rendered). Build them immediately again.
 
 # --- b593: the t-play observer re-ran on every hidden write, and the sheet fits ran once per scroll event ---
 once("function __rss(){if(__rsp)return;__rsp=1;requestAnimationFrame(function(){__rsp=0;tick()})}",
