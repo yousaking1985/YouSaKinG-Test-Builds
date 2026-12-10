@@ -1955,11 +1955,21 @@ jobs:
           grep -q "__ykTpQ" src/app/src/main/assets/www/yk57.js || { echo "tp-raf not applied"; exit 1; }
           grep -qF 'id="yk-hicons"' src/app/src/main/assets/www/index.html || { echo "yk-hicons not applied"; exit 1; }
           grep -qF 'class="yk-hv"' src/app/src/main/assets/www/index.html || { echo "no static drawn heart"; exit 1; }
-          grep -qF 'class="ykhrt"' src/app/src/main/assets/www/yk57.js || { echo "yk57 hint heart missing"; exit 1; }
+          grep -qF 'innerHTML=YKHX(t)' src/app/src/main/assets/www/yk57.js || { echo "yk57 hint heart missing"; exit 1; }
           grep -qF "f.dataset.f=f.classList.contains('on')" src/app/src/main/assets/www/yk57.js || { echo "data-f not fixed"; exit 1; }
           grep -q "function start(){" src/app/src/main/assets/www/index.html && { echo "heartall still present"; exit 1; }
           grep -q "yk-hrtfix" src/app/src/main/assets/www/index.html && { echo "hrtfix still present"; exit 1; }
-          if grep -qP "[\x{2665}\x{2661}]" src/app/src/main/assets/www/index.html src/app/src/main/assets/www/yk57.js; then echo "a heart glyph is still in the source"; exit 1; fi
+          python3 - <<'PYH'
+          import sys
+          bad=0
+          for p in ['src/app/src/main/assets/www/index.html','src/app/src/main/assets/www/yk57.js']:
+              t=open(p,encoding='utf-8').read()
+              n=t.count('\u2665')+t.count('\u2661')
+              if n:
+                  print('glyph still in',p,n); bad=1
+          print('glyph check done, bad=%d'%bad)
+          sys.exit(1 if bad else 0)
+          PYH
           echo "drawn hearts only: $(grep -c 'class=\"yk-hv\"' src/app/src/main/assets/www/index.html) spans"
           node --check src/app/src/main/assets/www/yk57.js && echo "yk57 syntax ok"
       - name: Build
