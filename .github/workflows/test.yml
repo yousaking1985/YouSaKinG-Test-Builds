@@ -1947,6 +1947,15 @@ jobs:
           ])
           print('scrollfix',' '.join(log))
           PYSCROLL
+          python3 - <<'PYKILL'
+          import re
+          p='src/app/src/main/assets/www/index.html'
+          t=open(p,encoding='utf-8').read()
+          t2,n=re.subn(r'<script>/\* yk-heartall:.*?</script>\n?','',t,flags=re.S)
+          assert n==1,'heartall blocks found: %d'%n
+          open(p,'w',encoding='utf-8').write(t2)
+          print('heartall removed: %d -> %d chars'%(len(t),len(t2)))
+          PYKILL
           grep -q "#r-stations .fav-heart" src/app/src/main/assets/www/index.html || { echo "heart-narrow not applied"; exit 1; }
           grep -q "__ykSfSig" src/app/src/main/assets/www/yk57.js || { echo "sf-gate not applied"; exit 1; }
           grep -q "getElementById('t-online')||document.getElementById('onl')" src/app/src/main/assets/www/yk57.js || { echo "onl-observe not applied"; exit 1; }
