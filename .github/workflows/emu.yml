@@ -86,28 +86,32 @@ jobs:
           set -x
           pwd
           ls -la | head -20
-          adb wait-for-device
-          adb shell wm size 1080x2460
-          adb shell wm density 480
-          adb shell wm size
-          adb shell wm density
-          adb shell getprop ro.build.version.release
-          adb shell dumpsys webviewupdate | grep -i -A3 'Current WebView package' | head -6
+          echo "ANDROID_HOME=$ANDROID_HOME ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
+          which adb || true
+          adb version || true
+          timeout 20 adb wait-for-device || echo NO-DEVICE
+          timeout 20 adb devices || true
+          timeout 60 adb shell wm size 1080x2460 || echo FAIL-wm-size
+          timeout 60 adb shell wm density 480 || echo FAIL-wm-density
+          timeout 30 adb shell wm size || true
+          timeout 30 adb shell wm density || true
+          timeout 30 adb shell getprop ro.build.version.release || true
+          timeout 30 adb shell dumpsys webviewupdate | grep -i -A3 'Current WebView package' | head -6 || true
           ls -l out
-          adb install -r out/*.apk
-          adb shell pm list packages | grep -i yousaking
-          adb shell am start -n com.YouSaKinG.app.test/com.YouSaKinG.app.MainActivity || true
+          timeout 300 adb install -r out/*.apk || echo FAIL-install
+          timeout 30 adb shell pm list packages | grep -i yousaking || true
+          timeout 60 adb shell am start -n com.YouSaKinG.app.test/com.YouSaKinG.app.MainActivity || echo FAIL-am-start
           echo STAGE-launched
           sleep 12
-          adb shell pidof com.YouSaKinG.app.test
-          mkdir -p shots
-          pip install --quiet websocket-client
-          PID=$(adb shell pidof com.YouSaKinG.app.test | tr -d '\r')
+          PID=$(timeout 30 adb shell pidof com.YouSaKinG.app.test | tr -d '\r')
           echo "PID=$PID"
-          adb forward tcp:9222 localabstract:webview_devtools_remote_$PID
-          adb exec-out screencap -p > shots/00-launch.png
+          mkdir -p shots
+          timeout 60 adb exec-out screencap -p > shots/00-launch.png || echo FAIL-shot0
+          ls -l shots
+          pip install --quiet websocket-client || echo FAIL-pip
+          if [ -n "$PID" ]; then timeout 30 adb forward tcp:9222 localabstract:webview_devtools_remote_$PID || echo FAIL-forward; fi
           echo STAGE-python
-          python3 /tmp/yk_emu.py || echo PYTHON-FAILED
+          timeout 420 python3 /tmp/yk_emu.py || echo PYTHON-FAILED
           echo STAGE-done
           ls -l shots
           SHEOF
@@ -143,6 +147,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="emu-shots-${{ github.run_number }}"
+          find shots -type f -size 0 -delete 2>/dev/null || true
           ls -l shots 2>&1 || true
           if ls shots/*.png >/dev/null 2>&1; then
             gh release create "$TAG" shots/*.png --repo "${{ github.repository }}" --title "Emulator shots run ${{ github.run_number }}" --notes "tag ${{ inputs.tag }}" --prerelease
