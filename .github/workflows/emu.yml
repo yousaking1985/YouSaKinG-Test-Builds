@@ -37,7 +37,7 @@ jobs:
               open('shots/'+name,'wb').write(adb('exec-out','screencap','-p'))
               print('shot', name)
           tg=None
-          for _ in range(40):
+          for _ in range(150):
               try:
                   d=json.load(urllib.request.urlopen('http://127.0.0.1:9222/json'))
                   ps=[t for t in d if t.get('type')=='page']
@@ -100,9 +100,12 @@ jobs:
           ls -l out
           timeout 300 adb install -r out/*.apk || echo FAIL-install
           timeout 30 adb shell pm list packages | grep -i yousaking || true
+          timeout 30 adb shell pm grant com.YouSaKinG.app.test android.permission.POST_NOTIFICATIONS || true
           timeout 60 adb shell am start -n com.YouSaKinG.app.test/com.YouSaKinG.app.MainActivity || echo FAIL-am-start
           echo STAGE-launched
           sleep 12
+          timeout 20 adb shell input keyevent 4 || true
+          sleep 2
           PID=$(timeout 30 adb shell pidof com.YouSaKinG.app.test | tr -d '\r')
           echo "PID=$PID"
           mkdir -p shots
