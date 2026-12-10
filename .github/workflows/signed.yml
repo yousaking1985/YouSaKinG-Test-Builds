@@ -916,68 +916,68 @@ jobs:
           assert s.count(b_old) == 1, ('tick anchor', s.count(b_old))
           s = s.replace(b_old, b_new, 1)
           sheet = r'''<script id="yk-sheetfast-js">(function(){
- if(window.__ykSF)return; window.__ykSF=1;
- var MS=250,MSQ=210; /* library 221px/250ms=0.884 px/ms; queue 185px/210ms=0.881 px/ms */
- var st=document.createElement('style'); st.id='yk-sheetfast-css';
- st.textContent='html[data-yklibsheet="1"] #yk-rescard{transition:top '+MS+'ms ease}';
- document.head.appendChild(st);
- function sheetEl(){return document.getElementById('yk-rescard')}
- function qEl(){var c=document.querySelectorAll('#t-play>.card');return c[1]||null}
- var dragging=false;
- /* both sheets: bottom glued to the nav bar, only the top edge moves */
- function glue(el){
-  var nav=document.querySelector('nav'); if(!el||!nav)return;
-  var nh=Math.round(nav.getBoundingClientRect().height); if(!nh)return;
-  var qfixed=(el===qEl())?(document.documentElement.dataset.yksheet==='1'&&getComputedStyle(el).position==='fixed'):true;
-  if(!qfixed){
-   if(el.__ykGlued){['bottom','height','max-height','margin-bottom'].forEach(function(k){if(el.style.getPropertyPriority(k)==='important')el.style.removeProperty(k)});var cv=el.style.getPropertyValue('transition');if(cv==='top '+MS+'ms ease'||cv==='top '+MSQ+'ms ease')el.style.removeProperty('transition');el.__ykGlued=0}
-   return;
-  }
-  el.__ykGlued=1;
-  var ms=(el===qEl())?MSQ:MS;
-  var tr=dragging?'none':('top '+ms+'ms ease');
-  if(el.style.getPropertyValue('transition')!==tr||el.style.getPropertyPriority('transition')){el.style.setProperty('transition',tr)}
-  var want=[['bottom',nh+'px'],['height','auto'],['max-height','none'],['margin-bottom','0px']];
-  for(var i=0;i<want.length;i++){
-   var k=want[i][0],v=want[i][1];
-   if(el.style.getPropertyValue(k)!==v||el.style.getPropertyPriority(k)!=='important'){el.style.setProperty(k,v,'important')}
-  }
- }
- function glueAll(){glue(sheetEl());glue(qEl())}
- function watch(el){if(!el||el.__ykW)return;el.__ykW=1;new MutationObserver(function(){glue(el)}).observe(el,{attributes:true,attributeFilter:['style']});glue(el)}
- function attach(){watch(sheetEl());watch(qEl())}
- setInterval(attach,200);attach();
- addEventListener('resize',glueAll);
- function isHandle(e){var t=e&&e.target;return !!(t&&t.closest&&(t.closest('#yk-qhandle')||t.closest('#qh')))}
- document.addEventListener('pointerdown',function(e){if(!isHandle(e))return;dragging=true;glue(qEl())},true);
- document.addEventListener('pointerup',function(){if(!dragging)return;dragging=false;glue(qEl())},true);
- document.addEventListener('pointercancel',function(){if(!dragging)return;dragging=false;glue(qEl())},true);
- /* yk-qback: same reset as the library - leave the tab and the sheet goes back to its default place */
- var tp=document.getElementById('t-play'),wasVis=false;
- function tpVis(){return !!tp&&!tp.hidden&&getComputedStyle(tp).display!=='none'}
- function back(){
-  if(!tp)return;
-  var v=tpVis();
-  if(wasVis&&!v){var q=qEl();if(q&&q.dataset.open==='1'&&window.ykSheet)window.ykSheet(0)}
-  wasVis=v;
- }
- new MutationObserver(back).observe(tp,{attributes:true,attributeFilter:['hidden','style','class']});
- setInterval(back,300);back();
- /* yk-libback: the library closes the moment its tab comes back, before the first frame is painted */
- var lp=document.getElementById('t-lib');
- function libBack(){
-  if(!lp||lp.hidden)return;
-  var r=sheetEl(),h=document.getElementById('yk-lhandle');
-  if(!r||!h||!lp.classList.contains('yk-big'))return;
-  r.style.setProperty('transition','none','important');
-  var o={bubbles:true,cancelable:true,clientY:500,clientX:100,pointerId:1,pointerType:'touch',isPrimary:true};
-  try{h.dispatchEvent(new PointerEvent('pointerdown',o));h.dispatchEvent(new PointerEvent('pointerup',o))}catch(_){}
-  if(lp.classList.contains('yk-big'))lp.classList.remove('yk-big');
-  r.offsetHeight;
-  r.style.setProperty('transition','top '+MS+'ms ease');
- }
- if(lp)new MutationObserver(libBack).observe(lp,{attributes:true,attributeFilter:['hidden']});
-})();</script>'''
+           if(window.__ykSF)return; window.__ykSF=1;
+           var MS=250,MSQ=210; /* library 221px/250ms=0.884 px/ms; queue 185px/210ms=0.881 px/ms */
+           var st=document.createElement('style'); st.id='yk-sheetfast-css';
+           st.textContent='html[data-yklibsheet="1"] #yk-rescard{transition:top '+MS+'ms ease}';
+           document.head.appendChild(st);
+           function sheetEl(){return document.getElementById('yk-rescard')}
+           function qEl(){var c=document.querySelectorAll('#t-play>.card');return c[1]||null}
+           var dragging=false;
+           /* both sheets: bottom glued to the nav bar, only the top edge moves */
+           function glue(el){
+            var nav=document.querySelector('nav'); if(!el||!nav)return;
+            var nh=Math.round(nav.getBoundingClientRect().height); if(!nh)return;
+            var qfixed=(el===qEl())?(document.documentElement.dataset.yksheet==='1'&&getComputedStyle(el).position==='fixed'):true;
+            if(!qfixed){
+             if(el.__ykGlued){['bottom','height','max-height','margin-bottom'].forEach(function(k){if(el.style.getPropertyPriority(k)==='important')el.style.removeProperty(k)});var cv=el.style.getPropertyValue('transition');if(cv==='top '+MS+'ms ease'||cv==='top '+MSQ+'ms ease')el.style.removeProperty('transition');el.__ykGlued=0}
+             return;
+            }
+            el.__ykGlued=1;
+            var ms=(el===qEl())?MSQ:MS;
+            var tr=dragging?'none':('top '+ms+'ms ease');
+            if(el.style.getPropertyValue('transition')!==tr||el.style.getPropertyPriority('transition')){el.style.setProperty('transition',tr)}
+            var want=[['bottom',nh+'px'],['height','auto'],['max-height','none'],['margin-bottom','0px']];
+            for(var i=0;i<want.length;i++){
+             var k=want[i][0],v=want[i][1];
+             if(el.style.getPropertyValue(k)!==v||el.style.getPropertyPriority(k)!=='important'){el.style.setProperty(k,v,'important')}
+            }
+           }
+           function glueAll(){glue(sheetEl());glue(qEl())}
+           function watch(el){if(!el||el.__ykW)return;el.__ykW=1;new MutationObserver(function(){glue(el)}).observe(el,{attributes:true,attributeFilter:['style']});glue(el)}
+           function attach(){watch(sheetEl());watch(qEl())}
+           setInterval(attach,200);attach();
+           addEventListener('resize',glueAll);
+           function isHandle(e){var t=e&&e.target;return !!(t&&t.closest&&(t.closest('#yk-qhandle')||t.closest('#qh')))}
+           document.addEventListener('pointerdown',function(e){if(!isHandle(e))return;dragging=true;glue(qEl())},true);
+           document.addEventListener('pointerup',function(){if(!dragging)return;dragging=false;glue(qEl())},true);
+           document.addEventListener('pointercancel',function(){if(!dragging)return;dragging=false;glue(qEl())},true);
+           /* yk-qback: same reset as the library - leave the tab and the sheet goes back to its default place */
+           var tp=document.getElementById('t-play'),wasVis=false;
+           function tpVis(){return !!tp&&!tp.hidden&&getComputedStyle(tp).display!=='none'}
+           function back(){
+            if(!tp)return;
+            var v=tpVis();
+            if(wasVis&&!v){var q=qEl();if(q&&q.dataset.open==='1'&&window.ykSheet)window.ykSheet(0)}
+            wasVis=v;
+           }
+           new MutationObserver(back).observe(tp,{attributes:true,attributeFilter:['hidden','style','class']});
+           setInterval(back,300);back();
+           /* yk-libback: the library closes the moment its tab comes back, before the first frame is painted */
+           var lp=document.getElementById('t-lib');
+           function libBack(){
+            if(!lp||lp.hidden)return;
+            var r=sheetEl(),h=document.getElementById('yk-lhandle');
+            if(!r||!h||!lp.classList.contains('yk-big'))return;
+            r.style.setProperty('transition','none','important');
+            var o={bubbles:true,cancelable:true,clientY:500,clientX:100,pointerId:1,pointerType:'touch',isPrimary:true};
+            try{h.dispatchEvent(new PointerEvent('pointerdown',o));h.dispatchEvent(new PointerEvent('pointerup',o))}catch(_){}
+            if(lp.classList.contains('yk-big'))lp.classList.remove('yk-big');
+            r.offsetHeight;
+            r.style.setProperty('transition','top '+MS+'ms ease');
+           }
+           if(lp)new MutationObserver(libBack).observe(lp,{attributes:true,attributeFilter:['hidden']});
+          })();</script>'''
           assert s.count('</body>') == 1
           s = s.replace('</body>', sheet + '\n</body>', 1)
           io.open(p, 'w', encoding='utf-8', newline='').write(s)
