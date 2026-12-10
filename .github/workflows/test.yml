@@ -1706,6 +1706,99 @@ jobs:
           print('freeze: gate first, heart budget 8, fit/upd gated and coalesced')
           PYV
           echo "freeze fixes applied"
+      - name: b581 row-only heart, lighter library open, fewer idle passes
+        run: |
+          cat > /tmp/fix5.py <<'PYEOF'
+          import io, sys
+
+          p = sys.argv[1]
+          h = io.open(p, encoding='utf-8', newline='').read()
+
+          def once(old, new, tag):
+              global h
+              n = h.count(old)
+              if n != 1:
+                  raise SystemExit('anchor %s found %d times' % (tag, n))
+              h = h.replace(old, new, 1)
+
+          # 1) heart tap: flip only the rows that show this song (was a full library re-render, ~450ms per tap)
+          once("function favT(s){if(s.online)return;const x=S(s);x.f=x.f?0:1;sv();favUI();renderLib()}",
+               "function favT(s){if(s.online)return;const x=S(s);x.f=x.f?0:1;sv();favUI();\n"
+               " if(lv==='fav'){renderLib();return}\n"
+               " var on=!!x.f,hit=0,lis=document.querySelectorAll('#list li');\n"
+               " for(var i=0;i<lis.length;i++){var li=lis[i];if(li.__ykS!==s)continue;\n"
+               "  var hb=li.querySelector('button.ykib-h');\n"
+               "  if(hb){hb.textContent=on?'\\u2665':'\\u2661';hb.classList.toggle('on',on);hb.style.setProperty('color',on?'var(--gb)':'var(--ink)','important');hit++}}\n"
+               " if(!hit)renderLib()}", 'favT')
+
+          # 2) rows remember their song, so the heart can find its own row
+          once("const li=document.createElement('li');if(q[qi]===s)li.className='cur';",
+               "const li=document.createElement('li');li.__ykS=s;if(q[qi]===s)li.className='cur';", 'rowid')
+
+          # 3) library open: the language walk only matters for English
+          once("function renderLib(){window.__ykBulk=1;try{return __ykRL0.apply(this,arguments)}finally{window.__ykBulk=0;try{walk(document.getElementById('list'))}catch(_){}}}",
+               "function renderLib(){window.__ykBulk=1;try{return __ykRL0.apply(this,arguments)}finally{window.__ykBulk=0;if(document.documentElement.lang==='en'){try{walk(document.getElementById('list'))}catch(_){}}}}", 'walk')
+
+          # 4) queue-number fit: only when the number or the width actually changed
+          once('function fit(){if(window.__ykScrolling)return;var qh=document.getElementById("qh");if(!qh)return;',
+               'function fit(force){if(window.__ykScrolling)return;var qh=document.getElementById("qh");if(!qh)return;\n'
+               '  var sig=(qh.textContent||"")+"|"+qh.clientWidth;if(!force||force.type){}else{force=0}\n'
+               '  if(!force&&sig===window.__ykFitSig)return;window.__ykFitSig=sig;', 'qfit')
+
+          # 5) library handle title/empty state: same idea, only when something changed
+          once('function upd(){if(window.__ykScrolling)return;var h=document.getElementById("yk-lhandle");if(!h)return;',
+               'function upd(force){if(window.__ykScrolling)return;var h=document.getElementById("yk-lhandle");if(!h)return;\n'
+               ' var _l=document.getElementById("list"),_b=document.querySelector("#sub button.on");\n'
+               ' var sig=(_l?_l.children.length:-1)+"|"+(_b?_b.getAttribute("data-v"):"")+"|"+document.documentElement.lang;\n'
+               ' if(force&&force.type)force=0;\n'
+               ' if(!force&&sig===window.__ykUpdSig)return;window.__ykUpdSig=sig;', 'lupd')
+
+          # 6) the radio/pads refresh ran on every mutation and every 800ms
+          once("function run(){mark();pads();radio()}",
+               "function run(){if(document.hidden)return;mark();pads();radio()}", 'run')
+          once("var t=null;function later(){clearTimeout(t);t=setTimeout(run,120)}",
+               "var t=null;function later(){clearTimeout(t);t=setTimeout(run,300)}", 'later')
+          once("setInterval(run,800);", "setInterval(run,1600);", 'runiv')
+
+
+          # 7) a big deferred heart pass runs in small chunks instead of one 250-600ms task
+          once(" function flush(){dt=null;var a=Array.from(dirty);dirty.clear();for(var i=0;i<a.length;i++){try{scan(a[i])}catch(e){}}}",
+               " function flush(){dt=null;var a=Array.from(dirty);dirty.clear();var B=12;\n"
+               "  for(var i=0;i<a.length;i++){try{scan(a[i])}catch(e){}\n"
+               "   if(i===B-1&&a.length>B){for(var j=i+1;j<a.length;j++)dirty.add(a[j]);dt=setTimeout(flush,0);break}}}", 'chunkflush')
+
+          io.open(p, 'w', encoding='utf-8').write(h)
+          print('fix5 applied to', p, len(h.encode()))
+          PYEOF
+          python3 /tmp/fix5.py src/app/src/main/assets/www/index.html
+          python3 - src/app/src/main/assets/www/playback-rows.js <<'PY2'
+          import io,sys
+          p=sys.argv[1]
+          s=io.open(p,encoding='utf-8',newline='').read()
+          old='setInterval(sync,300);sync();'
+          if s.count(old)!=1: raise SystemExit('playback interval anchor %d'%s.count(old))
+          s=s.replace(old,'setInterval(sync,900);sync();',1)
+          io.open(p,'w',encoding='utf-8').write(s)
+          print('playback sync 300 -> 900')
+          PY2
+          W=src/app/src/main/assets/www/index.html
+          grep -q 'li.__ykS=s;' $W || { echo 'b581: row id missing'; exit 1; }
+          grep -q 'if(lv===.fav.){renderLib();return}' $W || { echo 'b581: favT guard missing'; exit 1; }
+          grep -q "document.documentElement.lang==='en'" $W || { echo 'b581: walk gate missing'; exit 1; }
+          grep -q 'window.__ykFitSig' $W || { echo 'b581: fit signature missing'; exit 1; }
+          grep -q 'window.__ykUpdSig' $W || { echo 'b581: upd signature missing'; exit 1; }
+          grep -q 'setInterval(run,1600)' $W || { echo 'b581: run interval missing'; exit 1; }
+          grep -q 'var B=12;' $W || { echo 'b581: chunked flush missing'; exit 1; }
+          grep -q 'setInterval(sync,900)' src/app/src/main/assets/www/playback-rows.js || { echo 'b581: playback 900 missing'; exit 1; }
+          python3 - "$W" <<'PYV'
+          import io,sys
+          h=io.open(sys.argv[1],encoding='utf-8').read()
+          if h.count('function favT(s)')!=1: raise SystemExit('b581: favT duplicated')
+          i=h.index('function favT(s)');
+          if 'renderLib()' in h[i:i+700] and h.index('if(lv===\'fav\')',i)>i+700: raise SystemExit('b581: favT still re-renders')
+          print('b581 fixes present')
+          PYV
+          echo 'b581 applied'
       - name: TEST ONLY - WebView debugging (must not exist in an official build)
         run: |
           M=src/app/src/main/java/com/YouSaKinG/app/MainActivity.java
