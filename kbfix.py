@@ -16,23 +16,6 @@ adopt the new height as the base so the bar sits on the screen edge again.
 Nothing else changes.
 """
 import hashlib, io, os, sys
-"""kbfix.py: the bottom bar must never be parked off the screen by a height change.
-
-The 5.0 keyboard script (yk-kb) remembers the tallest viewport height it has ever
-seen (base) and, whenever the current height is more than 120 px shorter, treats
-the difference as an on-screen keyboard and moves the bar down by that much so the
-keyboard covers it.  On a tablet - or any large screen - the same shrink happens
-with no keyboard involved: rotating portrait -> landscape, split screen, a taskbar
-or system-bar change.  The bar is then parked hundreds of pixels below the bottom
-edge, so the five tabs stop responding while the rest of the app still works, and
-it stays there until the height comes back within 120 px of the old maximum (or an
-orientationchange event fires).
-
-Fix: only treat the shrink as a keyboard while a text field is focused; otherwise
-adopt the new height as the base so the bar sits on the screen edge again.
-Nothing else changes.
-"""
-import hashlib, io, os, sys
 
 p = sys.argv[1]
 if os.path.isdir(p):
