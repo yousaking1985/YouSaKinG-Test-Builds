@@ -82,6 +82,72 @@ once("function closeRadio(){if(window.YK&&YK.radioStop)YK.radioStop();",
 once("a.pause();o.pause();YK.radioPlay(station);",
      "a.pause();o.pause();window.__ykRadioOn=1;setTimeout(function(){try{window.__ykRSread()}catch(_){}},0);YK.radioPlay(station);", 'radioPlay')
 
+# --- b592: cut the idle churn reported from the phone (no visual change) ---
+once("tick();setInterval(tick,400);addEventListener('resize',tick);addEventListener('scroll',tick,true);",
+     "tick();setInterval(tick,400);addEventListener('resize',tick);\n"
+     "var __rsp=0;function __rss(){if(__rsp)return;__rsp=1;requestAnimationFrame(function(){__rsp=0;tick()})}\n"
+     "addEventListener('scroll',__rss,true);", 'rsrch-scroll')
+
+once("var n=nav();if(n)document.documentElement.style.setProperty('--yk-rbot',Math.round(window.innerHeight-n.top+8)+'px');",
+     "var n=nav();if(n){var v=Math.round(window.innerHeight-n.top+8)+'px';\n"
+     " if(v!==document.documentElement.style.getPropertyValue('--yk-rbot'))document.documentElement.style.setProperty('--yk-rbot',v)}", 'rsrch-var')
+
+once("new MutationObserver(function(){if(l.hidden)return;var r=sheet();if(!r)return;r.style.transition='none';lf();r.offsetHeight;r.style.transition=''})",
+     "new MutationObserver(function(){if(l.hidden)return;if(window.__ykLfQ)return;window.__ykLfQ=1;requestAnimationFrame(function(){window.__ykLfQ=0;try{if(l.hidden)return;var r=sheet();if(!r)return;r.style.transition='none';lf();r.offsetHeight;r.style.transition=''}catch(_){}})})", 'libsheet')
+
+once("var now=!window.__ykScrolling,budget=8;",
+     "var now=!window.__ykScrolling,budget=4;if(document.hidden)return;", 'heart-budget')
+
+once(" var t=null;function later(){clearTimeout(t);t=setTimeout(fit,120)}",
+     " var t=null;function later(){clearTimeout(t);t=setTimeout(fit,120)}\n"
+     " var __f9sig='';function fitg(){var c=document.getElementById('t-lib');var s=(c?c.className+'|'+c.style.maxHeight+'|'+c.offsetHeight+'|'+window.innerHeight:'none');if(s===__f9sig)return;__f9sig=s;fit()}", 'fit900')
+
+once(" setInterval(fit,900);", " setInterval(fitg,900);", 'fit900-iv')
+
+# --- b592 continued: yk57.js fit loops, dots.js churn, equalizer build ---
+NL = chr(10)
+yk57p = ROOT + '/src/app/src/main/assets/www/yk57.js'
+yy = io.open(yk57p, encoding='utf-8', newline='').read()
+def yonce(old, new, tag):
+    global yy
+    n = yy.count(old)
+    if n != 1:
+        raise SystemExit('anchor %s found %d' % (tag, n))
+    yy = yy.replace(old, new, 1)
+
+yonce("t.style.height=Math.max(200,nt-top-8)+'px'}" + NL + "addEventListener('resize',fit);setInterval(fit,500);fit();",
+      "var __h=Math.max(200,nt-top-8)+'px';if(t.style.height!==__h)t.style.height=__h}" + NL + "addEventListener('resize',fit);setInterval(fit,500);fit();", 'ykfit3')
+yonce("b=p.getBoundingClientRect();x.style.top='0px'}", "b=p.getBoundingClientRect();if(x.style.top!=='0px')x.style.top='0px'}", 'ykfit4a')
+yonce("setInterval(fit,150);", "setInterval(fit,600);", 'ykfit4iv')
+yonce("d.style.setProperty('--yk-rbh',Math.round(box-sh-2)+'px');}",
+      "var __v=Math.round(box-sh-2)+'px';if(d.style.getPropertyValue('--yk-rbh')!==__v)d.style.setProperty('--yk-rbh',__v);}", 'ykfit1')
+io.open(yk57p, 'w', encoding='utf-8', newline='').write(yy)
+print('yk57: fit guards in')
+
+dp = ROOT + '/src/app/src/main/assets/www/dots.js'
+dd = io.open(dp, encoding='utf-8', newline='').read()
+old_d = "restore();apply();setInterval(apply,900);setInterval(popup,300);"
+new_d = ("restore();setTimeout(apply,700);var __dsig='';" + NL +
+ "setInterval(function(){var n=document.querySelectorAll('#r-stations .station').length+':'+document.querySelectorAll('#r-stations>details.radio-category').length;"
+ "if(n!==__dsig){__dsig=n;apply()}},900);setInterval(popup,300);")
+if dd.count(old_d) != 1:
+    raise SystemExit('anchor dots init found %d' % dd.count(old_d))
+dd = dd.replace(old_d, new_d, 1)
+io.open(dp, 'w', encoding='utf-8', newline='').write(dd)
+print('dots: deferred + guarded')
+
+bands_old = "const bandsEl=$('bands');" + NL + "F.forEach((f,i)=>{"
+if h.count(bands_old) != 1:
+    print('BANDS ANCHOR MISS count=%d' % h.count(bands_old))
+else:
+    h = h.replace(bands_old, "const bandsEl=$('bands');" + NL + "function __ykBands(){" + NL + "F.forEach((f,i)=>{", 1)
+    bands_tail = "  d.querySelector('input').addEventListener('input',e=>{gains[i]=+e.target.value;apply()});" + NL + "});"
+    if h.count(bands_tail) == 1:
+        h = h.replace(bands_tail, bands_tail + NL + "}" + NL + "setTimeout(__ykBands,900);document.addEventListener('click',function(){setTimeout(__ykBands,0)},{once:true});", 1)
+        print('bands deferred')
+    else:
+        print('BANDS TAIL MISS count=%d' % h.count(bands_tail))
+
 io.open(p, 'w', encoding='utf-8', newline='').write(h)
 print('fix6 applied to', p, len(h.encode()))
 
