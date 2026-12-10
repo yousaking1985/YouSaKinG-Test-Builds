@@ -1799,6 +1799,16 @@ jobs:
           print('b581 fixes present')
           PYV
           echo 'b581 applied'
+      - name: b587 bridge cache and watchdog, lighter idle passes, dlog without commit
+        run: |
+          python3 .github/fix6.py .
+          W=src/app/src/main/assets/www/index.html
+          M=src/app/src/main/java/com/YouSaKinG/app/MainActivity.java
+          grep -q 'id="yk-bridge-js"' $W || { echo 'b587: bridge script missing'; exit 1; }
+          grep -q '__ykBridgeStats' $W || { echo 'b587: watchdog missing'; exit 1; }
+          grep -q 'window.__ykRSget' src/app/src/main/assets/www/playback-rows.js || { echo 'b587: playback still calls the bridge'; exit 1; }
+          grep -q 'sb.toString()).apply();' $M || { echo 'b587: dlog still commits'; exit 1; }
+          echo 'b587 applied'
       - name: TEST ONLY - WebView debugging (must not exist in an official build)
         run: |
           M=src/app/src/main/java/com/YouSaKinG/app/MainActivity.java
