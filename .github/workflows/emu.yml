@@ -78,6 +78,7 @@ jobs:
           ws.close()
           PYEOF
           cat > /tmp/yk_run.sh <<'SHEOF'
+          exec < /dev/null
           set -x
           adb wait-for-device
           adb shell wm size 1080x2460
@@ -87,7 +88,8 @@ jobs:
           adb shell getprop ro.build.version.release
           adb shell dumpsys webviewupdate | grep -i -A3 'Current WebView package' | head -6
           adb install -r out/*.apk
-          adb shell monkey -p com.YouSaKinG.app.test -c android.intent.category.LAUNCHER 1
+          adb shell am start -n com.YouSaKinG.app.test/com.YouSaKinG.app.MainActivity || true
+          echo STAGE-launched
           sleep 12
           adb shell pidof com.YouSaKinG.app.test
           mkdir -p shots
@@ -95,7 +97,9 @@ jobs:
           PID=$(adb shell pidof com.YouSaKinG.app.test | tr -d '\r')
           adb forward tcp:9222 localabstract:webview_devtools_remote_$PID
           adb exec-out screencap -p > shots/00-launch.png
-          python3 /tmp/yk_emu.py
+          echo STAGE-python
+          python3 /tmp/yk_emu.py || echo PYTHON-FAILED
+          echo STAGE-done
           ls -l shots
           SHEOF
           chmod +x /tmp/yk_run.sh
