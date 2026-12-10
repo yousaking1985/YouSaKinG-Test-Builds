@@ -614,22 +614,22 @@ jobs:
           echo "theme default verified"
           python3 - <<'PYBOOT'
           # -*- coding: utf-8 -*-
-          import io, sys
-
+          import io, re, sys
           p = 'src/app/src/main/assets/www/index.html'
           t = io.open(p, encoding='utf-8').read()
-          OLD = "dbop('getAll').then(async r=>{lib=r.map(s=>({...s,title:s.title||clean(s.name),artist:s.artist||'\u063a\u064a\u0631 \u0645\u0639\u0631\u0648\u0641',album:s.album||'\u063a\u064a\u0631 \u0645\u0639\u0631\u0648\u0641',added:s.added||0}));await cleanLib();renderLib();resumeLast();fixTags();}).catch(renderLib).finally(()=>{window.ykReady=true;try{YK.restored()}catch(_){}});"
-          NEW = ("dbop('getAll').then(function(r){lib=r.map(s=>({...s,title:s.title||clean(s.name),artist:s.artist||'\u063a\u064a\u0631 \u0645\u0639\u0631\u0648\u0641',album:s.album||'\u063a\u064a\u0631 \u0645\u0639\u0631\u0648\u0641',added:s.added||0}));"
-                 "return Promise.race([Promise.resolve().then(cleanLib).catch(function(){}),new Promise(function(res){setTimeout(res,800)})])})"
-                 ".then(function(){if(done){try{renderLib()}catch(_){}}else{clearTimeout(guard);fin()}try{resumeLast()}catch(_){}try{fixTags()}catch(_){}})"
-                 ".catch(function(){clearTimeout(guard);fin()});})();")
-          PRE = "  (function(){var done=false,guard=setTimeout(fin,2000);function fin(){if(done)return;done=true;try{renderLib()}catch(_){}try{window.ykReady=true}catch(_){}try{YK.restored()}catch(_){}} "
-          if t.count(OLD) != 1:
-              sys.exit('boot: anchor %d' % t.count(OLD))
-          t = t.replace(OLD, PRE + NEW, 1)
+          pat = re.compile(r"^  dbop\('getAll'\)\.then\(async r=>.*catch\(_\)\{\}\}\);$", re.M)
+          hits = pat.findall(t)
+          if len(hits) != 1:
+              sys.exit('boot: anchor %d' % len(hits))
+          PRE = "  (function(){var g=setTimeout(fin,2000);function fin(){try{renderLib()}catch(_){}try{window.ykReady=true}catch(_){}try{YK.restored()}catch(_){}} Promise.resolve("
+          POST = ").then(function(){clearTimeout(g)}).catch(function(){});})();"
+          new = PRE + hits[0].strip()[:-1] + POST
+          t = pat.sub(lambda _: new, t, count=1)
           io.open(p, 'w', encoding='utf-8', newline='').write(t)
-          print('boot: library load gives up after 2s and the app keeps running')
+          print('boot: 2s guard so the app opens even if the library load hangs')
           PYBOOT
+          grep -q 'var g=setTimeout(fin,2000)' src/app/src/main/assets/www/index.html || { echo "boot guard did not apply"; exit 1; }
+          echo "boot guard verified"
           grep -q 'var done=false,guard=setTimeout(fin,2000)' src/app/src/main/assets/www/index.html || { echo "boot guard did not apply"; exit 1; }
           echo "boot guard verified"
           python3 - <<'PY33'
