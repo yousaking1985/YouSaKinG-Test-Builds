@@ -1857,6 +1857,12 @@ jobs:
             ('qline-gate', "setInterval(fix,500)", "setInterval(function(){if(window.__ykScrolling)return;fix()},500)"),
             ('libsheet-gate', "setInterval(function(){if(!window.__lfT){window.__lfT=1;}lf()},300)",
              "setInterval(function(){if(window.__ykScrolling)return;if(!window.__lfT){window.__lfT=1;}lf()},300)"),
+            ('cap-gate', "function f(){var s=document.getElementById('yk-stk'),b=document.querySelector('#q-library-pane .q-library');if(!s)return;var sb=s.getBoundingClientRect().bottom;",
+             "function f(force){var s=document.getElementById('yk-stk'),b=document.querySelector('#q-library-pane .q-library');if(!s)return;var __sg=(window.scrollY||document.documentElement.scrollTop||0)+'|'+innerHeight+'|'+innerWidth+'|'+(b?1:0)+'|'+(b&&b.closest('[hidden]')?1:0)+'|'+(document.getElementById('q-library-pane')?1:0);if(!force&&__sg===window.__ykCapSig)return;window.__ykCapSig=__sg;var sb=s.getBoundingClientRect().bottom;"),
+            ('cap-click', "document.addEventListener('click',function(){setTimeout(f,50)},true);setInterval(f,300)",
+             "document.addEventListener('click',function(){setTimeout(function(){f(1)},50)},true);setInterval(f,300)"),
+            ('cap-lp', "if(!lp.hidden&&(window.scrollY||document.documentElement.scrollTop)>0)window.scrollTo(0,0);f()})",
+             "if(!lp.hidden&&(window.scrollY||document.documentElement.scrollTop)>0)window.scrollTo(0,0);f(1)})"),
           ])
           log+=patch('yk57.js',[
             ('sf-gate', "setInterval(sf,300);sf();wire()",
@@ -1869,6 +1875,10 @@ jobs:
              "if(tp)new MutationObserver(()=>{if(tp.hidden===__tpH)return;__tpH=tp.hidden;if(tp.hidden)return;if(window.__ykTpQ)return;window.__ykTpQ=1;requestAnimationFrame(function(){window.__ykTpQ=0;if(window.ykFit)window.ykFit();"),
             ('tp-raf-close', "}else sf()}).observe(tp,", "}else sf()})}).observe(tp,"),
           ])
+            ('sf-gate', "function sf(){if(document.documentElement.dataset.yksheet!=='1')return;",
+             "function sf(){if(document.documentElement.dataset.yksheet!=='1')return;\n var __q0=document.querySelector('#t-play>.card:nth-child(2)'),__tp=document.getElementById('t-play');\n var __sg=[innerWidth,innerHeight,(window.visualViewport?Math.round(visualViewport.height):0),document.documentElement.dataset.yksheet||'',document.documentElement.dataset.ykstop||'0',document.documentElement.lang||'',document.documentElement.dataset.theme||'',document.documentElement.dataset.skin||'',__q0?(__q0.dataset.open||'0'):'-',__tp&&__tp.hidden?1:0].join('|');\n if(!(__q0&&__q0.dataset.open==='1')&&__sg===window.__ykSfSig&&Date.now()-(window.__ykSfT||0)<4000)return;\n window.__ykSfSig=__sg;window.__ykSfT=Date.now();"),
+            ('onl-observe', "new MutationObserver(sch).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','class','open']});",
+             "new MutationObserver(sch).observe(document.getElementById('t-online')||document.getElementById('onl')||document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','class','open']});"),
           log+=patch('dots.js',[
             ('dots-gate', "if(n!==__dsig){__dsig=n;apply()}},900)",
              "if(window.__ykScrolling)return;if(n!==__dsig){__dsig=n;apply()}},900)"),
@@ -1876,6 +1886,9 @@ jobs:
           print('scrollfix',' '.join(log))
           PYSCROLL
           grep -q "#r-stations .fav-heart" src/app/src/main/assets/www/index.html || { echo "heart-narrow not applied"; exit 1; }
+          grep -q "__ykSfSig" src/app/src/main/assets/www/yk57.js || { echo "sf-gate not applied"; exit 1; }
+          grep -q "getElementById('t-online')||document.getElementById('onl')" src/app/src/main/assets/www/yk57.js || { echo "onl-observe not applied"; exit 1; }
+          grep -q "__ykCapSig" src/app/src/main/assets/www/index.html || { echo "cap-gate not applied"; exit 1; }
           grep -q "__ykPfitSig" src/app/src/main/assets/www/yk57.js || { echo "fit-sig not applied"; exit 1; }
           grep -q "__ykTpQ" src/app/src/main/assets/www/yk57.js || { echo "tp-raf not applied"; exit 1; }
           node --check src/app/src/main/assets/www/yk57.js && echo "yk57 syntax ok"
