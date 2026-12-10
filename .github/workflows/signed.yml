@@ -552,7 +552,7 @@ jobs:
 
           NEW = """const ykp=btn('▶',function(e){if(e&&e.stopPropagation)e.stopPropagation();pldClose();q=l.slice();go(i)});ykp.setAttribute('aria-label','تشغيل');ykp.className='ykib ykib-p';ykp.style.setProperty('color','var(--gb)','important');const hb=btn(isF(s)?'♥':'♡',function(e){if(e&&e.stopPropagation)e.stopPropagation();pldClose();favT(s)});hb.setAttribute('aria-label','مفضلة');hb.className='ykib ykib-h';hb.style.setProperty('color',isF(s)?'var(--gb)':'var(--ink)','important');const yka=btn('+',function(e){if(e&&e.stopPropagation)e.stopPropagation();songPl(s)});yka.setAttribute('aria-label','إضافة لقايمة');yka.className='ykib ykib-a';yka.style.setProperty('color','var(--ink)','important');li.append(n,ykp,hb,yka);ul.append(li);"""
 
-          CSS = """html body #list li{display:flex!important;align-items:center!important;gap:4px!important;margin-inline-end:-10px!important;padding-inline-end:10px!important}html body #t-lib#t-lib #list#list li>.n{flex:1 1 auto!important;min-width:0!important}html body #t-lib#t-lib #list#list li .n b{text-overflow:clip!important}html body #t-lib#t-lib #list#list li>.ykib{flex:0 0 auto!important;width:28px!important;height:28px!important;min-width:28px!important;min-height:28px!important;padding:0!important;margin:0!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;font-size:16px!important;line-height:1!important;border-radius:10px!important;background:transparent!important;border:0!important;box-shadow:none!important;transition:transform .08s ease,background .08s ease,box-shadow .08s ease!important}html body #t-lib#t-lib #list#list li>.ykib-a{font-size:18px!important;font-weight:700!important}html body #t-lib#t-lib #list#list li>.ykib:last-child{margin-inline-end:-10px!important}html body #t-lib#t-lib #list#list li>.ykib:active{background:rgba(0,0,0,.055)!important;box-shadow:0 0 0 5px rgba(0,0,0,.045)!important;transform:scale(.94)!important}"""
+          CSS = """html body #list li{display:flex!important;align-items:center!important;gap:4px!important;margin-inline-end:-10px!important;padding-inline-end:10px!important}html body #t-lib#t-lib #list#list li>.n{flex:1 1 auto!important;min-width:0!important}html body #t-lib#t-lib #list#list li>.n>b{text-overflow:ellipsis!important}html body #t-lib#t-lib #list#list li>.ykib{flex:0 0 auto!important;width:28px!important;height:28px!important;min-width:28px!important;min-height:28px!important;padding:0!important;margin:0!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;font-size:16px!important;line-height:1!important;border-radius:10px!important;background:transparent!important;border:0!important;box-shadow:none!important;transition:transform .08s ease,background .08s ease,box-shadow .08s ease!important}html body #t-lib#t-lib #list#list li>.ykib-a{font-size:18px!important;font-weight:700!important}html body #t-lib#t-lib #list#list li>.ykib:last-child{margin-inline-end:-10px!important}html body #t-lib#t-lib #list#list li>.ykib:active{background:rgba(0,0,0,.055)!important;box-shadow:0 0 0 5px rgba(0,0,0,.045)!important;transform:scale(.94)!important}"""
 
           def main():
               p = 'src/app/src/main/assets/www/index.html'
@@ -577,66 +577,6 @@ jobs:
           grep -q 'margin-inline-end:-10px' src/app/src/main/assets/www/index.html || { echo "missing margin-inline-end:-10px"; exit 1; }
           grep -q 'songPl(s)});' src/app/src/main/assets/www/index.html || { echo "missing songPl(s)});"; exit 1; }
           echo "rowbtns3c verified: heart, play, add on every row"
-          python3 - <<'PYSHEETCLIP'
-          # -*- coding: utf-8 -*-
-          import io, sys
-
-          p = 'src/app/src/main/assets/www/index.html'
-          t = io.open(p, encoding='utf-8').read()
-          if 'id="yk-sheetclip"' in t:
-              sys.exit('sheetclip: already applied')
-          CSS = ('html body #t-lib #yk-rescard{overflow-x:hidden!important;background-clip:padding-box!important}'
-                 'html body #t-lib#t-lib #list#list li{margin-inline-end:0!important;padding-inline-end:0!important}'
-                 'html body #t-lib #yk-lhandle{z-index:60!important;isolation:isolate!important;background-color:var(--card,#201b3f)!important}'
-                 'html body .card:has(#ql){overflow:hidden!important}'
-                 'html body #list .n b,html body #ql .n b{overscroll-behavior:none!important}'
-                 )
-          if t.count('</body>') != 1:
-              sys.exit('sheetclip: body anchor %d' % t.count('</body>'))
-          t = t.replace('</body>', '<style id="yk-sheetclip">' + CSS + '</style></body>', 1)
-          io.open(p, 'w', encoding='utf-8', newline='').write(t)
-          print('sheetclip: scrolled rows stay inside the sheet box, header paints above them')
-          PYSHEETCLIP
-          grep -q 'id="yk-sheetclip"' src/app/src/main/assets/www/index.html || { echo "sheetclip did not apply"; exit 1; }
-          echo "sheetclip verified"
-          python3 - <<'PYTHEME'
-          # -*- coding: utf-8 -*-
-          import io, sys
-
-          p = 'src/app/src/main/assets/www/index.html'
-          t = io.open(p, encoding='utf-8').read()
-          OLD = "try{var t=JSON.parse(localStorage.getItem('yk-th')||'{}'),d=document.documentElement;"
-          NEW = ("try{var d=document.documentElement;"
-                 "if(!localStorage.getItem('yk-th')){localStorage.setItem('yk-th',JSON.stringify({c:'#D5FE00',m:'black'}));localStorage.setItem('yk-skin','1');}"
-                 "var t=JSON.parse(localStorage.getItem('yk-th')||'{}');")
-          if t.count(OLD) != 1:
-              sys.exit('theme: head anchor %d' % t.count(OLD))
-          t = t.replace(OLD, NEW, 1)
-          io.open(p, 'w', encoding='utf-8', newline='').write(t)
-          print('theme: a fresh install boots Pro + YouSa lime + square, set before the first paint')
-          PYTHEME
-          grep -q "JSON.stringify({c:'#D5FE00',m:'black'})" src/app/src/main/assets/www/index.html || { echo "theme default did not apply"; exit 1; }
-          echo "theme default verified"
-          python3 - <<'PYBOOT'
-          # -*- coding: utf-8 -*-
-          import io, re, sys
-          p = 'src/app/src/main/assets/www/index.html'
-          t = io.open(p, encoding='utf-8').read()
-          pat = re.compile(r"^  dbop\('getAll'\)\.then\(async r=>.*catch\(_\)\{\}\}\);$", re.M)
-          hits = pat.findall(t)
-          if len(hits) != 1:
-              sys.exit('boot: anchor %d' % len(hits))
-          PRE = "  (function(){var g=setTimeout(fin,2000);function fin(){try{renderLib()}catch(_){}try{window.ykReady=true}catch(_){}try{YK.restored()}catch(_){}} Promise.resolve("
-          POST = ").then(function(){clearTimeout(g)}).catch(function(){});})();"
-          new = PRE + hits[0].strip()[:-1] + POST
-          t = pat.sub(lambda _: new, t, count=1)
-          io.open(p, 'w', encoding='utf-8', newline='').write(t)
-          print('boot: 2s guard so the app opens even if the library load hangs')
-          PYBOOT
-          grep -q 'var g=setTimeout(fin,2000)' src/app/src/main/assets/www/index.html || { echo "boot guard did not apply"; exit 1; }
-          echo "boot guard verified"
-          grep -q 'var done=false,guard=setTimeout(fin,2000)' src/app/src/main/assets/www/index.html || { echo "boot guard did not apply"; exit 1; }
-          echo "boot guard verified"
           python3 - <<'PY33'
           # -*- coding: utf-8 -*-
           import io, sys
@@ -1055,6 +995,35 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Cheap row render and lazy tag fix
+        run: |
+          python3 - <<'PYCAP'
+          # -*- coding: utf-8 -*-
+          import io, sys, base64
+          p='src/app/src/main/assets/www/index.html'
+          t=io.open(p,encoding='utf-8').read()
+          if 'window.__ykBulk' in t: sys.exit('caps already present')
+          OBS_OLD=base64.b64decode("bmV3IE11dGF0aW9uT2JzZXJ2ZXIobXM9Pm1zLmZvckVhY2gobT0+e2lmKG0udHlwZT09PSdjaGFyYWN0ZXJEYXRhJyl2dChtLnRhcmdldCk7ZWxzZSBpZihtLnR5cGU9PT0nYXR0cmlidXRlcycpdmEobS50YXJnZXQpO2Vsc2UgbS5hZGRlZE5vZGVzLmZvckVhY2goeD0+e2lmKHgubm9kZVR5cGU9PT0zfHx4Lm5vZGVUeXBlPT09MSl3YWxrKHgpfSl9KSkub2JzZXJ2ZShkb2N1bWVudC5ib2R5LHtzdWJ0cmVlOnRydWUsY2hpbGRMaXN0OnRydWUsY2hhcmFjdGVyRGF0YTp0cnVlLGF0dHJpYnV0ZXM6dHJ1ZSxhdHRyaWJ1dGVGaWx0ZXI6QVR9KTs=").decode("utf-8")
+          OBS_NEW=base64.b64decode("bmV3IE11dGF0aW9uT2JzZXJ2ZXIoZnVuY3Rpb24obXMpe2lmKHdpbmRvdy5fX3lrQnVsaylyZXR1cm47dHJ5e2NsZWFyVGltZW91dCh3aW5kb3cuX195a01UKTt3aW5kb3cuX195a01UPXNldFRpbWVvdXQoZnVuY3Rpb24oKXt2YXIgbj0wO21zLmZvckVhY2goZnVuY3Rpb24obSl7aWYobj49MTUwKXJldHVybjtuKys7aWYobS50eXBlPT09J2NoYXJhY3RlckRhdGEnKXZ0KG0udGFyZ2V0KTtlbHNlIGlmKG0udHlwZT09PSdhdHRyaWJ1dGVzJyl2YShtLnRhcmdldCk7ZWxzZSBtLmFkZGVkTm9kZXMuZm9yRWFjaChmdW5jdGlvbih4KXtpZih4Lm5vZGVUeXBlPT09Myl3YWxrKHgpO2Vsc2UgaWYoeC5ub2RlVHlwZT09PTEpe2lmKHgucXVlcnlTZWxlY3RvckFsbCgnKicpLmxlbmd0aD4yNTApcmV0dXJuO3dhbGsoeCl9fSl9KX0sMTUwKX1jYXRjaChfKXt9fSkub2JzZXJ2ZShkb2N1bWVudC5ib2R5LHtzdWJ0cmVlOnRydWUsY2hpbGRMaXN0OnRydWUsY2hhcmFjdGVyRGF0YTp0cnVlLGF0dHJpYnV0ZXM6dHJ1ZSxhdHRyaWJ1dGVGaWx0ZXI6QVR9KTs=").decode("utf-8")
+          TR_OLD=base64.b64decode("ZnVuY3Rpb24gdHIocyxhdCl7").decode("utf-8")
+          TR_NEW=base64.b64decode("dmFyIF9feWtUckM9bmV3IE1hcCgpO2Z1bmN0aW9uIHRyKHMsYXQpe3RyeXtpZighYXQmJl9feWtUckMuaGFzKHMpKXJldHVybiBfX3lrVHJDLmdldChzKX1jYXRjaChfKXt9dmFyIF9fcj1fX3lrVHIwKHMsYXQpO3RyeXtpZighYXQpe2lmKF9feWtUckMuc2l6ZT40MDAwKV9feWtUckMuY2xlYXIoKTtfX3lrVHJDLnNldChzLF9fcil9fWNhdGNoKF8pe31yZXR1cm4gX19yfQpmdW5jdGlvbiBfX3lrVHIwKHMsYXQpew==").decode("utf-8")
+          RL_OLD=base64.b64decode("ZnVuY3Rpb24gcmVuZGVyTGliKCl7").decode("utf-8")
+          RL_NEW=base64.b64decode("ZnVuY3Rpb24gcmVuZGVyTGliKCl7d2luZG93Ll9feWtCdWxrPTE7dHJ5e3JldHVybiBfX3lrUkwwLmFwcGx5KHRoaXMsYXJndW1lbnRzKX1maW5hbGx5e3dpbmRvdy5fX3lrQnVsaz0wO3RyeXt3YWxrKGRvY3VtZW50LmdldEVsZW1lbnRCeUlkKCdsaXN0JykpfWNhdGNoKF8pe319fQpmdW5jdGlvbiBfX3lrUkwwKCl7").decode("utf-8")
+          BOOT=base64.b64decode("YXN5bmMgZnVuY3Rpb24gY2xlYW5MaWIoKXs=").decode("utf-8")
+          FIX_NEW=base64.b64decode("d2luZG93LmZpeFRhZ3M9KGFzeW5jIGZ1bmN0aW9uKCl7dHJ5e3ZhciBiYWQ9L1tcdTMwNDAtXHUzMGZmXHUzNDAwLVx1OWZmZlx1YWMwMC1cdWQ3YWZdfFtcdTAwQzAtXHUwMEZGXXszLH0vO3ZhciB1bD1kb2N1bWVudC5nZXRFbGVtZW50QnlJZCgnbGlzdCcpO2lmKCF1bClyZXR1cm47dmFyIG5hbWVzPXt9O1tdLnNsaWNlLmNhbGwodWwuY2hpbGRyZW4pLnNsaWNlKDAsNjApLmZvckVhY2goZnVuY3Rpb24obGkpe3ZhciBuPWxpLnF1ZXJ5U2VsZWN0b3IoJy5uJyk7aWYobiYmbi50ZXh0Q29udGVudCluYW1lc1tuLnRleHRDb250ZW50LnRyaW0oKV09MX0pO3ZhciBkb25lPTA7Zm9yKHZhciBpPTA7aTxsaWIubGVuZ3RoJiZkb25lPDI1O2krKyl7dmFyIHM9bGliW2ldO2lmKCFzfHxzLnR2PT09Mnx8KCFzLmJsb2ImJiFzLnVyaSkpY29udGludWU7aWYoIShuYW1lc1tzLnRpdGxlXXx8bmFtZXNbcy5uYW1lXSkpY29udGludWU7aWYoIShiYWQudGVzdChzLnRpdGxlKXx8YmFkLnRlc3Qocy5hcnRpc3QpfHxiYWQudGVzdChzLmFsYnVtKSkpY29udGludWU7ZG9uZSsrO3RyeXt2YXIgdD1hd2FpdCB0YWdzKHMuYmxvYnx8bGlua0ZpbGUoe3VyaTpzLnVyaSxzaXplOnMuc2l6ZX0pKTt2YXIgbnQ9dC50aXRsZXx8cy50aXRsZSxuYT10LmFydGlzdHx8cy5hcnRpc3Qsbmw9dC5hbGJ1bXx8cy5hbGJ1bTtpZihudCE9PXMudGl0bGV8fG5hIT09cy5hcnRpc3R8fG5sIT09cy5hbGJ1bSl7cy50aXRsZT1udDtzLmFydGlzdD1uYTtzLmFsYnVtPW5sfXMudHY9Mjthd2FpdCBkYm9wKCdwdXQnLHMsMSl9Y2F0Y2goXyl7fX19Y2F0Y2goXyl7fX0pOwo=").decode("utf-8")
+          for nm,a in [('obs',OBS_OLD),('tr',TR_OLD),('rl',RL_OLD),('boot',BOOT)]:
+              if t.count(a)!=1: sys.exit('anchor %s %d' % (nm,t.count(a)))
+          t=t.replace(OBS_OLD,OBS_NEW,1)
+          t=t.replace(TR_OLD,TR_NEW,1)
+          t=t.replace(RL_OLD,RL_NEW,1)
+          t=t.replace(BOOT,FIX_NEW+BOOT,1)
+          io.open(p,'w',encoding='utf-8',newline='').write(t)
+          print('caps applied', len(t))
+          PYCAP
+          grep -q 'window.__ykBulk' src/app/src/main/assets/www/index.html || { echo "bulk flag missing"; exit 1; }
+          grep -q '__ykTrC' src/app/src/main/assets/www/index.html || { echo "tr cache missing"; exit 1; }
+          grep -q 'window.fixTags=(async function()' src/app/src/main/assets/www/index.html || { echo "lazy fixTags missing"; exit 1; }
+          echo "caps verified"
       - name: Build and sign
         working-directory: src
         env:
