@@ -11,7 +11,7 @@ jobs:
     permissions:
       contents: write
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - name: Enable KVM
         run: |
@@ -248,9 +248,13 @@ jobs:
           exec < /dev/null
           set +e
           set -x
-          adb wait-for-device || echo NO-DEVICE
+          echo "START $(date -u +%T)"
           mkdir -p shots
-          ( sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg ) > /tmp/apt.log 2>&1 || echo APT-FAILED
+          timeout 600 adb wait-for-device || echo NO-DEVICE
+          echo "DEVICE-UP $(date -u +%T)"
+          adb exec-out screencap -p > shots/00-device.png || echo FAIL-SHOT0
+          timeout 300 bash -c 'sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg' > /tmp/apt.log 2>&1 || echo APT-FAILED
+          echo "APT-DONE $(date -u +%T)"
           if command -v ffmpeg >/dev/null; then
             ffmpeg -hide_banner -loglevel error -f lavfi -i "sine=frequency=440:duration=6" -ac 1 -ar 22050 -q:a 9 /tmp/t1.mp3 -y
             ffmpeg -hide_banner -loglevel error -f lavfi -i "sine=frequency=660:duration=6" -ac 1 -ar 22050 -q:a 9 /tmp/t2.mp3 -y
@@ -265,13 +269,18 @@ jobs:
           adb push /tmp/t1.mp3 /tmp/t2.mp3 /tmp/t3.mp3 /sdcard/Music/ || echo FAIL-PUSH
           adb shell ls -l /sdcard/Music || true
           for f in t1 t2 t3; do adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Music/$f.mp3 > /dev/null || true; done
+          echo "PUSH-DONE $(date -u +%T)"
           python3 -m pip install -q websocket-client || echo PIP-FAILED
+          echo "PIP-DONE $(date -u +%T)"
           timeout 300 adb install -r out/*.apk || echo FAIL-INSTALL
+          echo "INSTALL-DONE $(date -u +%T)"
           adb shell pm grant com.YouSaKinG.app.test android.permission.POST_NOTIFICATIONS || true
           adb shell am start -n com.YouSaKinG.app.test/com.YouSaKinG.app.MainActivity || echo FAIL-START
-          sleep 12
-          adb exec-out screencap -p > shots/00-boot.png || echo FAIL-SHOT0
-          timeout 480 python3 /tmp/yk_saf.py || echo PYTHON-FAILED
+          echo "APP-STARTED $(date -u +%T)"
+          sleep 15
+          adb exec-out screencap -p > shots/00-app.png || echo FAIL-SHOT0
+          timeout 600 python3 /tmp/yk_saf.py || echo PYTHON-FAILED
+          echo "PY-DONE $(date -u +%T)"
           adb exec-out screencap -p > shots/99-final.png || echo FAIL-SHOT99
           adb logcat -d -v brief > /tmp/logcat.txt || true
           grep -iE "Uncaught|TypeError|CONSOLE" /tmp/logcat.txt | tail -30 || echo NO-JS-ERRORS-IN-LOGCAT
@@ -312,4 +321,8 @@ jobs:
           shopt -s nullglob
           FILES=(shots/*.png)
           echo "shots: ${#FILES[@]}"
-          gh release create "$TAG" "${FILES[@]}" /tmp/emu3.txt --repo "${{ github.repository }}" --title "Emulator real-songs run ${{ github.run_number }}" --notes "$(tail -c 3000 /tmp/emu3.txt)" --prerelease || echo RELEASE-FAILED
+          if [ ${#FILES[@]} -gt 0 ]; then
+            gh release create "$TAG" "${FILES[@]}" /tmp/emu3.txt --repo "${{ github.repository }}" --title "Emulator real-songs run ${{ github.run_number }}" --notes "$(tail -c 3000 /tmp/emu3.txt)" --prerelease || echo RELEASE-FAILED
+          else
+            gh release create "$TAG" /tmp/emu3.txt --repo "${{ github.repository }}" --title "Emulator real-songs run ${{ github.run_number }} (log only)" --notes "$(tail -c 3000 /tmp/emu3.txt)" --prerelease || echo RELEASE-FAILED
+          fi
