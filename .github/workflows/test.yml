@@ -1332,26 +1332,33 @@ jobs:
           grep -q 'yk-diag2box' src/app/src/main/assets/www/index.html || { echo "panel missing"; exit 1; }
           grep -q 'yk-diag2end' src/app/src/main/assets/www/index.html || { echo "end marker missing"; exit 1; }
           echo "diag panel verified"
-      - name: Cap the walker and lazy tag fix
+      - name: Cheap row render and lazy tag fix
         run: |
           python3 - <<'PYCAP'
           # -*- coding: utf-8 -*-
           import io, sys, base64
           p='src/app/src/main/assets/www/index.html'
           t=io.open(p,encoding='utf-8').read()
-          if 'window.__ykMT' in t: sys.exit('caps already present')
+          if 'window.__ykBulk' in t: sys.exit('caps already present')
           OBS_OLD=base64.b64decode("bmV3IE11dGF0aW9uT2JzZXJ2ZXIobXM9Pm1zLmZvckVhY2gobT0+e2lmKG0udHlwZT09PSdjaGFyYWN0ZXJEYXRhJyl2dChtLnRhcmdldCk7ZWxzZSBpZihtLnR5cGU9PT0nYXR0cmlidXRlcycpdmEobS50YXJnZXQpO2Vsc2UgbS5hZGRlZE5vZGVzLmZvckVhY2goeD0+e2lmKHgubm9kZVR5cGU9PT0zfHx4Lm5vZGVUeXBlPT09MSl3YWxrKHgpfSl9KSkub2JzZXJ2ZShkb2N1bWVudC5ib2R5LHtzdWJ0cmVlOnRydWUsY2hpbGRMaXN0OnRydWUsY2hhcmFjdGVyRGF0YTp0cnVlLGF0dHJpYnV0ZXM6dHJ1ZSxhdHRyaWJ1dGVGaWx0ZXI6QVR9KTs=").decode("utf-8")
-          OBS_NEW=base64.b64decode("bmV3IE11dGF0aW9uT2JzZXJ2ZXIoZnVuY3Rpb24obXMpe3RyeXtjbGVhclRpbWVvdXQod2luZG93Ll9feWtNVCk7d2luZG93Ll9feWtNVD1zZXRUaW1lb3V0KGZ1bmN0aW9uKCl7dmFyIG49MDttcy5mb3JFYWNoKGZ1bmN0aW9uKG0pe2lmKG4+PTE1MClyZXR1cm47bisrO2lmKG0udHlwZT09PSdjaGFyYWN0ZXJEYXRhJyl2dChtLnRhcmdldCk7ZWxzZSBpZihtLnR5cGU9PT0nYXR0cmlidXRlcycpdmEobS50YXJnZXQpO2Vsc2UgbS5hZGRlZE5vZGVzLmZvckVhY2goZnVuY3Rpb24oeCl7aWYoeC5ub2RlVHlwZT09PTMpd2Fsayh4KTtlbHNlIGlmKHgubm9kZVR5cGU9PT0xKXtpZih4LnF1ZXJ5U2VsZWN0b3JBbGwoJyonKS5sZW5ndGg+MjUwKXJldHVybjt3YWxrKHgpfX0pfSl9LDE1MCl9Y2F0Y2goXyl7fX0pLm9ic2VydmUoZG9jdW1lbnQuYm9keSx7c3VidHJlZTp0cnVlLGNoaWxkTGlzdDp0cnVlLGNoYXJhY3RlckRhdGE6dHJ1ZSxhdHRyaWJ1dGVzOnRydWUsYXR0cmlidXRlRmlsdGVyOkFUfSk7").decode("utf-8")
+          OBS_NEW=base64.b64decode("bmV3IE11dGF0aW9uT2JzZXJ2ZXIoZnVuY3Rpb24obXMpe2lmKHdpbmRvdy5fX3lrQnVsaylyZXR1cm47dHJ5e2NsZWFyVGltZW91dCh3aW5kb3cuX195a01UKTt3aW5kb3cuX195a01UPXNldFRpbWVvdXQoZnVuY3Rpb24oKXt2YXIgbj0wO21zLmZvckVhY2goZnVuY3Rpb24obSl7aWYobj49MTUwKXJldHVybjtuKys7aWYobS50eXBlPT09J2NoYXJhY3RlckRhdGEnKXZ0KG0udGFyZ2V0KTtlbHNlIGlmKG0udHlwZT09PSdhdHRyaWJ1dGVzJyl2YShtLnRhcmdldCk7ZWxzZSBtLmFkZGVkTm9kZXMuZm9yRWFjaChmdW5jdGlvbih4KXtpZih4Lm5vZGVUeXBlPT09Myl3YWxrKHgpO2Vsc2UgaWYoeC5ub2RlVHlwZT09PTEpe2lmKHgucXVlcnlTZWxlY3RvckFsbCgnKicpLmxlbmd0aD4yNTApcmV0dXJuO3dhbGsoeCl9fSl9KX0sMTUwKX1jYXRjaChfKXt9fSkub2JzZXJ2ZShkb2N1bWVudC5ib2R5LHtzdWJ0cmVlOnRydWUsY2hpbGRMaXN0OnRydWUsY2hhcmFjdGVyRGF0YTp0cnVlLGF0dHJpYnV0ZXM6dHJ1ZSxhdHRyaWJ1dGVGaWx0ZXI6QVR9KTs=").decode("utf-8")
+          TR_OLD=base64.b64decode("ZnVuY3Rpb24gdHIocyxhdCl7").decode("utf-8")
+          TR_NEW=base64.b64decode("dmFyIF9feWtUckM9bmV3IE1hcCgpO2Z1bmN0aW9uIHRyKHMsYXQpe3RyeXtpZighYXQmJl9feWtUckMuaGFzKHMpKXJldHVybiBfX3lrVHJDLmdldChzKX1jYXRjaChfKXt9dmFyIF9fcj1fX3lrVHIwKHMsYXQpO3RyeXtpZighYXQpe2lmKF9feWtUckMuc2l6ZT40MDAwKV9feWtUckMuY2xlYXIoKTtfX3lrVHJDLnNldChzLF9fcil9fWNhdGNoKF8pe31yZXR1cm4gX19yfQpmdW5jdGlvbiBfX3lrVHIwKHMsYXQpew==").decode("utf-8")
+          RL_OLD=base64.b64decode("ZnVuY3Rpb24gcmVuZGVyTGliKCl7").decode("utf-8")
+          RL_NEW=base64.b64decode("ZnVuY3Rpb24gcmVuZGVyTGliKCl7d2luZG93Ll9feWtCdWxrPTE7dHJ5e3JldHVybiBfX3lrUkwwLmFwcGx5KHRoaXMsYXJndW1lbnRzKX1maW5hbGx5e3dpbmRvdy5fX3lrQnVsaz0wO3RyeXt3YWxrKGRvY3VtZW50LmdldEVsZW1lbnRCeUlkKCdsaXN0JykpfWNhdGNoKF8pe319fQpmdW5jdGlvbiBfX3lrUkwwKCl7").decode("utf-8")
+          BOOT=base64.b64decode("dmFyIGc9c2V0VGltZW91dChmaW4sMjAwMCk7").decode("utf-8")
           FIX_NEW=base64.b64decode("d2luZG93LmZpeFRhZ3M9KGFzeW5jIGZ1bmN0aW9uKCl7dHJ5e3ZhciBiYWQ9L1tcdTMwNDAtXHUzMGZmXHUzNDAwLVx1OWZmZlx1YWMwMC1cdWQ3YWZdfFtcdTAwQzAtXHUwMEZGXXszLH0vO3ZhciB1bD1kb2N1bWVudC5nZXRFbGVtZW50QnlJZCgnbGlzdCcpO2lmKCF1bClyZXR1cm47dmFyIG5hbWVzPXt9O1tdLnNsaWNlLmNhbGwodWwuY2hpbGRyZW4pLnNsaWNlKDAsNjApLmZvckVhY2goZnVuY3Rpb24obGkpe3ZhciBuPWxpLnF1ZXJ5U2VsZWN0b3IoJy5uJyk7aWYobiYmbi50ZXh0Q29udGVudCluYW1lc1tuLnRleHRDb250ZW50LnRyaW0oKV09MX0pO3ZhciBkb25lPTA7Zm9yKHZhciBpPTA7aTxsaWIubGVuZ3RoJiZkb25lPDI1O2krKyl7dmFyIHM9bGliW2ldO2lmKCFzfHxzLnR2PT09Mnx8KCFzLmJsb2ImJiFzLnVyaSkpY29udGludWU7aWYoIShuYW1lc1tzLnRpdGxlXXx8bmFtZXNbcy5uYW1lXSkpY29udGludWU7aWYoIShiYWQudGVzdChzLnRpdGxlKXx8YmFkLnRlc3Qocy5hcnRpc3QpfHxiYWQudGVzdChzLmFsYnVtKSkpY29udGludWU7ZG9uZSsrO3RyeXt2YXIgdD1hd2FpdCB0YWdzKHMuYmxvYnx8bGlua0ZpbGUoe3VyaTpzLnVyaSxzaXplOnMuc2l6ZX0pKTt2YXIgbnQ9dC50aXRsZXx8cy50aXRsZSxuYT10LmFydGlzdHx8cy5hcnRpc3Qsbmw9dC5hbGJ1bXx8cy5hbGJ1bTtpZihudCE9PXMudGl0bGV8fG5hIT09cy5hcnRpc3R8fG5sIT09cy5hbGJ1bSl7cy50aXRsZT1udDtzLmFydGlzdD1uYTtzLmFsYnVtPW5sfXMudHY9Mjthd2FpdCBkYm9wKCdwdXQnLHMsMSl9Y2F0Y2goXyl7fX19Y2F0Y2goXyl7fX0pOwo=").decode("utf-8")
-          BOOT=base64.b64decode("ICAoZnVuY3Rpb24oKXt2YXIgZz1zZXRUaW1lb3V0KGZpbiwyMDAwKTs=").decode("utf-8")
-          if t.count(OBS_OLD)!=1: sys.exit('obs anchor %d' % t.count(OBS_OLD))
+          for nm,a in [('obs',OBS_OLD),('tr',TR_OLD),('rl',RL_OLD),('boot',BOOT)]:
+              if t.count(a)!=1: sys.exit('anchor %s %%d' %% (nm,t.count(a)))
           t=t.replace(OBS_OLD,OBS_NEW,1)
-          if t.count(BOOT)!=1: sys.exit('boot anchor %d' % t.count(BOOT))
+          t=t.replace(TR_OLD,TR_NEW,1)
+          t=t.replace(RL_OLD,RL_NEW,1)
           t=t.replace(BOOT,FIX_NEW+BOOT,1)
           io.open(p,'w',encoding='utf-8',newline='').write(t)
-          print('caps applied: walker throttled, fixTags visible-only', len(t))
+          print('caps applied', len(t))
           PYCAP
-          grep -q 'window.__ykMT' src/app/src/main/assets/www/index.html || { echo "walker cap missing"; exit 1; }
+          grep -q 'window.__ykBulk' src/app/src/main/assets/www/index.html || { echo "bulk flag missing"; exit 1; }
+          grep -q '__ykTrC' src/app/src/main/assets/www/index.html || { echo "tr cache missing"; exit 1; }
           grep -q 'window.fixTags=(async function()' src/app/src/main/assets/www/index.html || { echo "lazy fixTags missing"; exit 1; }
           echo "caps verified"
       - name: Build
