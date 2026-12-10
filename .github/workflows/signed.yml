@@ -1066,6 +1066,29 @@ jobs:
           grep -q 'overscroll-behavior-y:contain!important' $W || { echo "overscroll rule missing"; exit 1; }
           test "$(md5sum < $W | cut -d' ' -f1)" = "886a024301beb3115aad533e7e0e2aef" || { echo "index.html after the fixes is not the expected file: $(md5sum < $W)"; exit 1; }
           echo "sheet fixes applied: index.html $(md5sum < $W | cut -d' ' -f1) size $(wc -c < $W)"
+      - name: Library sheet gap fix (page lock + sheet top from the card)
+        run: |
+          W=src/app/src/main/assets/www/index.html
+          python3 - "$W" <<'PYGAP'
+          import io, sys, base64
+          P = sys.argv[1]
+          s = io.open(P, encoding='utf-8').read()
+          if 'function ykPageLock' in s:
+              print('gap fix already applied'); raise SystemExit(0)
+          NEWJS = base64.b64decode("PHNjcmlwdCBpZD0ieWstbGlic2hlZXQtanMiPihmdW5jdGlvbigpewogZG9jdW1lbnQuZG9jdW1lbnRFbGVtZW50LmRhdGFzZXQueWtsaWJzaGVldD0nMSc7CiB2YXIgc3JjaD1kb2N1bWVudC5nZXRFbGVtZW50QnlJZCgncScpOwogZnVuY3Rpb24gdHlwaW5nKCl7cmV0dXJuICEhc3JjaCYmZG9jdW1lbnQuYWN0aXZlRWxlbWVudD09PXNyY2h9CiBmdW5jdGlvbiByZWxlYXNlKCl7aWYoIXR5cGluZygpKXJldHVybjt0cnl7c3JjaC5ibHVyKCl9Y2F0Y2goXyl7fQogIGlmKGRvY3VtZW50LmFjdGl2ZUVsZW1lbnQ9PT1zcmNoKXt0cnl7ZG9jdW1lbnQuYm9keS5zZXRBdHRyaWJ1dGUoJ3RhYmluZGV4JywnLTEnKTtkb2N1bWVudC5ib2R5LmZvY3VzKCk7ZG9jdW1lbnQuYm9keS5yZW1vdmVBdHRyaWJ1dGUoJ3RhYmluZGV4Jyl9Y2F0Y2goXyl7fX19CiBmdW5jdGlvbiBzaHV0KCl7dmFyIGw9cGFuZSgpLHI9c2hlZXQoKTtpZighbHx8IXIpcmV0dXJuO2wuY2xhc3NMaXN0LnJlbW92ZSgneWstYmlnJyk7ci5zdHlsZS50cmFuc2l0aW9uPSdub25lJztsZigpO3Iub2Zmc2V0SGVpZ2h0O3Iuc3R5bGUudHJhbnNpdGlvbj0nJ30KIGZ1bmN0aW9uIHBhbmUoKXtyZXR1cm4gZG9jdW1lbnQuZ2V0RWxlbWVudEJ5SWQoJ3QtbGliJyl9CiBmdW5jdGlvbiBzaGVldCgpe3JldHVybiBkb2N1bWVudC5nZXRFbGVtZW50QnlJZCgneWstcmVzY2FyZCcpfQogZnVuY3Rpb24gdG9wQ2FyZCgpe3ZhciBsPXBhbmUoKTtpZighbClyZXR1cm4gbnVsbDt2YXIgY3M9bC5jaGlsZHJlbjtmb3IodmFyIGk9MDtpPGNzLmxlbmd0aDtpKyspe2lmKGNzW2ldLmNsYXNzTGlzdCYmY3NbaV0uY2xhc3NMaXN0LmNvbnRhaW5zKCdjYXJkJykmJmNzW2ldLmlkIT09J3lrLXJlc2NhcmQnKXJldHVybiBjc1tpXX1yZXR1cm4gbnVsbH0KIGZ1bmN0aW9uIHlrUGFnZUxvY2soKXt2YXIgbD1wYW5lKCk7dmFyIG9uPSEhbCYmIWwuaGlkZGVuO3RyeXt2YXIgSD1kb2N1bWVudC5kb2N1bWVudEVsZW1lbnQ7aWYoSC5jbGFzc0xpc3QuY29udGFpbnMoInlrLWxpYm9wZW4iKSE9PW9uKXtILmNsYXNzTGlzdC50b2dnbGUoInlrLWxpYm9wZW4iLG9uKTtpZihvbil3aW5kb3cuc2Nyb2xsVG8oMCwwKX19Y2F0Y2goXyl7fXRyeXt2YXIgbT1kb2N1bWVudC5xdWVyeVNlbGVjdG9yKCdtYWluJyk7aWYobSl7aWYobS5kYXRhc2V0LnlrcGI9PT11bmRlZmluZWQpbS5kYXRhc2V0LnlrcGI9bS5zdHlsZS5wYWRkaW5nQm90dG9tfHwnQCc7dmFyIHdhbnQ9b24/JzhweCc6KG0uZGF0YXNldC55a3BiPT09J0AnPycnOm0uZGF0YXNldC55a3BiKTtpZihtLnN0eWxlLnBhZGRpbmdCb3R0b20hPT13YW50KW0uc3R5bGUucGFkZGluZ0JvdHRvbT13YW50fXZhciBzZT1kb2N1bWVudC5zY3JvbGxpbmdFbGVtZW50O3ZhciBmaXRzPSFzZXx8c2Uuc2Nyb2xsSGVpZ2h0PD1zZS5jbGllbnRIZWlnaHQrMTt2YXIgdzI9KG9uJiZmaXRzKT8naGlkZGVuJzonJztpZihkb2N1bWVudC5kb2N1bWVudEVsZW1lbnQuc3R5bGUub3ZlcmZsb3chPT13Milkb2N1bWVudC5kb2N1bWVudEVsZW1lbnQuc3R5bGUub3ZlcmZsb3c9dzJ9Y2F0Y2goXyl7fX0KIGZ1bmN0aW9uIGxmKCl7CiAgeWtQYWdlTG9jaygpOwogIHZhciBsPXBhbmUoKSxyPXNoZWV0KCksYz10b3BDYXJkKCksbmF2PWRvY3VtZW50LnF1ZXJ5U2VsZWN0b3IoJ25hdicpOwogIGlmKGwmJmwuaGlkZGVuKXtpZih0eXBpbmcoKSlyZWxlYXNlKCk7cmV0dXJufQogIGlmKCFsfHwhcnx8IWN8fCFuYXYpcmV0dXJuOwogIGlmKHR5cGluZygpKWwuY2xhc3NMaXN0LnJlbW92ZSgneWstYmlnJyk7CiAgdmFyIGNyPWMuZ2V0Qm91bmRpbmdDbGllbnRSZWN0KCksbnI9bmF2LmdldEJvdW5kaW5nQ2xpZW50UmVjdCgpLGxyPWwuZ2V0Qm91bmRpbmdDbGllbnRSZWN0KCk7CiAgdmFyIGNsb3NlZFQ9TWF0aC5yb3VuZChjci5ib3R0b20pKzgsb3BlblQ9TWF0aC5yb3VuZChjci50b3ApOwogIHZhciB0PWwuY2xhc3NMaXN0LmNvbnRhaW5zKCd5ay1iaWcnKT9vcGVuVDpjbG9zZWRUOwogIHIuc3R5bGUubGVmdD1NYXRoLnJvdW5kKGNyLmxlZnQpKydweCc7ci5zdHlsZS53aWR0aD1NYXRoLnJvdW5kKGNyLndpZHRoKSsncHgnOwogIGwuc3R5bGUuaGVpZ2h0PU1hdGgubWF4KDIwMCxNYXRoLnJvdW5kKG5yLnRvcCktTWF0aC5yb3VuZChsci50b3ApKSsncHgnOwogIHIuc3R5bGUudG9wPXQrJ3B4JztyLnN0eWxlLmhlaWdodD1NYXRoLm1heCgxNjAsTWF0aC5yb3VuZChuci50b3ApLXQtOCkrJ3B4JzsKIH0KIHdpbmRvdy55a0xpYlNoZWV0PWxmOwogdmFyIGw9cGFuZSgpOwogaWYobCluZXcgTXV0YXRpb25PYnNlcnZlcihmdW5jdGlvbigpe2lmKGwuaGlkZGVuKXJldHVybjt2YXIgcj1zaGVldCgpO2lmKCFyKXJldHVybjtyLnN0eWxlLnRyYW5zaXRpb249J25vbmUnO2xmKCk7ci5vZmZzZXRIZWlnaHQ7ci5zdHlsZS50cmFuc2l0aW9uPScnfSkub2JzZXJ2ZShsLHthdHRyaWJ1dGVzOnRydWUsYXR0cmlidXRlRmlsdGVyOlsnaGlkZGVuJ119KTsKIGFkZEV2ZW50TGlzdGVuZXIoJ3Jlc2l6ZScsbGYpOwogZG9jdW1lbnQuYWRkRXZlbnRMaXN0ZW5lcignY2xpY2snLGZ1bmN0aW9uKCl7c2V0VGltZW91dChsZiw2MCl9LHRydWUpOwogZG9jdW1lbnQuYWRkRXZlbnRMaXN0ZW5lcignZm9jdXNpbicsZnVuY3Rpb24oZSl7aWYoZS50YXJnZXQmJmUudGFyZ2V0LmlkPT09J3EnKXNodXQoKX0sdHJ1ZSk7CiBkb2N1bWVudC5hZGRFdmVudExpc3RlbmVyKCdjbGljaycsZnVuY3Rpb24oZSl7aWYoIXR5cGluZygpKXJldHVybjt2YXIgbj1lLnRhcmdldDsKICBpZihuJiZuLmNsb3Nlc3QmJihuLmNsb3Nlc3QoJyNsaXN0IGxpJyl8fG4uY2xvc2VzdCgnbmF2Jyl8fG4uY2xvc2VzdCgnI3lrLWxoYW5kbGUnKSkpcmVsZWFzZSgpfSx0cnVlKTsKIHdpbmRvdy55a0xpYlJlbGVhc2U9cmVsZWFzZTsKIGlmKHdpbmRvdy52aXN1YWxWaWV3cG9ydCl7dmlzdWFsVmlld3BvcnQuYWRkRXZlbnRMaXN0ZW5lcigncmVzaXplJyxsZik7dmlzdWFsVmlld3BvcnQuYWRkRXZlbnRMaXN0ZW5lcignc2Nyb2xsJyxsZil9CiBhZGRFdmVudExpc3RlbmVyKCdvcmllbnRhdGlvbmNoYW5nZScsbGYpOwogc2V0SW50ZXJ2YWwoZnVuY3Rpb24oKXtpZighd2luZG93Ll9fbGZUKXt3aW5kb3cuX19sZlQ9MTt9bGYoKX0sMzAwKTtsZigpOwp9KSgpOzwvc2NyaXB0Pg==").decode('utf-8')
+          a = s.find('<script id="yk-libsheet-js">')
+          if a < 0: raise SystemExit('gap fix: libsheet block missing')
+          b = s.find('</script>', a)
+          if b < 0: raise SystemExit('gap fix: libsheet block not closed')
+          s = s[:a] + NEWJS + s[b+len('</script>'):]
+          io.open(P,'w',encoding='utf-8',newline='').write(s)
+          print('gap fix applied', len(s))
+          PYGAP
+          grep -q 'function ykPageLock' $W || { echo "page lock missing"; exit 1; }
+          grep -q 'openT=Math.round(cr.top)' $W || { echo "sheet top still from the pane"; exit 1; }
+          grep -q 'yk-libopen' $W || { echo "libopen class missing"; exit 1; }
+          echo "gap fix verified: $(grep -c ykPageLock $W) page-lock refs, sheet top from the card"
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
