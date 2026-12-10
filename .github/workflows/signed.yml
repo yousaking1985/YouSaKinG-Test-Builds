@@ -988,6 +988,84 @@ jobs:
           cp /tmp/o539/index.html "$W/index.html"
           echo "web = published 5.3.9 index.html + the two sheet changes, md5 $(md5sum < "$W/index.html" | cut -d' ' -f1) size $(wc -c < "$W/index.html")"
           test "$(md5sum < "$W/index.html" | cut -d' ' -f1)" = "377b3f2a5fccd2bf4e2daa9b902753ea" || { echo "the web file is not the expected one"; exit 1; }
+      - name: Sheet geometry and the two invisible fixes (b552/b554/b555)
+        run: |
+          W=src/app/src/main/assets/www/index.html
+          python3 - "$W" <<'PYOFF'
+          import io, sys
+          P = sys.argv[1]
+          s = io.open(P, encoding='utf-8').read()
+          if 'id="yk-off542-js"' in s:
+              print('already applied'); raise SystemExit(0)
+
+          GUARD = '''<script id="yk-b555-js">(function(){try{
+            if(window.__ykPlayerOnly)return; window.__ykPlayerOnly=1;
+            var o=window.setInterval;
+            window.setInterval=function(fn,ms){
+              if(typeof fn==='function'&&ms===600&&fn.name==='upd'){
+                var g=function(){
+                  var pl=document.getElementById('t-play');
+                  if(document.hidden||(pl&&pl.hidden))return;
+                  return fn.apply(this,arguments);
+                };
+                return o(g,ms);
+              }
+              return o.apply(this,arguments);
+            };
+          }catch(_){}})();</script>'''
+
+          CSS = '''<style id="yk-off542-css">
+          html body #yk-rescard{padding-top:0!important}
+          html body #t-lib #yk-lhandle{height:48.4px!important;flex:0 0 48.4px!important;margin-top:0!important;margin-bottom:0!important}
+          html body #t-lib #yk-lhandle::after{top:27.2px!important}
+          html body #t-lib #yk-ltitle{top:17px!important;height:22.4px!important;line-height:22.4px!important}
+          html[data-yklibsheet="1"] #yk-rescard #list{margin-top:0!important}
+          html.yk-libopen,html.yk-libopen body{overscroll-behavior-y:contain!important}
+          </style>
+          '''
+
+          JS = '''<script id="yk-off542-js">(function(){
+          try{
+            var proto=Storage.prototype, orig=proto.setItem, last=0, pend=null;
+            proto.setItem=function(k,v){
+              if(k==='yk-dbg'){
+                var n=Date.now();
+                if(n-last<2000){pend=[k,v];return;}
+                last=n;pend=null;
+              }
+              return orig.apply(this,arguments);
+            };
+            function flush(){if(pend){try{orig.call(localStorage,pend[0],pend[1])}catch(_){}pend=null}}
+            try{document.addEventListener('visibilitychange',function(){if(document.hidden)flush()})}catch(_){}
+            try{addEventListener('pagehide',flush)}catch(_){}
+          }catch(_){}
+          try{
+            var sc=document.getElementById('statsc');
+            if(sc){Object.defineProperty(sc,'offsetHeight',{configurable:true,get:function(){return 1}});}
+          }catch(_){}
+          })();</script>'''
+
+          i = s.rfind('</head>')
+          if i < 0: raise SystemExit('FAIL: no </head>')
+          s = s[:i] + GUARD + s[i:]
+          j = s.rfind('</body>')
+          if j < 0: raise SystemExit('FAIL: no </body>')
+          s = s[:j] + CSS + JS + s[j:]
+          io.open(P, 'w', encoding='utf-8', newline='').write(s)
+          for m in ['id="yk-b555-js"', 'id="yk-off542-css"', 'id="yk-off542-js"', '__ykPlayerOnly',
+                    'height:48.4px!important', 'top:27.2px!important', 'overscroll-behavior-y:contain!important']:
+              if m not in s: raise SystemExit('FAIL verify: missing ' + m)
+          print('official production bundle applied and verified')
+          PYOFF
+          grep -q 'id="yk-off542-css"' $W || { echo "off542 css missing"; exit 1; }
+          grep -q 'id="yk-off542-js"' $W || { echo "off542 js missing"; exit 1; }
+          grep -q 'id="yk-b555-js"' $W || { echo "player-sync guard missing"; exit 1; }
+          grep -q 'height:48.4px!important' $W || { echo "handle height missing"; exit 1; }
+          grep -q 'top:27.2px!important' $W || { echo "pill position missing"; exit 1; }
+          grep -q 'html\[data-yklibsheet="1"\] #yk-rescard #list{margin-top:0!important}' $W || { echo "list gap missing"; exit 1; }
+          grep -q 'overscroll-behavior-y:contain!important' $W || { echo "overscroll rule missing"; exit 1; }
+          test "$(md5sum < $W | cut -d' ' -f1)" = "886a024301beb3115aad533e7e0e2aef" || { echo "index.html after the fixes is not the expected file: $(md5sum < $W)"; exit 1; }
+          echo "sheet fixes applied: index.html $(md5sum < $W | cut -d' ' -f1) size $(wc -c < $W)"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
