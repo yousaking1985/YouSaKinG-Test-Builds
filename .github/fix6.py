@@ -121,6 +121,13 @@ yonce("b=p.getBoundingClientRect();x.style.top='0px'}", "b=p.getBoundingClientRe
 yonce("setInterval(fit,150);", "setInterval(fit,600);", 'ykfit4iv')
 yonce("d.style.setProperty('--yk-rbh',Math.round(box-sh-2)+'px');}",
       "var __v=Math.round(box-sh-2)+'px';if(d.style.getPropertyValue('--yk-rbh')!==__v)d.style.setProperty('--yk-rbh',__v);}", 'ykfit1')
+yonce("function sched(){if(!raf)raf=requestAnimationFrame(fit)}",
+      "function sched(){var t=Date.now();if(window.__ykSchT&&t-window.__ykSchT<120)return;window.__ykSchT=t;if(!raf)raf=requestAnimationFrame(fit)}", 'yk-sched')
+yonce("function sch(){if(!q){q=1;requestAnimationFrame(fit)}}",
+      "function sch(){var t=Date.now();if(window.__ykSch2&&t-window.__ykSch2<120)return;window.__ykSch2=t;if(!q){q=1;requestAnimationFrame(fit)}}", 'yk-sch')
+
+yonce("if(tp)new MutationObserver(()=>{if(tp.hidden)return;",
+      "var __tpH=tp?tp.hidden:false;if(tp)new MutationObserver(()=>{if(tp.hidden===__tpH)return;__tpH=tp.hidden;if(tp.hidden)return;", 'tp-mo')
 io.open(yk57p, 'w', encoding='utf-8', newline='').write(yy)
 print('yk57: fit guards in')
 
@@ -147,6 +154,10 @@ else:
         print('bands deferred')
     else:
         print('BANDS TAIL MISS count=%d' % h.count(bands_tail))
+
+# --- b593: the t-play observer re-ran on every hidden write, and the sheet fits ran once per scroll event ---
+once("function __rss(){if(__rsp)return;__rsp=1;requestAnimationFrame(function(){__rsp=0;tick()})}",
+     "function __rss(){var t=Date.now();if(window.__ykRsT&&t-window.__ykRsT<100)return;window.__ykRsT=t;if(__rsp)return;__rsp=1;requestAnimationFrame(function(){__rsp=0;tick()})}", 'rsrch-gate')
 
 io.open(p, 'w', encoding='utf-8', newline='').write(h)
 print('fix6 applied to', p, len(h.encode()))
@@ -201,5 +212,53 @@ n = ms.count(old)
 if n != 1:
     raise SystemExit('anchor dlog commit found %d times' % n)
 ms = ms.replace(old, 'sp.edit().putString("log", sb.toString()).apply();', 1)
+
 io.open(mp, 'w', encoding='utf-8', newline='').write(ms)
 print('dlog: commit -> apply')
+
+# --- b593: YK.batState parked the bridge thread on a system binder call ---
+mp2 = ROOT + '/src/app/src/main/java/com/YouSaKinG/app/MainActivity.java'
+js = io.open(mp2, encoding='utf-8', newline='').read()
+old_bat = ("        @JavascriptInterface" + NL +
+ "        public boolean batState() {" + NL +
+ "            try {" + NL +
+ "                android.os.PowerManager pm = (android.os.PowerManager) getSystemService(android.content.Context.POWER_SERVICE);" + NL +
+ "                return pm != null && pm.isIgnoringBatteryOptimizations(getPackageName());" + NL +
+ "            } catch (Throwable t) {" + NL +
+ "                return false;" + NL +
+ "            }" + NL +
+ "        }")
+new_bat = ("        /* b593: isIgnoringBatteryOptimizations is a binder call into the system appops service; on a" + NL +
+ "           busy device it parks the single WebView bridge thread for seconds. Answer from a cache and" + NL +
+ "           refresh it on a background thread, so no JS call ever waits on the system. */" + NL +
+ "        private volatile int batCache = -1;" + NL +
+ "        private volatile long batAt = 0;" + NL +
+ "        private volatile boolean batBusy = false;" + NL + NL +
+ "        private void batRefresh() {" + NL +
+ "            if (batBusy) return;" + NL +
+ "            batBusy = true;" + NL +
+ "            new Thread(() -> {" + NL +
+ "                int v = 0;" + NL +
+ "                try {" + NL +
+ "                    android.os.PowerManager pm = (android.os.PowerManager) getSystemService(android.content.Context.POWER_SERVICE);" + NL +
+ "                    v = (pm != null && pm.isIgnoringBatteryOptimizations(getPackageName())) ? 1 : 0;" + NL +
+ "                } catch (Throwable t) {" + NL +
+ "                    v = 0;" + NL +
+ "                }" + NL +
+ "                batCache = v;" + NL +
+ "                batAt = System.currentTimeMillis();" + NL +
+ "                batBusy = false;" + NL +
+ "            }).start();" + NL +
+ "        }" + NL + NL +
+ "        @JavascriptInterface" + NL +
+ "        public boolean batState() {" + NL +
+ "            long now = System.currentTimeMillis();" + NL +
+ "            if (batCache < 0 || now - batAt > 15000) batRefresh();" + NL +
+ "            return batCache == 1;" + NL +
+ "        }")
+if js.count(old_bat) != 1:
+    raise SystemExit('anchor batState found %d' % js.count(old_bat))
+js = js.replace(old_bat, new_bat, 1)
+io.open(mp2, 'w', encoding='utf-8', newline='').write(js)
+print('batState: cached + background refresh')
+
