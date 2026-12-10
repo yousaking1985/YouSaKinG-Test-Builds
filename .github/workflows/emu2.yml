@@ -1,0 +1,174 @@
+name: Emulator real-songs check
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag that holds the APK
+        required: true
+        default: test-b594
+jobs:
+  emu:
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+      - name: Download the APK
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p out
+          gh release download "${{ inputs.tag }}" --repo "${{ github.repository }}" --pattern '*.apk' --dir out
+          ls -l out
+      - name: Write the check script
+        run: |
+          cat > /tmp/yk_real.py <<'PYEOF'
+          import json, subprocess, time, urllib.request, re
+          import websocket
+          def adb(*a):
+              return subprocess.run(['adb']+list(a), capture_output=True).stdout
+          def shot(name):
+              open('shots/'+name,'wb').write(adb('exec-out','screencap','-p'))
+              print('SHOT', name, flush=True)
+          def ui():
+              adb('shell','uiautomator','dump','/sdcard/ui.xml')
+              x=adb('shell','cat','/sdcard/ui.xml').decode('utf-8','replace')
+              return x
+          def tap_text(xml, words):
+              for w in words:
+                  for m in re.finditer(r'text="([^"]*)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml):
+                      if w in m.group(1):
+                          cx=(int(m.group(2))+int(m.group(4)))//2
+                          cy=(int(m.group(3))+int(m.group(5)))//2
+                          print('TAP', m.group(1), cx, cy, flush=True)
+                          adb('shell','input','tap',str(cx),str(cy))
+                          return True
+              return False
+          # --- devtools ---
+          tg=None
+          for _ in range(120):
+              try:
+                  d=json.load(urllib.request.urlopen('http://127.0.0.1:9222/json'))
+                  ps=[t for t in d if t.get('type')=='page']
+                  if ps: tg=ps[0]; break
+              except Exception: pass
+              time.sleep(0.5)
+          if not tg: raise SystemExit('NO-DEVTOOLS-TARGET')
+          ws=websocket.create_connection(tg['webSocketDebuggerUrl'], timeout=60)
+          mid=[0]; errs=[]
+          def ev(expr, wait=40):
+              mid[0]+=1; i=mid[0]
+              ws.send(json.dumps({'id':i,'method':'Runtime.evaluate','params':{'expression':expr,'returnByValue':True,'awaitPromise':True}}))
+              t0=time.time()
+              while time.time()-t0<wait:
+                  m=json.loads(ws.recv())
+                  if m.get('method')=='Runtime.exceptionThrown':
+                      errs.append(str(m['params'].get('exceptionDetails',{}).get('text'))+' '+str(m['params'].get('exceptionDetails',{}).get('exception',{}).get('description'))[:200])
+                  if m.get('id')==i:
+                      r=m.get('result',{})
+                      if 'exceptionDetails' in r:
+                          errs.append(str(r['exceptionDetails'].get('text'))+' @'+str(r['exceptionDetails'].get('lineNumber')))
+                          return 'EXC'
+                      return r.get('result',{}).get('value')
+              return 'TIMEOUT'
+          ws.send(json.dumps({'id':900,'method':'Runtime.enable'}))
+          time.sleep(1)
+          print('START-ERRORS', json.dumps(errs), flush=True)
+          print('DIR-BUTTON', ev("(function(){var b=document.getElementById('dir');return b?b.textContent.trim():'missing'})()"), flush=True)
+          shot('01-home.png')
+          print('CLICK-DIR', ev("(function(){var b=document.getElementById('dir');if(!b)return 'missing';b.click();return 'clicked'})()"), flush=True)
+          time.sleep(5)
+          x=ui(); print('SAF-TEXT', ' '.join(sorted(set(re.findall(r'text="([^"]{1,30})"', x)))[:40]), flush=True)
+          shot('02-picker.png')
+          tap_text(x, ['Music','الموسيقى','Downloads'])
+          time.sleep(3)
+          x=ui()
+          ok=tap_text(x, ['USE THIS FOLDER','استخدام هذا المجلد','Use this folder'])
+          print('PICK-FOLDER', ok, flush=True)
+          time.sleep(2)
+          x=ui(); tap_text(x, ['ALLOW','السماح'])
+          time.sleep(6)
+          x=ui(); tap_text(x, ['ALLOW','السماح'])
+          time.sleep(8)
+          shot('03-library.png')
+          print('ROWS', ev("(function(){try{return document.querySelectorAll('#q .q-surah,#list li').length}catch(e){return 'ERR'}})()"), flush=True)
+          print('COUNT', ev("(function(){try{return document.querySelector('#q-count')?document.querySelector('#q-count').textContent:'-'}catch(e){return 'ERR'}})()"), flush=True)
+          print('TAP-SONG', ev("(function(){try{var r=document.querySelector('#q .q-surah,#list li');if(!r)return 'no-row';r.click();return 'clicked'}catch(e){return 'ERR '+e}})()"), flush=True)
+          time.sleep(6)
+          shot('04-song.png')
+          print('PLAYING', ev("(function(){try{var a=document.querySelector('audio');return a?(a.paused?'paused':'playing')+' '+String(a.currentSrc).split('/').pop():'no-audio'}catch(e){return 'ERR'}})()"), flush=True)
+          print('ERRORS', json.dumps(errs), flush=True)
+          print('CU', ev("(function(){try{return JSON.stringify(window.__ykCU?window.__ykCU.tot():'none')}catch(e){return 'ERR'}})()"), flush=True)
+          ws.close()
+          PYEOF
+          cat > /tmp/yk_run2.sh <<'SHEOF'
+          exec < /dev/null
+          set -x
+          adb wait-for-device || echo NO-DEVICE
+          adb shell wm size 1080x2460 || true
+          adb shell wm density 480 || true
+          mkdir -p shots
+          ffmpeg -hide_banner -loglevel error -f lavfi -i "sine=frequency=440:duration=6" -ac 1 -ar 22050 -q:a 9 /tmp/t1.mp3 -y || echo FAIL-FF1
+          ffmpeg -hide_banner -loglevel error -f lavfi -i "sine=frequency=660:duration=6" -ac 1 -ar 22050 -q:a 9 /tmp/t2.mp3 -y || echo FAIL-FF2
+          ffmpeg -hide_banner -loglevel error -f lavfi -i "sine=frequency=880:duration=6" -ac 1 -ar 22050 -q:a 9 /tmp/t3.mp3 -y || echo FAIL-FF3
+          ls -l /tmp/t*.mp3
+          adb shell mkdir -p /sdcard/Music
+          adb push /tmp/t1.mp3 /tmp/t2.mp3 /tmp/t3.mp3 /sdcard/Music/ || echo FAIL-PUSH
+          adb shell ls -l /sdcard/Music
+          for f in t1 t2 t3; do adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Music/$f.mp3 || true; done
+          timeout 300 adb install -r out/*.apk || echo FAIL-INSTALL
+          adb shell pm grant com.YouSaKinG.app.test android.permission.POST_NOTIFICATIONS || true
+          adb shell am start -n com.YouSaKinG.app.test/com.YouSaKinG.app.MainActivity || echo FAIL-START
+          sleep 12
+          adb shell dumpsys window 2>/dev/null | grep -E 'mCurrentFocus' | head -2 || true
+          adb shell input tap 540 1230 || true
+          sleep 3
+          PID=$(adb shell pidof com.YouSaKinG.app.test | tr -d '\r')
+          echo "PID=$PID"
+          adb forward tcp:9222 localabstract:webview_devtools_remote_$PID || echo FAIL-FORWARD
+          curl -s --max-time 5 http://127.0.0.1:9222/json | head -c 200 || echo NO-DEVTOOLS
+          pip install --quiet websocket-client || true
+          timeout 420 python3 /tmp/yk_real.py || echo PYTHON-FAILED
+          adb logcat -d -v brief > /tmp/logcat.txt || true
+          grep -iE "Uncaught|TypeError|chromium.*(error|Error)" /tmp/logcat.txt | tail -40 || echo NO-JS-ERRORS-IN-LOGCAT
+          ls -l shots
+          SHEOF
+          chmod +x /tmp/yk_run2.sh
+          cat > /tmp/yk_wrap2.sh <<'WEOF'
+          bash /tmp/yk_run2.sh > /tmp/emu2.log 2>&1
+          echo "SCRIPT-EXIT=$?"
+          tail -c 6000 /tmp/emu2.log
+          WEOF
+          chmod +x /tmp/yk_wrap2.sh
+      - name: Boot Android 14 and check real songs
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          ram-size: 2048M
+          disable-animations: true
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: bash /tmp/yk_wrap2.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emulator-real-shots
+          path: shots/*.png
+          if-no-files-found: warn
+      - name: Publish shots and log as a pre-release
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="emu-real-${{ github.run_number }}"
+          cp /tmp/emu2.log /tmp/emu2.txt 2>/dev/null || true
+          gh release create "$TAG" shots/*.png /tmp/emu2.txt --repo "${{ github.repository }}" --title "Emulator real-songs run ${{ github.run_number }}" --notes "tag ${{ inputs.tag }}" --prerelease || echo RELEASE-FAILED
