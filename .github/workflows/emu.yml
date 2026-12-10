@@ -82,6 +82,7 @@ jobs:
           export SDK="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"
           export PATH="$SDK/platform-tools:$PATH"
           adb install -r out/*.apk
+          adb shell pm grant com.YouSaKinG.app.test android.permission.POST_NOTIFICATIONS || true
           adb shell monkey -p com.YouSaKinG.app.test -c android.intent.category.LAUNCHER 1
           sleep 10
           adb shell pidof com.YouSaKinG.app.test
@@ -96,6 +97,7 @@ jobs:
           echo "--- device ---"
           adb shell wm size; adb shell wm density
           adb shell dumpsys webviewupdate | grep -i -m2 'Current WebView package'
+          adb shell input keyevent KEYCODE_BACK || true
           adb forward tcp:9222 localabstract:webview_devtools_remote_$PID
           python3 - <<'PY'
           import json, subprocess, time, urllib.request
