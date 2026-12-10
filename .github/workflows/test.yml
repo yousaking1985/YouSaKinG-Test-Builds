@@ -1825,6 +1825,54 @@ jobs:
           PYW
           grep -q 'setWebContentsDebuggingEnabled(true)' "$M" || { echo "webview debugging not enabled"; exit 1; }
           echo "TEST-ONLY webview debugging enabled (never in an official build)"
+      - name: Scroll-path fixes (narrow observers, no scroll-path writes)
+        run: |
+          python3 - <<'PYSCROLL'
+          import io
+          W='src/app/src/main/assets/www/'
+          def rep(s,a,b,n=1):
+              c=s.count(a)
+              if c==0: return s,'SKIP'
+              if c!=n: raise SystemExit('anchor count %d for %r' % (c,a[:60]))
+              return s.replace(a,b),'OK'
+          p=W+'index.html'
+          s=io.open(p,encoding='utf-8').read(); log=[]
+          for name,a,b in [
+            ('heart-narrow',
+             "function mark(){var els=document.querySelectorAll('.fav-heart,button');",
+             "function mark(){var els=document.querySelectorAll('#r-stations .fav-heart,#r-stations button');"),
+            ('heart-scrollgate',
+             "function run(){if(document.hidden)return;mark();pads();radio()}",
+             "function run(){if(document.hidden||window.__ykScrolling)return;mark();pads();radio()}"),
+            ('heartall-flushgate',
+             "function flush(){dt=null;var a=Array.from(dirty);dirty.clear();var B=6;",
+             "function flush(){dt=null;if(window.__ykScrolling){dt=setTimeout(flush,150);return}var a=Array.from(dirty);dirty.clear();var B=6;"),
+            ('qcap-raf',
+             "window.addEventListener('scroll',f,{passive:true});window.addEventListener('resize',f);",
+             "var __ykq=0;window.addEventListener('scroll',function(){if(__ykq)return;__ykq=requestAnimationFrame(function(){__ykq=0;f()})},{passive:true});window.addEventListener('resize',f);"),
+            ('pcfix-noscrollwrite',
+             "window.addEventListener('scroll',z,{passive:true});if(tp)new MutationObserver(z).observe(tp,{attributes:true,attributeFilter:['hidden']});z()",
+             "if(tp)new MutationObserver(z).observe(tp,{attributes:true,attributeFilter:['hidden']});z()"),
+          ]:
+              s,r=rep(s,a,b); log.append(name+':'+r)
+          io.open(p,'w',encoding='utf-8',newline='').write(s)
+          q=W+'yk57.js'
+          t=io.open(q,encoding='utf-8').read()
+          for name,a,b in [
+            ('sf-scrollgate',
+             "setInterval(sf,300);sf();wire()",
+             "setInterval(function(){if(window.__ykScrolling)return;sf()},300);sf();wire()"),
+            ('tp-observer-raf',
+             "var __tpH=tp?tp.hidden:false;if(tp)new MutationObserver(()=>{if(tp.hidden===__tpH)return;__tpH=tp.hidden;if(tp.hidden)return;if(window.ykFit)window.ykFit();const qc=document.querySelectorAll('#t-play>.card')[1];if(qc){qc.style.transition='none';sf();qc.offsetHeight;qc.style.transition=''}else sf()}).observe(tp,{attributes:true,attributeFilter:['hidden']});",
+             "var __tpH=tp?tp.hidden:false;if(tp)new MutationObserver(()=>{if(tp.hidden===__tpH)return;__tpH=tp.hidden;if(tp.hidden)return;if(window.__ykTpQ)return;window.__ykTpQ=1;requestAnimationFrame(function(){window.__ykTpQ=0;if(window.ykFit)window.ykFit();const qc=document.querySelectorAll('#t-play>.card')[1];if(qc){qc.style.transition='none';sf();qc.offsetHeight;qc.style.transition=''}else sf()})}).observe(tp,{attributes:true,attributeFilter:['hidden']});"),
+          ]:
+              t,r=rep(t,a,b); log.append(name+':'+r)
+          io.open(q,'w',encoding='utf-8',newline='').write(t)
+          print('scrollfix', ' '.join(log))
+          PYSCROLL
+          grep -q "#r-stations .fav-heart" src/app/src/main/assets/www/index.html || echo "heart-narrow not applied"
+          grep -q "__ykTpQ" src/app/src/main/assets/www/yk57.js || echo "tp-observer-raf not applied"
+          node --check src/app/src/main/assets/www/yk57.js && echo "yk57 syntax ok"
       - name: Build
         working-directory: src
         run: gradle assembleRelease --no-daemon --stacktrace
