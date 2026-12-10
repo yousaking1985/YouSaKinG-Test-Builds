@@ -29,76 +29,219 @@ jobs:
       - name: Write the check script
         run: |
           cat > /tmp/yk_saf.py <<'PYEOF'
-          import subprocess, time, re, sys
+          import subprocess, time, re, json, urllib.request, sys
+          try:
+              import websocket
+          except ImportError:
+              subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', 'websocket-client'])
+              import websocket
+
           def adb(*a):
-              return subprocess.run(['adb']+list(a), capture_output=True).stdout
+              return subprocess.run(['adb'] + list(a), capture_output=True).stdout
+
           def shot(name):
-              open('shots/'+name,'wb').write(adb('exec-out','screencap','-p'))
+              open('shots/' + name, 'wb').write(adb('exec-out', 'screencap', '-p'))
               print('SHOT', name, flush=True)
+
+          m = re.search(r'(\d+)x(\d+)', adb('shell', 'wm', 'size').decode())
+          DEVW, DEVH = (int(m.group(1)), int(m.group(2))) if m else (1080, 2340)
+          print('DEVICE', DEVW, DEVH, flush=True)
+
+          pid = adb('shell', 'pidof', 'com.YouSaKinG.app.test').decode().strip()
+          print('PID', pid, flush=True)
+          adb('forward', 'tcp:9222', 'localabstract:webview_devtools_remote_' + pid)
+          page = None
+          for i in range(40):
+              try:
+                  ts = json.load(urllib.request.urlopen('http://127.0.0.1:9222/json', timeout=2))
+                  cand = [t for t in ts if t.get('type') == 'page' and 'index.html' in (t.get('url') or '')]
+                  if not cand:
+                      cand = [t for t in ts if t.get('type') == 'page']
+                  if cand:
+                      page = cand[0]
+                      break
+              except Exception:
+                  pass
+              time.sleep(1)
+          print('PAGE', page.get('url') if page else None, flush=True)
+          ws = websocket.create_connection(page['webSocketDebuggerUrl'], suppress_origin=True, timeout=30)
+          mid = [0]
+          errs = []
+
+          def drain(t=0.5):
+              ws.settimeout(t)
+              while True:
+                  try:
+                      ev = json.loads(ws.recv())
+                  except Exception:
+                      break
+                  meth = ev.get('method')
+                  if meth == 'Runtime.exceptionThrown':
+                      d = ev['params']['exceptionDetails']
+                      errs.append('EXC ' + str(d.get('exception', {}).get('description') or d.get('text'))[:300])
+                  elif meth == 'Log.entryAdded':
+                      e = ev['params']['entry']
+                      if e.get('level') in ('error', 'warning'):
+                          errs.append('LOG ' + str(e.get('level')) + ' ' + str(e.get('text'))[:200])
+                  elif meth == 'Runtime.consoleAPICalled' and ev['params'].get('type') == 'error':
+                      errs.append('CONSOLE ' + json.dumps(ev['params'].get('args'))[:200])
+              ws.settimeout(30)
+
+          def cdp(method, params=None):
+              mid[0] += 1
+              ws.send(json.dumps({'id': mid[0], 'method': method, 'params': params or {}}))
+              while True:
+                  ev = json.loads(ws.recv())
+                  if ev.get('id') == mid[0]:
+                      return ev
+
+          def js(expr):
+              r = cdp('Runtime.evaluate', {'expression': expr, 'returnByValue': True, 'awaitPromise': True, 'userGesture': True})
+              try:
+                  return r['result']['result'].get('value')
+              except Exception:
+                  return None
+
           def dump():
-              adb('shell','uiautomator','dump','/sdcard/ui.xml')
-              return adb('shell','cat','/sdcard/ui.xml').decode('utf-8','replace')
+              for k in range(3):
+                  adb('shell', 'rm', '-f', '/sdcard/ui.xml')
+                  adb('shell', 'uiautomator', 'dump', '/sdcard/ui.xml')
+                  x = adb('shell', 'cat', '/sdcard/ui.xml').decode('utf-8', 'replace')
+                  if '<hierarchy' in x:
+                      return x
+                  time.sleep(1)
+              return ''
+
           def nodes(x):
-              out=[]
-              for m in re.finditer(r'<node[^>]*>', x):
-                  t=m.group(0)
-                  tx=re.search(r'text="([^"]*)"', t)
-                  cd=re.search(r'content-desc="([^"]*)"', t)
-                  b=re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', t)
-                  if not b: continue
-                  label=(tx.group(1) if tx else '') or (cd.group(1) if cd else '')
-                  x1,y1,x2,y2=[int(g) for g in b.groups()]
-                  out.append((label, (x1+x2)//2, (y1+y2)//2, x2-x1, y2-y1))
+              out = []
+              for mm in re.finditer(r'<node[^>]*>', x):
+                  t = mm.group(0)
+                  tx = re.search(r'text="([^"]*)"', t)
+                  cd = re.search(r'content-desc="([^"]*)"', t)
+                  b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', t)
+                  if not b:
+                      continue
+                  lab = (tx.group(1) if tx else '') or (cd.group(1) if cd else '')
+                  x1, y1, x2, y2 = [int(g) for g in b.groups()]
+                  out.append((lab, (x1 + x2) // 2, (y1 + y2) // 2, x2 - x1, y2 - y1))
               return out
-          def tap(words, xml=None, exact=False):
+
+          def labs(x):
+              return [n[0] for n in nodes(x) if n[0]]
+
+          def tapw(words, xml=None, exact=False, pause=1.5):
               x = xml if xml is not None else dump()
               for w in words:
-                  for (lab,cx,cy,wid,hgt) in nodes(x):
-                      if not lab: continue
-                      hit = (lab.strip()==w) if exact else (w in lab)
-                      if hit:
+                  for (lab, cx, cy, wd, ht) in nodes(x):
+                      if not lab or wd <= 0 or ht <= 0:
+                          continue
+                      if (lab.strip() == w) if exact else (w in lab):
                           print('TAP', repr(lab[:40]), cx, cy, flush=True)
-                          adb('shell','input','tap',str(cx),str(cy))
+                          adb('shell', 'input', 'tap', str(cx), str(cy))
+                          time.sleep(pause)
                           return True
               return False
-          print('STEP nav-library', flush=True)
-          tap(['المكتبة','Library'])
+
+          def picker_open(x):
+              ls = labs(x)
+              return any(('USE THIS FOLDER' in l) or ('استخدام هذا المجلد' in l) or ('ALLOW' in l) for l in ls)
+
+          cdp('Runtime.enable')
+          cdp('Log.enable')
+          cdp('Page.enable')
+          print('STEP reload', flush=True)
+          cdp('Page.reload')
+          time.sleep(9)
+          drain()
+          shot('00-launch.png')
+
+          print('STEP dismiss-welcome', flush=True)
+          print('wok', js("(function(){var w=document.getElementById('wok');if(!w)return 'no-wok';w.click();var e=document.getElementById('wel');return 'hidden='+(e&&e.hidden)})()"), flush=True)
+          time.sleep(1)
+          drain()
+
+          print('STEP library', flush=True)
+          js("document.querySelector('button[data-t=\"lib\"]').click()")
           time.sleep(2)
-          shot('01-library-empty.png')
+          drain()
+          shot('01-library.png')
+          print('LIB-COUNT', js("document.querySelectorAll('#list li').length"), flush=True)
+          print('CNT', js("document.getElementById('cnt').textContent"), flush=True)
+
           print('STEP add-folder', flush=True)
-          ok = tap(['أضف مجلد','Add folder','مجلد'])
-          print('add-folder-clicked', ok, flush=True)
-          time.sleep(4)
-          x=dump(); shot('02-picker.png')
-          print('PICKER-NODES', [n[0][:24] for n in nodes(x) if n[0]][:25], flush=True)
-          # open the roots drawer if the Music shortcut is not on screen
-          if not any(('Music' in n[0] or 'الموسيقى' in n[0]) for n in nodes(x)):
-              print('STEP open-roots', flush=True)
-              tap(['Show roots','إظهار الجذور','Show root','Open drawer','فتح'])
-              time.sleep(2); x=dump()
-              print('ROOTS-NODES', [n[0][:24] for n in nodes(x) if n[0]][:25], flush=True)
-          print('STEP pick-music', flush=True)
-          ok = tap(['Music','الموسيقى','Downloads','التنزيلات'])
-          print('music-clicked', ok, flush=True)
-          time.sleep(3); x=dump(); shot('03-music.png')
-          print('STEP use-folder', flush=True)
-          ok = tap(['USE THIS FOLDER','استخدام هذا المجلد','Use this folder','SELECT','تحديد'])
-          print('use-folder-clicked', ok, flush=True)
-          time.sleep(2); x=dump()
-          print('STEP allow', flush=True)
-          tap(['ALLOW','السماح','Allow'])
+          print('label-click', js("(function(){var i=document.getElementById('dir');var l=i.closest('label');l.click();return 'ok'})()"), flush=True)
           time.sleep(3)
-          tap(['ALLOW','السماح','Allow'])
-          time.sleep(8)
-          shot('04-library.png')
-          x=dump()
-          labels=[n[0] for n in nodes(x) if n[0]]
-          print('LIB-NODES', labels[:40], flush=True)
-          print('STEP tap-song', flush=True)
-          ok = tap(['t1','t2','t3'])
-          print('song-clicked', ok, flush=True)
+          x = dump()
+          shot('02-picker.png')
+          print('PICKER-NODES', labs(x)[:40], flush=True)
+
+          if not picker_open(x):
+              r = js("(function(){var i=document.getElementById('dir');var l=i.closest('label');var b=l.getBoundingClientRect();return [b.x+b.width/2,b.y+b.height/2,window.innerWidth,window.innerHeight,window.devicePixelRatio]})()")
+              print('LABEL-RECT', r, flush=True)
+              if r and r[2]:
+                  sx = DEVW / r[2]
+                  sy = DEVH / r[3]
+                  print('TAP-XY', int(r[0] * sx), int(r[1] * sy), flush=True)
+                  adb('shell', 'input', 'tap', str(int(r[0] * sx)), str(int(r[1] * sy)))
+                  time.sleep(4)
+                  x = dump()
+                  shot('03-picker-tap.png')
+                  print('PICKER-NODES2', labs(x)[:40], flush=True)
+
+          if not any(('Music' in l or 'الموسيقى' in l or 'Downloads' in l or 'التنزيلات' in l) for l in labs(x)):
+              print('STEP open-roots', flush=True)
+              tapw(['Show roots', 'إظهار الجذور', 'Show root', 'Open drawer', 'فتح'], xml=x)
+              time.sleep(2)
+              x = dump()
+              print('ROOTS-NODES', labs(x)[:40], flush=True)
+
+          print('STEP pick-folder', flush=True)
+          print('music-clicked', tapw(['Music', 'الموسيقى', 'Downloads', 'التنزيلات'], xml=x), flush=True)
+          time.sleep(2)
+          x = dump()
+          shot('04-in-folder.png')
+          print('IN-FOLDER-NODES', labs(x)[:30], flush=True)
+
+          print('STEP use-folder', flush=True)
+          print('use-folder-clicked', tapw(['USE THIS FOLDER', 'استخدام هذا المجلد', 'Use this folder', 'SELECT', 'تحديد'], xml=x), flush=True)
+          time.sleep(2)
+          x = dump()
+          print('ALLOW-NODES', labs(x)[:30], flush=True)
+          print('STEP allow', flush=True)
+          for k in range(3):
+              if tapw(['ALLOW', 'السماح', 'Allow'], xml=x):
+                  time.sleep(2)
+                  x = dump()
+              else:
+                  break
           time.sleep(6)
-          shot('05-playing.png')
+          shot('05-after-allow.png')
+
+          print('STEP folder-sheet', flush=True)
+          sel = js("(function(){var f=document.getElementById('fsel');return !!(f&&!f.hidden)})()")
+          print('FSEL-OPEN', sel, flush=True)
+          if sel:
+              print('FSEL-ROWS', js("document.querySelectorAll('#flist .frow').length"), flush=True)
+              js("document.getElementById('fall').click()")
+              time.sleep(1)
+              js("document.getElementById('fok').click()")
+          time.sleep(12)
+          drain()
+          shot('06-library.png')
+          print('LIB-COUNT2', js("document.querySelectorAll('#list li').length"), flush=True)
+          print('CNT2', js("document.getElementById('cnt').textContent"), flush=True)
+          print('TITLES', js("[].slice.call(document.querySelectorAll('#list li')).slice(0,6).map(function(e){return e.textContent.trim().replace(/\\s+/g,' ').slice(0,40)})"), flush=True)
+
+          print('STEP play', flush=True)
+          print('row-click', js("(function(){var li=document.querySelector('#list li');if(!li)return 'no-row';li.click();return 'clicked'})()"), flush=True)
+          time.sleep(6)
+          print('AUDIO', js("[document.getElementById('a0').paused,document.getElementById('a0').currentTime,String(document.getElementById('a0').currentSrc||document.getElementById('a0').src).slice(0,40)]"), flush=True)
+          shot('07-playing.png')
+          time.sleep(3)
+          print('AUDIO2', js("[document.getElementById('a0').paused,document.getElementById('a0').currentTime]"), flush=True)
+          drain()
+          print('JS-ERRORS', json.dumps(errs[:12], ensure_ascii=False), flush=True)
+          print('ERROR-COUNT', len(errs), flush=True)
           print('DONE', flush=True)
           PYEOF
           cat > /tmp/yk_run3.sh <<'SHEOF'
@@ -106,8 +249,6 @@ jobs:
           set +e
           set -x
           adb wait-for-device || echo NO-DEVICE
-          adb shell wm size 1080x2460 || true
-          adb shell wm density 480 || true
           mkdir -p shots
           ( sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg ) > /tmp/apt.log 2>&1 || echo APT-FAILED
           if command -v ffmpeg >/dev/null; then
@@ -120,28 +261,27 @@ jobs:
             curl -sL -o /tmp/t3.mp3 https://download.samplelib.com/mp3/sample-9s.mp3
           fi
           ls -l /tmp/t*.mp3 || true
-          adb shell mkdir -p /sdcard/Music
+          adb shell mkdir -p /sdcard/Music || true
           adb push /tmp/t1.mp3 /tmp/t2.mp3 /tmp/t3.mp3 /sdcard/Music/ || echo FAIL-PUSH
           adb shell ls -l /sdcard/Music || true
           for f in t1 t2 t3; do adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Music/$f.mp3 > /dev/null || true; done
+          python3 -m pip install -q websocket-client || echo PIP-FAILED
           timeout 300 adb install -r out/*.apk || echo FAIL-INSTALL
           adb shell pm grant com.YouSaKinG.app.test android.permission.POST_NOTIFICATIONS || true
           adb shell am start -n com.YouSaKinG.app.test/com.YouSaKinG.app.MainActivity || echo FAIL-START
-          sleep 10
-          adb shell input tap 540 1230 || true
-          sleep 4
-          adb exec-out screencap -p > shots/00-launch.png || echo FAIL-SHOT0
-          timeout 300 python3 /tmp/yk_saf.py || echo PYTHON-FAILED
+          sleep 12
+          adb exec-out screencap -p > shots/00-boot.png || echo FAIL-SHOT0
+          timeout 480 python3 /tmp/yk_saf.py || echo PYTHON-FAILED
           adb exec-out screencap -p > shots/99-final.png || echo FAIL-SHOT99
           adb logcat -d -v brief > /tmp/logcat.txt || true
-          grep -iE "Uncaught|TypeError|chromium.*(error|Error)" /tmp/logcat.txt | tail -30 || echo NO-JS-ERRORS-IN-LOGCAT
+          grep -iE "Uncaught|TypeError|CONSOLE" /tmp/logcat.txt | tail -30 || echo NO-JS-ERRORS-IN-LOGCAT
           ls -l shots
           SHEOF
           chmod +x /tmp/yk_run3.sh
           cat > /tmp/yk_wrap3.sh <<'WEOF'
           bash /tmp/yk_run3.sh > /tmp/emu3.log 2>&1
           echo "SCRIPT-EXIT=$?"
-          tail -c 6000 /tmp/emu3.log
+          tail -c 7000 /tmp/emu3.log
           WEOF
           chmod +x /tmp/yk_wrap3.sh
       - name: Boot Android 14 and check real songs
