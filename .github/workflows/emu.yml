@@ -79,6 +79,31 @@ jobs:
           time.sleep(1.5)
           shot('03-scrolled-2.png')
           print('frames:', ev("(function(){try{var f=window.__ykFrames&&window.__ykFrames();return f?JSON.stringify({n:f.n,max:f.max,n33:f.n33}):'no recorder'}catch(e){return 'ERR '+e}})()"))
+          # heart: locate a real heart control in the first row, tap it with adb, shoot immediately
+          hb = ev('''(function(){try{
+            var li=document.querySelector('#list li'); if(!li) return {err:'no row'};
+            var d=devicePixelRatio||1, c=[];
+            [].forEach.call(li.querySelectorAll('*'),function(el){
+              var t=(el.textContent||'').trim();
+              var cls=String(el.className||''), ar=String(el.getAttribute('aria-label')||'');
+              if(t==='\u2661'||t==='\u2665'||t==='\u2764'||/heart|fav|like|hrt/i.test(cls)||/heart|fav/i.test(ar)){
+                var r=el.getBoundingClientRect();
+                if(r.width>0&&r.height>0) c.push({x:Math.round((r.x+r.width/2)*d),y:Math.round((r.y+r.height/2)*d),t:t.slice(0,3),c:cls.slice(0,40),a:ar.slice(0,20)});
+              }});
+            return {cands:c.slice(0,6), row:li.innerHTML.slice(0,300)};
+          }catch(e){return {err:String(e)}}})()''')
+          print('heart-cands:', json.dumps(hb, ensure_ascii=False)[:700])
+          time.sleep(0.5)
+          shot('04-heart-before.png')
+          try:
+              hx=hb['cands'][0]['x']; hy=hb['cands'][0]['y']
+              print('tap', hx, hy, adb('shell','input','tap',str(hx),str(hy))[:60])
+              time.sleep(0.15)
+              shot('05-heart-after.png')
+              time.sleep(1.2)
+              print('heart-state:', ev("(function(){try{var li=document.querySelector('#list li');return li?li.className+' | '+li.innerHTML.slice(0,200):'no row'}catch(e){return 'ERR '+e}})()"))
+          except Exception as e:
+              print('heart-fail', e)
           print('culprit:', ev("(function(){try{return window.__ykCU?JSON.stringify({yk:window.__ykCU.yk,loaf:window.__ykCU.loaf,tot:window.__ykCU.tot()}):'no culprit'}catch(e){return 'ERR '+e}})()"))
           print('diag:', json.dumps(ev("(function(){var d=window.__ykDiag&&window.__ykDiag();if(!d)return 'none';var s=d.samples[d.samples.length-1];return {n:d.n,w:s.w,hb:s.hb,rs:s.rs,p1:s.p1,p2:s.p2,p3:s.p3,ho:s.ho,bo:s.bo,sy:s.sy,lk:s.lk,hp:s.hp,hz:s.hz,fb:s.fb,rb:s.rb,ro:s.ro}})()")))
           ws.close()
@@ -104,14 +129,22 @@ jobs:
           timeout 300 adb install -r out574/*.apk || echo FAIL-install-574
           timeout 30 adb shell pm grant com.YouSaKinG.app.test android.permission.POST_NOTIFICATIONS || true
           timeout 60 adb shell am start -n com.YouSaKinG.app.test/com.YouSaKinG.app.MainActivity || true
-          sleep 18
+          sleep 3
+          FOCUS=$(timeout 30 adb shell dumpsys window 2>/dev/null | grep -E 'mCurrentFocus|mFocusedApp' | head -3)
+          echo "focus: $FOCUS"
+          case "$FOCUS" in *ermissioncontroller*|*rantPermission*) echo "dialog-up -> allow"; timeout 30 adb shell input tap 360 900 || true; sleep 1; timeout 30 adb shell input keyevent 4 || true;; esac
+          sleep 15
           mkdir -p shots
           timeout 60 adb exec-out screencap -p > shots/01-b574-installed.png || echo FAIL-shot-574
           timeout 60 adb shell pidof com.YouSaKinG.app.test || true
           timeout 300 adb install -r out/*.apk || echo FAIL-UPGRADE
           echo UPGRADE-DONE
           timeout 60 adb shell am start -n com.YouSaKinG.app.test/com.YouSaKinG.app.MainActivity || true
-          sleep 18
+          sleep 3
+          FOCUS=$(timeout 30 adb shell dumpsys window 2>/dev/null | grep -E 'mCurrentFocus|mFocusedApp' | head -3)
+          echo "focus: $FOCUS"
+          case "$FOCUS" in *ermissioncontroller*|*rantPermission*) echo "dialog-up -> allow"; timeout 30 adb shell input tap 360 900 || true; sleep 1; timeout 30 adb shell input keyevent 4 || true;; esac
+          sleep 15
           timeout 60 adb exec-out screencap -p > shots/02-b580-over-b574.png || echo FAIL-shot-up
           ls -l shots
           timeout 30 adb shell pm list packages | grep -i yousaking || true
