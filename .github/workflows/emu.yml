@@ -25,7 +25,9 @@ jobs:
         run: |
           mkdir -p out
           gh release download "${{ inputs.tag }}" --repo "${{ github.repository }}" --pattern '*.apk' --dir out
-          ls -l out
+          mkdir -p out574
+          gh release download test-b574 --repo "${{ github.repository }}" --pattern '*.apk' --dir out574 || echo NO-B574
+          ls -l out out574
       - name: Write the test scripts
         run: |
           cat > /tmp/yk_emu.py <<'PYEOF'
@@ -98,7 +100,19 @@ jobs:
           timeout 30 adb shell getprop ro.build.version.release || true
           timeout 30 adb shell dumpsys webviewupdate | grep -i -A3 'Current WebView package' | head -6 || true
           ls -l out
-          timeout 300 adb install -r out/*.apk || echo FAIL-install
+          echo UPGRADE-TEST
+          timeout 300 adb install -r out574/*.apk || echo FAIL-install-574
+          timeout 60 adb shell am start -n com.YouSaKinG.app.test/com.YouSaKinG.app.MainActivity || true
+          sleep 8
+          mkdir -p shots
+          timeout 60 adb exec-out screencap -p > shots/01-b574-installed.png || echo FAIL-shot-574
+          timeout 60 adb shell pidof com.YouSaKinG.app.test || true
+          timeout 300 adb install -r out/*.apk || echo FAIL-UPGRADE
+          echo UPGRADE-DONE
+          timeout 60 adb shell am start -n com.YouSaKinG.app.test/com.YouSaKinG.app.MainActivity || true
+          sleep 8
+          timeout 60 adb exec-out screencap -p > shots/02-b580-over-b574.png || echo FAIL-shot-up
+          ls -l shots
           timeout 30 adb shell pm list packages | grep -i yousaking || true
           timeout 30 adb shell pm grant com.YouSaKinG.app.test android.permission.POST_NOTIFICATIONS || true
           timeout 60 adb shell am start -n com.YouSaKinG.app.test/com.YouSaKinG.app.MainActivity || echo FAIL-am-start
