@@ -136,8 +136,27 @@ jobs:
                       if 'exceptionDetails' in r: return 'EXC '+str(r['exceptionDetails'])[:200]
                       return r.get('result',{}).get('value')
               return 'timeout'
+          def cdp(method, params=None, wait=10):
+              mid[0]+=1; i=mid[0]
+              try:
+                  ws.send(json.dumps({'id':i,'method':method,'params':params or {}}))
+              except Exception as e:
+                  return 'send-error '+type(e).__name__
+              t0=time.time()
+              while time.time()-t0<wait:
+                  try: m=json.loads(ws.recv())
+                  except Exception as e: return 'recv-error '+type(e).__name__
+                  if m.get('id')==i: return 'ok'
+              return 'timeout'
+          print('runtime.enable', cdp('Runtime.enable', wait=10), flush=True)
           print('ping', ev('1+1',10), flush=True)
           print('readyState', ev('document.readyState',10), flush=True)
+          print('tap onboard', adb('shell','input','tap','540','1687')[:40], flush=True)
+          time.sleep(3)
+          shot('01-onboard-done.png')
+          print('tap library', adb('shell','input','tap','808','2296')[:40], flush=True)
+          time.sleep(3)
+          shot('02-library.png')
           INJ = """(function(){try{
             var b=[...document.querySelectorAll('button')].find(function(x){return x.textContent.trim()==='\u064a\u0644\u0627 \u0646\u0628\u062f\u0623'});
             if(b)b.click();
@@ -154,13 +173,13 @@ jobs:
               if r is not None and r!='timeout' and not str(r).startswith(('EXC','recv-error','send-error')): break
               time.sleep(5)
           time.sleep(2)
-          shot('01-before-scroll.png')
+          shot('03-before-scroll.png')
           print('swipe1', adb('shell','input','swipe','540','1900','540','1100','500')[:60], flush=True)
           time.sleep(1.5)
-          shot('02-after-scroll.png')
+          shot('04-after-scroll.png')
           print('swipe2', adb('shell','input','swipe','540','1900','540','900','400')[:60], flush=True)
           time.sleep(1.5)
-          shot('03-scrolled-2.png')
+          shot('05-scrolled-2.png')
           print('diag', json.dumps(ev("(function(){var d=window.__ykDiag&&window.__ykDiag();if(!d)return 'none';var s=d.samples[d.samples.length-1];return {n:d.n,w:s.w,hb:s.hb,rs:s.rs,p1:s.p1,p2:s.p2,p3:s.p3,ho:s.ho,bo:s.bo,sy:s.sy,lk:s.lk,hp:s.hp,hz:s.hz,fb:s.fb,rb:s.rb,ro:s.ro}})()",20)), flush=True)
           ws.close()
           PY
