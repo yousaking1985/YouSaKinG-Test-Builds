@@ -572,35 +572,6 @@ jobs:
           grep -q 'margin-inline-end:-10px' src/app/src/main/assets/www/index.html || { echo "missing margin-inline-end:-10px"; exit 1; }
           grep -q 'songPl(s)});' src/app/src/main/assets/www/index.html || { echo "missing songPl(s)});"; exit 1; }
           echo "rowbtns3c verified: heart, play, add on every row"
-          python3 - <<'PYSCROLL'
-          # -*- coding: utf-8 -*-
-          import io, sys
-
-          p = 'src/app/src/main/assets/www/index.html'
-          t = io.open(p, encoding='utf-8').read()
-
-          PAIRS = [
-              ("function scan(){document.querySelectorAll('#onl li .n b,#yk-favs .station-text b').forEach(wrapB)}",
-               "function scan(){document.querySelectorAll('#onl li .n b,#yk-favs .station-text b,#list li .n b,#ql li .n b').forEach(wrapB)}",
-               'scan'),
-              ("function refresh(){document.querySelectorAll('#onl .ykw,#yk-favs .ykw').forEach(function(w){if(w._r&&w.offsetParent)w._r()})}",
-               "function refresh(){document.querySelectorAll('#onl .ykw,#yk-favs .ykw,#list .ykw,#ql .ykw').forEach(function(w){if(w._r&&w.offsetParent)w._r()})}",
-               'refresh'),
-              ("var mo=new MutationObserver(scan);mo.observe(u,{childList:true,subtree:true});mo.observe(f,{childList:true,subtree:true});scan();return true}",
-               "var mo=new MutationObserver(scan);mo.observe(u,{childList:true,subtree:true});mo.observe(f,{childList:true,subtree:true});['list','ql'].forEach(function(id){var e=$(id);if(e)mo.observe(e,{childList:true,subtree:true})});scan();return true}",
-               'watch'),
-          ]
-          for old, new, name in PAIRS:
-              if t.count(old) != 1:
-                  sys.exit('titlelane: %s anchor count %d' % (name, t.count(old)))
-              t = t.replace(old, new, 1)
-          io.open(p, 'w', encoding='utf-8', newline='').write(t)
-          print('titlelane: library and queue titles use the same dots-and-drag lane as the radio lists')
-          PYSCROLL
-          grep -q "#list li .n b,#ql li .n b" src/app/src/main/assets/www/index.html || { echo "titlelane did not apply (scan)"; exit 1; }
-          grep -q "#list .ykw,#ql .ykw" src/app/src/main/assets/www/index.html || { echo "titlelane did not apply (refresh)"; exit 1; }
-          grep -q "if(e)mo.observe(e" src/app/src/main/assets/www/index.html || { echo "titlelane did not apply (watch)"; exit 1; }
-          echo "titlelane verified: one lane for library, queue and radio lists"
           python3 - <<'PYSHEETCLIP'
           # -*- coding: utf-8 -*-
           import io, sys
@@ -613,7 +584,8 @@ jobs:
                  'html body #t-lib#t-lib #list#list li{margin-inline-end:0!important;padding-inline-end:0!important}'
                  'html body #t-lib #yk-lhandle{z-index:60!important;isolation:isolate!important;background-color:var(--card,#201b3f)!important}'
                  'html body .card:has(#ql){overflow:hidden!important}'
-                 'html body #t-lib #list,html body #ql{contain:layout paint!important}')
+                 'html body #list .n b,html body #ql .n b{overscroll-behavior:none!important}'
+                 )
           if t.count('</body>') != 1:
               sys.exit('sheetclip: body anchor %d' % t.count('</body>'))
           t = t.replace('</body>', '<style id="yk-sheetclip">' + CSS + '</style></body>', 1)
@@ -622,6 +594,24 @@ jobs:
           PYSHEETCLIP
           grep -q 'id="yk-sheetclip"' src/app/src/main/assets/www/index.html || { echo "sheetclip did not apply"; exit 1; }
           echo "sheetclip verified"
+          python3 - <<'PYTHEME'
+          # -*- coding: utf-8 -*-
+          import io, sys
+
+          p = 'src/app/src/main/assets/www/index.html'
+          t = io.open(p, encoding='utf-8').read()
+          OLD = "try{var t=JSON.parse(localStorage.getItem('yk-th')||'{}'),d=document.documentElement;"
+          NEW = ("try{var d=document.documentElement;"
+                 "if(!localStorage.getItem('yk-th')){localStorage.setItem('yk-th',JSON.stringify({c:'#D5FE00',m:'black'}));localStorage.setItem('yk-skin','1');}"
+                 "var t=JSON.parse(localStorage.getItem('yk-th')||'{}');")
+          if t.count(OLD) != 1:
+              sys.exit('theme: head anchor %d' % t.count(OLD))
+          t = t.replace(OLD, NEW, 1)
+          io.open(p, 'w', encoding='utf-8', newline='').write(t)
+          print('theme: a fresh install boots Pro + YouSa lime + square, set before the first paint')
+          PYTHEME
+          grep -q "JSON.stringify({c:'#D5FE00',m:'black'})" src/app/src/main/assets/www/index.html || { echo "theme default did not apply"; exit 1; }
+          echo "theme default verified"
           python3 - <<'PY33'
           # -*- coding: utf-8 -*-
           import io, sys
