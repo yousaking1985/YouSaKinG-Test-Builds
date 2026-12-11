@@ -2260,7 +2260,7 @@ jobs:
           t=t[:old_hdr.start()]+new_hdr+t[old_hdr.end():]
 
           # ---------- 2. version text written during parse, right after the header ----------
-          m=re.search(r"const el=\$\('ver'\);if\(!v\)\{el\.textContent=''\}else if\(/-test\$/i\.test\(v\)\)\{.*?\n",t,re.S)
+          m=re.search(r"  try\{const v=window\.YK[^\n]*\}catch\(_\)\{\}\n",t)
           assert m, 'ver writer anchor'
           ver_src=m.group(0)
           print('--- original ver writer ---')
