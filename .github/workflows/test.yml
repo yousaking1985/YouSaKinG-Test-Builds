@@ -1917,6 +1917,10 @@ jobs:
              "#t-lib#t-lib#t-lib #list#list#list li>.n>b{text-overflow:ellipsis!important}"),
             ("row-title-ell-ql", "#ql#ql li>.n>b{text-overflow:clip!important}",
              "#ql#ql li>.n>b{text-overflow:ellipsis!important}"),
+            ("rsrch-tick-idle", "function tick(){try{\n var r=document.getElementById('q-reciter-results');\n var on=!!(r&&!r.hidden&&r.children.length);",
+             "function tick(){try{\n var r=document.getElementById('q-reciter-results');\n var on=!!(r&&!r.hidden&&r.children.length);\n if(!on){if(document.body.classList.contains('yk-rsearch'))document.body.classList.remove('yk-rsearch');return}"),
+            ("rsrch-rbot-on-el", "var n=nav();if(n){var v=Math.round(window.innerHeight-n.top+8)+'px';\n if(v!==document.documentElement.style.getPropertyValue('--yk-rbot'))document.documentElement.style.setProperty('--yk-rbot',v)}",
+             "var n=nav();if(n){var v=Math.round(window.innerHeight-n.top+8)+'px';\n if(v!==r.style.getPropertyValue('--yk-rbot'))r.style.setProperty('--yk-rbot',v)}"),
           ])
           log+=patch('yk57.js',[
             ('sf-gate', "setInterval(sf,300);sf();wire()",
