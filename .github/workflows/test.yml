@@ -1841,6 +1841,8 @@ jobs:
               return log
           log=[]
           log+=patch('index.html',[
+            ("row-longpress-scroll", "n.addEventListener('pointerdown',function(e){if(e&&e.pointerType==='mouse'&&e.button!==0)return;ykT=setTimeout(function(){ykT=null;n.__ykLp=1;try{if(navigator.vibrate)navigator.vibrate(12)}catch(_){}ykRowMenuOpen();},480)});",
+             "n.addEventListener('pointerdown',function(e){if(e&&e.pointerType==='mouse'&&e.button!==0)return;n.__ykY=e.clientY;n.__ykX=e.clientX;ykT=setTimeout(function(){ykT=null;if(window.__ykScrolling)return;n.__ykLp=1;try{if(navigator.vibrate)navigator.vibrate(12)}catch(_){}ykRowMenuOpen();},480);if(!n.__ykPM){n.__ykPM=function(ev){if(!ykT)return;if(Math.abs(ev.clientY-n.__ykY)>10||Math.abs(ev.clientX-n.__ykX)>10){clearTimeout(ykT);ykT=null}};n.addEventListener('pointermove',n.__ykPM,{passive:true})}});"),
             ("icons-head", "<head>",
              "<head>\n<script id=\"yk-hicons\">/* the drawn heart is the source: no glyph is ever written or rewritten */\nvar HV='<span class=\"yk-hv\"></span>',HV_O='<span class=\"yk-hv o\"></span>',YKH_SVG='<svg class=\"ykhrt\" viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" aria-hidden=\"true\" style=\"width:14px;height:14px;vertical-align:-2px;fill:currentColor;flex:none;display:inline-block\"><path d=\"M12 21s-7-4.6-9.2-9C1.2 8.5 3 5 6.5 5c2 0 3.4 1.1 4.2 2.2l1.3 1.7 1.3-1.7C14.1 6.1 15.5 5 17.5 5 21 5 22.8 8.5 21.2 12 19 16.4 12 21 12 21z\"/></svg>';\nvar YKHX=function(t){return String(t==null?'':t).split('{h}').join(YKH_SVG)};\n</script>"),
             ('heart-narrow', "function mark(){var els=document.querySelectorAll('.fav-heart,button');",
@@ -1965,6 +1967,7 @@ jobs:
           grep -q "__ykPfitSig" src/app/src/main/assets/www/yk57.js || { echo "fit-sig not applied"; exit 1; }
           grep -q "__ykTpQ" src/app/src/main/assets/www/yk57.js || { echo "tp-raf not applied"; exit 1; }
           grep -qF 'id="yk-hicons"' src/app/src/main/assets/www/index.html || { echo "yk-hicons not applied"; exit 1; }
+          grep -qF 'if(window.__ykScrolling)return;n.__ykLp=1' src/app/src/main/assets/www/index.html || { echo "long-press scroll guard not applied"; exit 1; }
           python3 - <<'PYORD'
           t=open('src/app/src/main/assets/www/index.html',encoding='utf-8').read()
           i=t.find('id="yk-hicons"'); j=t.find('function buildFav')
