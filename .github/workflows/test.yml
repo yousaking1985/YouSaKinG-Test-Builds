@@ -2668,6 +2668,30 @@ jobs:
           wr('index.html',h)
           print('b646 fixes ok')
           PYS
+      - name: b637 fixes (static section padding, boot language for the notification)
+        run: |
+          set -e
+          cd src/app/src/main/assets/www
+          python3 - <<'PYS'
+          import io
+          def rd(f): return io.open(f,encoding='utf-8').read()
+          def wr(f,s): io.open(f,'w',encoding='utf-8').write(s)
+          h=rd('index.html')
+          _s=h.find("var SECS=['play','lib','snd','online','look'];")
+          assert _s>0
+          _t="padding-bottom',LB+'px','important');"
+          _e=h.find(_t,_s); assert _e>_s
+          h=h[:_s]+h[_e+len(_t):]
+          _i=h.find('<style id="yk-early-1">'); assert _i>0
+          _j=h.find('</style>',_i); assert _j>_i
+          h=h[:_j+8]+'<style id="yk-padstatic">#t-play,#t-lib,#t-snd,#t-online,#t-look{padding-top:6.5px!important}.radio-tabs{margin-top:-3.5px!important}#r-stations{padding-bottom:12px!important}</style>'+h[_j+8:]
+          _a="var en=(lg==='en');d.lang=en?'en':'ar';d.dir=en?'ltr':'rtl';"
+          _b="var en=(lg==='en');d.lang=en?'en':'ar';d.dir=en?'ltr':'rtl';try{if(window.YK&&YK.setUiLang)YK.setUiLang(en?'en':'ar')}catch(_){}"
+          assert h.count(_a)==1
+          h=h.replace(_a,_b,1)
+          wr('index.html',h)
+          print('b637 fixes ok')
+          PYS
       - name: Build
         working-directory: src
         run: gradle assembleRelease --no-daemon --stacktrace
