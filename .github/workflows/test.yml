@@ -1931,6 +1931,14 @@ jobs:
              '<style id="yk-head-style">html[data-shape="square"] body .tr button#pp#pp#pp{border-radius:12px!important}'),
             ("shape-nosweep", " var done=new WeakSet(),mode='',busy=0;\n function sweep(){\n  if(window.__ykScrolling){clearTimeout(t);t=setTimeout(sweep,300);return}\n  if(busy)return;busy=1;\n  try{\n   glow();\n   var sq=document.documentElement.getAttribute('data-shape')==='square',m=sq?'sq':'rd';\n   if(m!==mode){mode=m;done=new WeakSet()}\n   var els=document.querySelectorAll('button,.play-circle,.pla,.pla-play,.pv-number,#yk-qrow button,.tr button');\n   for(var i=0;i<els.length;i++){var e=els[i];if(e.tagName==='INPUT')continue;\n    if(done.has(e))continue;\n    if(sq){ if(!e.offsetWidth||!e.offsetHeight)continue;\n     if(circ(e)) e.style.setProperty('border-radius','12px','important'); done.add(e); }\n    else { if(e.style.getPropertyValue('border-radius')) e.style.removeProperty('border-radius'); done.add(e); }\n   }\n  }catch(_){}\n  busy=0;\n }\n var t=null;\n function later(){clearTimeout(t);t=setTimeout(sweep,800);}\n document.addEventListener('click',later,true);\n document.addEventListener('DOMContentLoaded',function(){setTimeout(sweep,800)});\n function wch(el){if(!el)return;try{new MutationObserver(later).observe(el,{childList:true,subtree:true})}catch(_){}}\n wch(document.getElementById('ql'));wch(document.getElementById('list'));wch(document.getElementById('yk-qrow'));\n try{new MutationObserver(function(){wch(document.getElementById('yk-qrow'))}).observe(document.body,{childList:true});}catch(_){}\n try{new MutationObserver(later).observe(document.documentElement,{attributes:true,attributeFilter:['data-shape']});}catch(_){}\n try{var __ys=window.ykShape;if(typeof __ys==='function')window.ykShape=function(){var r=__ys.apply(this,arguments);later();return r}}catch(_){}\n setTimeout(sweep,1200);setTimeout(sweep,2500);setTimeout(sweep,5000);",
              " var t=null;\n function later(){clearTimeout(t);t=setTimeout(glow,120);}\n document.addEventListener('click',later,true);\n document.addEventListener('DOMContentLoaded',function(){setTimeout(glow,800)});\n try{new MutationObserver(later).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-skin','data-shape','style']});}catch(_){}\n setTimeout(glow,1200);setTimeout(glow,2500);setTimeout(glow,5000);"),
+            ('pp-square-apply', "if(s==='square')d.setAttribute('data-shape','square');else d.removeAttribute('data-shape');\n  var bs=document.querySelectorAll('#yk-shape-row button');",
+             "if(s==='square')d.setAttribute('data-shape','square');else d.removeAttribute('data-shape');\n  var p=document.getElementById('pp');if(p&&p.style){if(s==='square')p.style.setProperty('border-radius','12px','important');else p.style.removeProperty('border-radius')}\n  var bs=document.querySelectorAll('#yk-shape-row button');"),
+            ('pp-square-skin', "'border-radius':'50%'}[k],'important')",
+             "'border-radius':(document.documentElement.getAttribute('data-shape')==='square'?'12px':'50%')}[k],'important')"),
+            ('pull-skip-scroll', 'function pull(){try{if(window.YK&&YK.radioSleepLeft){',
+             'function pull(){if(window.__ykScrolling)return;try{if(window.YK&&YK.radioSleepLeft){'),
+            ('drawsleep-sig', "function drawSleep(){$('slp-t').textContent=",
+             "function drawSleep(){const __sg=left+'|'+(bad?1:0)+'|'+(isEn()?1:0);if(__sg===drawSleep.__sg)return;drawSleep.__sg=__sg;$('slp-t').textContent="),
           ])
           log+=patch('yk57.js',[
             ('sf-gate', "setInterval(sf,300);sf();wire()",
@@ -1966,10 +1974,20 @@ jobs:
              "b.textContent='';b.setAttribute('aria-label','My favourites');"),
             ("drop-mo", "function fix(){const t=document.querySelector('#yk-favs>summary .t');if(!t)return;const n=t.firstChild;if(n&&n.nodeType===3&&n.nodeValue.charAt(0)==='\\u2665'){const sp=document.createElement('span');sp.className='yk-hv';n.nodeValue=n.nodeValue.replace(/^\\u2665\\s*/,'');t.insertBefore(sp,n)}}\nnew MutationObserver(fix).observe(document.body,{childList:true,subtree:true,characterData:true});\nsetInterval(fix,300);fix();\n",
              ""),
+            ('st-visible', "function st(){const p=document.getElementById('bgst');if(!p)return;",
+             "function st(){const p=document.getElementById('bgst');if(!p||!p.offsetParent)return;"),
           ])
           log+=patch('dots.js',[
             ('dots-gate', "if(n!==__dsig){__dsig=n;apply()}},900)",
              "if(window.__ykScrolling)return;if(n!==__dsig){__dsig=n;apply()}},900)"),
+          ])
+          log+=patch('playback-rows.js',[
+            ('pp-sig-head', " function pp(){\n  var e=document.getElementById('pp');if(!e||!e.style)return;\n  css();own.add(e.style);\n  document.documentElement.style.setProperty('--yk-rgb',rgb());",
+             " var lastSig='',dirty=true,cRgb='';\n function pp(){\n  var e=document.getElementById('pp');if(!e||!e.style)return;\n  if(dirty){cRgb=rgb();dirty=false;lastSig=''}\n  var au=document.querySelector('audio');var on=!!(au&&!au.paused&&!au.ended&&au.readyState>1);\n  var sig=on+'|'+cRgb+'|'+e.getAttribute('style');if(sig===lastSig)return;\n  css();own.add(e.style);\n  document.documentElement.style.setProperty('--yk-rgb',cRgb);"),
+            ('pp-sig-tail', "  SP.call(e.style,'box-shadow',SH,'important');\n  internal=false;\n  st();\n }",
+             "  SP.call(e.style,'box-shadow',SH,'important');\n  internal=false;\n  st();\n  lastSig=on+'|'+cRgb+'|'+e.getAttribute('style');\n }"),
+            ('pp-theme-obs', " try{new MutationObserver(later).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['data-shape','data-skin','style','class']})}catch(e){}",
+             " try{new MutationObserver(later).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['data-shape','data-skin','style','class']})}catch(e){}\n try{new MutationObserver(function(){dirty=true;later()}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-skin','data-shape']})}catch(e){}"),
           ])
           print('scrollfix',' '.join(log))
           PYSCROLL
@@ -2013,6 +2031,10 @@ jobs:
           sys.exit(1 if bad else 0)
           PYH
           echo "drawn hearts only: $(grep -c 'class=\"yk-hv\"' src/app/src/main/assets/www/index.html) spans"
+          grep -qF "function pull(){if(window.__ykScrolling)return;" src/app/src/main/assets/www/index.html || { echo 'pull gate missing'; exit 1; }
+          grep -qF "drawSleep.__sg" src/app/src/main/assets/www/index.html || { echo 'drawSleep sig missing'; exit 1; }
+          grep -qF "!p.offsetParent" src/app/src/main/assets/www/yk57.js || { echo 'st visible gate missing'; exit 1; }
+          grep -qF "lastSig" src/app/src/main/assets/www/playback-rows.js || { echo 'pp sig missing'; exit 1; }
           node --check src/app/src/main/assets/www/yk57.js && echo "yk57 syntax ok"
       - name: Build
         working-directory: src
