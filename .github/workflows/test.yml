@@ -1909,6 +1909,12 @@ jobs:
              ""),
             ("add-icons", "<script>/* yk-heart: pure-CSS heart",
              "<script>/* yk-heart: pure-CSS heart"),
+            ("row-title-noscroll", "li .n b{display:block;overflow-x:auto;overflow-y:hidden;white-space:nowrap;text-overflow:clip;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}",
+             "li .n b{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;scrollbar-width:none}"),
+            ("row-title-ell-lib", "#t-lib#t-lib#t-lib #list#list#list li>.n>b{text-overflow:clip!important}",
+             "#t-lib#t-lib#t-lib #list#list#list li>.n>b{text-overflow:ellipsis!important}"),
+            ("row-title-ell-ql", "#ql#ql li>.n>b{text-overflow:clip!important}",
+             "#ql#ql li>.n>b{text-overflow:ellipsis!important}"),
           ])
           log+=patch('yk57.js',[
             ('sf-gate', "setInterval(sf,300);sf();wire()",
