@@ -1841,6 +1841,8 @@ jobs:
               return log
           log=[]
           log+=patch('index.html',[
+            ("icons-head", "<head>",
+             "<head>\n<script id=\"yk-hicons\">/* the drawn heart is the source: no glyph is ever written or rewritten */\nvar HV='<span class=\"yk-hv\"></span>',HV_O='<span class=\"yk-hv o\"></span>',YKH_SVG='<svg class=\"ykhrt\" viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" aria-hidden=\"true\" style=\"width:14px;height:14px;vertical-align:-2px;fill:currentColor;flex:none;display:inline-block\"><path d=\"M12 21s-7-4.6-9.2-9C1.2 8.5 3 5 6.5 5c2 0 3.4 1.1 4.2 2.2l1.3 1.7 1.3-1.7C14.1 6.1 15.5 5 17.5 5 21 5 22.8 8.5 21.2 12 19 16.4 12 21 12 21z\"/></svg>';\nvar YKHX=function(t){return String(t==null?'':t).split('{h}').join(YKH_SVG)};\n</script>"),
             ('heart-narrow', "function mark(){var els=document.querySelectorAll('.fav-heart,button');",
              "function mark(){var els=document.querySelectorAll('#r-stations .fav-heart,#r-stations button');"),
             ('heart-gate', "function run(){if(document.hidden)return;mark();pads();radio()}",
@@ -1904,7 +1906,7 @@ jobs:
             ("drop-hrtfix", "<script id=\"yk-hrtfix\">\n(function(){\n var SVG='<svg class=\"ykhrt\" viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" aria-hidden=\"true\" style=\"width:14px;height:14px;vertical-align:-2px;fill:currentColor;flex:none;display:inline-block\"><path d=\"M12 21s-7-4.6-9.2-9C1.2 8.5 3 5 6.5 5c2 0 3.4 1.1 4.2 2.2l1.3 1.7 1.3-1.7C14.1 6.1 15.5 5 17.5 5 21 5 22.8 8.5 21.2 12 19 16.4 12 21 12 21z\"/></svg>';\n function fix(el){\n  if(!el||el.querySelector('.ykhrt'))return;\n  var t=el.textContent||'';\n  var ch=t.indexOf('\\u2661')>-1?'\\u2661':(t.indexOf('\\u2665')>-1?'\\u2665':'');\n  if(!ch)return;\n  var parts=t.split(ch);\n  el.textContent='';\n  parts.forEach(function(seg,i){\n   if(i){var w=document.createElement('span');w.innerHTML=SVG;el.appendChild(w.firstChild);}\n   if(seg)el.appendChild(document.createTextNode(seg));\n  });\n }\n function run(){\n  fix(document.getElementById('yk-abt'));\n  var f=document.getElementById('yk-favs');\n  if(f)f.querySelectorAll('.hint').forEach(fix);\n }\n run();\n try{var mo=new MutationObserver(run);\n  ['yk-abt','yk-favs'].forEach(function(id){var e=document.getElementById(id);if(e)mo.observe(e,{childList:true,subtree:true,characterData:true})});\n }catch(e){}\n})();\n</script>\n",
              ""),
             ("add-icons", "<script>/* yk-heart: pure-CSS heart",
-             "<script id=\"yk-hicons\">/* the drawn heart is the source: no glyph is ever written or rewritten */\nvar HV='<span class=\"yk-hv\"></span>',HV_O='<span class=\"yk-hv o\"></span>',YKH_SVG='<svg class=\"ykhrt\" viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" aria-hidden=\"true\" style=\"width:14px;height:14px;vertical-align:-2px;fill:currentColor;flex:none;display:inline-block\"><path d=\"M12 21s-7-4.6-9.2-9C1.2 8.5 3 5 6.5 5c2 0 3.4 1.1 4.2 2.2l1.3 1.7 1.3-1.7C14.1 6.1 15.5 5 17.5 5 21 5 22.8 8.5 21.2 12 19 16.4 12 21 12 21z\"/></svg>';\nvar YKHX=function(t){return String(t==null?'':t).split('{h}').join(YKH_SVG)};\n</script>\n<script>/* yk-heart: pure-CSS heart"),
+             "<script>/* yk-heart: pure-CSS heart"),
           ])
           log+=patch('yk57.js',[
             ('sf-gate', "setInterval(sf,300);sf();wire()",
@@ -1963,6 +1965,12 @@ jobs:
           grep -q "__ykPfitSig" src/app/src/main/assets/www/yk57.js || { echo "fit-sig not applied"; exit 1; }
           grep -q "__ykTpQ" src/app/src/main/assets/www/yk57.js || { echo "tp-raf not applied"; exit 1; }
           grep -qF 'id="yk-hicons"' src/app/src/main/assets/www/index.html || { echo "yk-hicons not applied"; exit 1; }
+          python3 - <<'PYORD'
+          t=open('src/app/src/main/assets/www/index.html',encoding='utf-8').read()
+          i=t.find('id="yk-hicons"'); j=t.find('function buildFav')
+          assert i>0 and j>0 and i<j, 'yk-hicons must load before buildFav (%d vs %d)'%(i,j)
+          print('icons-before-use ok', i, '<', j)
+          PYORD
           grep -qF 'class="yk-hv"' src/app/src/main/assets/www/index.html || { echo "no static drawn heart"; exit 1; }
           grep -qF 'innerHTML=YKHX(t)' src/app/src/main/assets/www/yk57.js || { echo "yk57 hint heart missing"; exit 1; }
           grep -qF "f.dataset.f=f.classList.contains('on')" src/app/src/main/assets/www/yk57.js || { echo "data-f not fixed"; exit 1; }
