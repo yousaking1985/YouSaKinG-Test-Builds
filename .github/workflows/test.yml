@@ -1909,6 +1909,8 @@ jobs:
              ""),
             ("add-icons", "<script>/* yk-heart: pure-CSS heart",
              "<script>/* yk-heart: pure-CSS heart"),
+            ("run-observer-narrow", " try{new MutationObserver(later).observe(document.documentElement,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['class','data-f','data-theme','data-skin','hidden','aria-pressed']})}catch(e){}",
+             " try{var _mo=new MutationObserver(later),_o={childList:true,subtree:true,attributes:true,attributeFilter:['class','aria-pressed']},_seen=[];var _att=function(){['r-stations','yk-favs'].forEach(function(id){var el=document.getElementById(id);if(el&&_seen.indexOf(id)<0){_seen.push(id);_mo.observe(el,_o)}})};_att();document.addEventListener('DOMContentLoaded',_att);document.addEventListener('click',_att,true);}catch(e){}"),
             ("row-title-noscroll", "li .n b{display:block;overflow-x:auto;overflow-y:hidden;white-space:nowrap;text-overflow:clip;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}",
              "li .n b{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;scrollbar-width:none}"),
             ("row-title-ell-lib", "#t-lib#t-lib#t-lib #list#list#list li>.n>b{text-overflow:clip!important}",
