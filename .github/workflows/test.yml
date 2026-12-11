@@ -2537,6 +2537,83 @@ jobs:
           io.open(p2,'w',encoding='utf-8').write(y)
           print('vz size owner: head rule only')
           PYS
+      - name: Static layout in the head, no rearrange (b645)
+        run: |
+          set -e
+          cd src/app/src/main/assets/www
+          python3 - <<'PYS'
+          import io
+          def rd(f): return io.open(f,encoding='utf-8').read()
+          def wr(f,s): io.open(f,'w',encoding='utf-8').write(s)
+          def lits(e):
+              o=[];i=0
+              while i<len(e):
+                  if e[i]==chr(39):
+                      j=e.find(chr(39),i+1)
+                      assert j>i
+                      o.append(e[i+1:j]); i=j+1
+                  else: i+=1
+              r=e
+              for s0 in o: r=r.replace(chr(39)+s0+chr(39),'')
+              assert r.replace('+','').strip()==''
+              return ''.join(o)
+          y=rd('yk57.js')
+          C={}
+          def grab(y,sid):
+              k=y.find(chr(39)+sid+chr(39))
+              assert k>0, sid
+              st=y.rfind('createElement(',0,k)
+              en=y.find('appendChild(s)',k)+len('appendChild(s)')
+              seg=y[st:en]
+              t=seg.find('textContent=')
+              C[sid]=lits(seg[t+12:seg.rfind(';')])
+              return st,en
+          def cut(y,sid):
+              st,en=grab(y,sid)
+              q=max(y.rfind('const ',0,st),y.rfind('var ',0,st),y.rfind('let ',0,st))
+              assert q>0 and q<st
+              if y[en:en+1]==';': en+=1
+              return y[:q]+y[en:]
+          def cutf(y,sid):
+              st,en=grab(y,sid)
+              a=y.rfind('(function(){',0,st)
+              e=y.find('})();',en)+5
+              assert a>0 and e>en
+              return y[:a]+y[e:]
+          y=cutf(y,'yk-pfix')
+          y=cutf(y,'yk-press')
+          for sid in ['yk-static','yk-flatcard','yk-sheet','yk-vzvar','yk-abtime','yk-eqrow']:
+              y=cut(y,sid)
+          i=y.find('main{padding-bottom:calc')
+          assert i>0
+          a=y.rfind(chr(39),0,i)
+          b=y.find(chr(39),i)
+          MR=y[a+1:b]
+          y=y[:a+1]+y[b:]
+          old='setInterval(mv,400);mv()'
+          assert old in y
+          nw='mv();new MutationObserver(mv).observe(document.documentElement,{attributes:true,attributeFilter:['+chr(39)+'data-ykvz'+chr(39)+']})'
+          y=y.replace(old,nw,1)
+          wr('yk57.js',y)
+          HT='html[data-ykvar="3"] #t-play:not([hidden]){height:max(200px,calc(100dvh - var(--yk-hh,64px) - var(--yk-nh,57px) - 8px))}'
+          
+          add='<style id=yk-static-head>'+C['yk-pfix']+HT+C['yk-press']+C['yk-static']+C['yk-flatcard']+C['yk-sheet']+C['yk-vzvar']+MR+C['yk-abtime']+C['yk-eqrow']+'</style>'
+          h=rd('index.html')
+          assert h.count('</head>')==1
+          assert 'yk-static-head' not in h
+          h=h.replace('</head>',add+'</head>',1)
+          QJS='<script id=yk-qtop-js>(function(){try{var cs=document.querySelectorAll("#t-play>.card"),pc=cs[0],qc=cs[1];if(!pc||!qc)return;var r=pc.getBoundingClientRect();qc.style.left=Math.round(r.left)+"px";qc.style.width=Math.round(r.width)+"px";qc.style.top=Math.round(r.bottom+8)+"px"}catch(e){}})()</script>'
+          i=h.find('<section id="t-play">')
+          j=h.find('</section>',i)
+          assert i>0 and j>i
+          h=h[:j]+QJS+h[j:]
+          NJS='<script id=yk-navh-js>(function(){try{var nv=document.querySelector("nav"),hd=document.querySelector("header");if(hd)document.documentElement.style.setProperty("--yk-hh",Math.round(hd.getBoundingClientRect().height)+"px");if(nv)document.documentElement.style.setProperty("--yk-nh",Math.round(nv.getBoundingClientRect().height)+"px")}catch(e){}})()</script>'
+          n=h.find('</nav>')
+          assert n>0
+          h=h[:n+6]+NJS+h[n+6:]
+          wr('index.html',h)
+          print('b644 static layout in the head ok')
+          PYS
       - name: Build
         working-directory: src
         run: gradle assembleRelease --no-daemon --stacktrace
