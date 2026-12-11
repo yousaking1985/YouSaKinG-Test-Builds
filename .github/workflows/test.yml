@@ -1922,7 +1922,7 @@ jobs:
             ("rsrch-rbot-on-el", "var n=nav();if(n){var v=Math.round(window.innerHeight-n.top+8)+'px';\n if(v!==document.documentElement.style.getPropertyValue('--yk-rbot'))document.documentElement.style.setProperty('--yk-rbot',v)}",
              "var n=nav();if(n){var v=Math.round(window.innerHeight-n.top+8)+'px';\n if(v!==r.style.getPropertyValue('--yk-rbot'))r.style.setProperty('--yk-rbot',v)}"),
             ("ql-cv", "#ql li{touch-action:pan-y}",
-             "#ql li{touch-action:pan-y;content-visibility:auto;contain-intrinsic-size:auto var(--yk-rowh,59px)}"),
+             "#ql li{touch-action:pan-y;content-visibility:visible;contain-intrinsic-size:auto var(--yk-rowh,59px)}"),
             ("ql-rowh", "if(rq._qi!==qi){rq._qi=qi;qCenter()}else ul.scrollTop=keepTop;",
              "try{var __f=ul.firstElementChild;if(__f){var __c=getComputedStyle(__f),__v=__f.offsetHeight-((parseFloat(__c.paddingTop)||0)+(parseFloat(__c.paddingBottom)||0)+(parseFloat(__c.borderTopWidth)||0)+(parseFloat(__c.borderBottomWidth)||0));if(__v>4){__v=Math.round(__v);if(__v!==rq._rh){rq._rh=__v;ul.style.setProperty('--yk-rowh',__v+'px')}}}}catch(_){}\nif(!rq._rhOn){rq._rhOn=1;addEventListener('resize',function(){try{var f=ul.firstElementChild;if(!f)return;var c=getComputedStyle(f),v=f.offsetHeight-((parseFloat(c.paddingTop)||0)+(parseFloat(c.paddingBottom)||0)+(parseFloat(c.borderTopWidth)||0)+(parseFloat(c.borderBottomWidth)||0));if(!(v>4))return;v=Math.round(v);if(v!==rq._rh){rq._rh=v;ul.style.setProperty('--yk-rowh',v+'px')}}catch(_){}})}\nif(rq._qi!==qi){rq._qi=qi;qCenter()}else ul.scrollTop=keepTop;"),
             ("shape-sweep", " function sweep(){\n  if(window.__ykScrolling){clearTimeout(t);t=setTimeout(sweep,300);return}\n  glow();\n  var sq=document.documentElement.getAttribute('data-shape')==='square';\n  var els=document.querySelectorAll('button,.play-circle,.pla,.pla-play,.pv-number,#yk-qrow button,.tr button');\n  for(var i=0;i<els.length;i++){var e=els[i];if(e.tagName==='INPUT')continue;\n   if(sq){ if(circ(e)) e.style.setProperty('border-radius','12px','important'); }\n   else { if(e.style.getPropertyValue('border-radius')) e.style.removeProperty('border-radius'); }\n  }\n }\n var t=null;\n function later(){clearTimeout(t);t=setTimeout(sweep,250);}\n document.addEventListener('click',later,true);\n document.addEventListener('DOMContentLoaded',function(){setTimeout(sweep,800)});\n try{new MutationObserver(later).observe(document.documentElement,{childList:true,subtree:true});}catch(e){}\n setTimeout(sweep,1200);setTimeout(sweep,2500);setTimeout(sweep,5000);",
@@ -2046,6 +2046,7 @@ jobs:
           grep -qF "var cand=null,mo=null;" src/app/src/main/assets/www/index.html || { echo 'onlempty cache missing'; exit 1; }
           grep -qF "if(sec&&(sec.hidden||sec.offsetParent===null))return;" src/app/src/main/assets/www/index.html || { echo 'onlempty visibility gate missing'; exit 1; }
           grep -qF "st.setProperty('color',ac,'important');" src/app/src/main/assets/www/index.html || { echo 'accent-once missing'; exit 1; }
+          grep -qF '#ql li{touch-action:pan-y;content-visibility:visible;' src/app/src/main/assets/www/index.html || { echo 'cv visible missing'; exit 1; }
           node --check src/app/src/main/assets/www/yk57.js && echo "yk57 syntax ok"
       - name: Build
         working-directory: src
