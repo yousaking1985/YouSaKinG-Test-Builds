@@ -2048,6 +2048,188 @@ jobs:
           grep -qF "st.setProperty('color',ac,'important');" src/app/src/main/assets/www/index.html || { echo 'accent-once missing'; exit 1; }
           grep -qF '#ql li{touch-action:pan-y;content-visibility:visible;' src/app/src/main/assets/www/index.html || { echo 'cv visible missing'; exit 1; }
           node --check src/app/src/main/assets/www/yk57.js && echo "yk57 syntax ok"
+      - name: Shape system static (replace at source, no appended overrides)
+        run: |
+          set -e
+          cd src/app/src/main/assets/www
+          printf '%s' 'PHNjcmlwdCBpZD0ieWstdGhlbWV2YWxzIj4vKiBvbmUgcGxhY2UgY29tcHV0ZXMgZXZlcnkgdGhlbWUgdmFsdWU6IHRoZSBoZWFkIHVzZXMgaXQgYmVmb3JlIHRoZSBmaXJzdCBmcmFtZSwgdGhlbWUoKSBhbmQgdGhlIHBhbGV0dGUgdXNlIHRoZSBzYW1lIGZ1bmN0aW9uICovCnZhciBZS19USEVNRT0oZnVuY3Rpb24oKXsKIHZhciBoeD1mdW5jdGlvbihoKXtyZXR1cm5bMSwzLDVdLm1hcChmdW5jdGlvbihpKXtyZXR1cm4gcGFyc2VJbnQoaC5zbGljZShpLGkrMiksMTYpfSl9OwogdmFyIExVPWZ1bmN0aW9uKGgpe3ZhciByPWh4KGgpLm1hcChmdW5jdGlvbih2KXt2Lz0yNTU7cmV0dXJuIHY8PS4wMzkyOD92LzEyLjkyOk1hdGgucG93KCh2Ky4wNTUpLzEuMDU1LDIuNCl9KTtyZXR1cm4gLjIxMjYqclswXSsuNzE1MipyWzFdKy4wNzIyKnJbMl19OwogdmFyIENSPWZ1bmN0aW9uKGEsYil7YT1MVShhKTtiPUxVKGIpO2lmKGE8Yil7dmFyIHQ9YTthPWI7Yj10fXJldHVybihhKy4wNSkvKGIrLjA1KX07CiB2YXIgbWl4PWZ1bmN0aW9uKGgsdCxrKXt2YXIgVD1oeCh0KTtyZXR1cm4nIycraHgoaCkubWFwKGZ1bmN0aW9uKHYsaSl7cmV0dXJuIE1hdGgucm91bmQodisoVFtpXS12KSprKS50b1N0cmluZygxNikucGFkU3RhcnQoMiwnMCcpfSkuam9pbignJyl9OwogdmFyIFNVUkY9e2xpZ2h0OicjZmZmZmZmJyxkYXJrOicjMjAxYjNmJyxibGFjazonIzBiMGIxMCd9OwogdmFyIE1PREVTRVQ9WycnLCdsaWdodCcsJ2RhcmsnLCdibGFjayddOwogdmFyIExFR0FDWT17cm9zZTonbGlnaHQnLHlvdXNhOidibGFjayd9OwogZnVuY3Rpb24gc3VyZihtKXtpZihtKXJldHVybiBTVVJGW21dO3JldHVybiBtYXRjaE1lZGlhKCcocHJlZmVycy1jb2xvci1zY2hlbWU6ZGFyayknKS5tYXRjaGVzP1NVUkYuZGFyazpTVVJGLmxpZ2h0fQogZnVuY3Rpb24gYWRqKGMsczIsbil7dmFyIHQ9TFUoczIpPi40PycjMDAwMDAwJzonI2ZmZmZmZicsaz0wLHg9Yzt3aGlsZShDUih4LHMyKTxuJiZrPDEpe2srPS4wNTt4PW1peChjLHQsayl9cmV0dXJuIHh9CiBmdW5jdGlvbiBvbmMoeCl7cmV0dXJuIENSKHgsJyNmZmZmZmYnKT49Q1IoeCwnIzExMTExMScpPycjZmZmZmZmJzonIzExMTExMSd9CiBmdW5jdGlvbiBpbmsoaCl7cmV0dXJuIG9uYyhoKX0KIGZ1bmN0aW9uIG1vZGUobSl7aWYoTU9ERVNFVC5pbmRleE9mKG18fCcnKT49MClyZXR1cm4gbXx8Jyc7cmV0dXJuIExFR0FDWVttXXx8J2RhcmsnfQogZnVuY3Rpb24gcmdiKGgpe2g9KGh8fCcnKS50cmltKCk7aWYoaC5jaGFyQXQoMCk9PT0nIycpe2g9aC5zbGljZSgxKTtpZihoLmxlbmd0aD09PTMpaD1oWzBdK2hbMF0raFsxXStoWzFdK2hbMl0raFsyXTt2YXIgbj1wYXJzZUludChoLDE2KTtpZighaXNOYU4obikpcmV0dXJuKChuPj4xNikmMjU1KSsnLCcrKChuPj44KSYyNTUpKycsJysobiYyNTUpfXJldHVybiAnMjEzLDI1NCwwJ30KIHJldHVybiB7TFU6TFUsQ1I6Q1IsbWl4Om1peCxzdXJmOnN1cmYsYWRqOmFkaixvbmM6b25jLG1vZGU6bW9kZSwKICB2YWxzOmZ1bmN0aW9uKGMsbSl7bT1tb2RlKG0pO3ZhciB4PWFkaihjLHN1cmYobSksNC41KTtyZXR1cm4ge206bSxnYjp4LG9uOm9uYyh4KSxnYnQ6YWRqKGMsc3VyZihtKSw0LjUpLGdiZDphZGooYywnIzNiM2IzYicsNC41KSxwYWw6YyxwaW5rOmluayhjKSxyZ2I6cmdiKGFkaihjLCcjM2IzYjNiJyw0LjUpKX19fTsKfSkoKTsKKGZ1bmN0aW9uKCl7dHJ5ewogdmFyIGQ9ZG9jdW1lbnQuZG9jdW1lbnRFbGVtZW50OwogaWYoIWxvY2FsU3RvcmFnZS5nZXRJdGVtKCd5ay10aCcpKXtsb2NhbFN0b3JhZ2Uuc2V0SXRlbSgneWstdGgnLEpTT04uc3RyaW5naWZ5KHtjOicjRDVGRTAwJyxtOidibGFjayd9KSk7bG9jYWxTdG9yYWdlLnNldEl0ZW0oJ3lrLXNraW4nLCcxJyk7fQogdmFyIHQ9SlNPTi5wYXJzZShsb2NhbFN0b3JhZ2UuZ2V0SXRlbSgneWstdGgnKXx8J3t9Jyk7CiB2YXIgYz0vXiNbMC05YS1mXXs2fSQvaS50ZXN0KHQuY3x8JycpP3QuYzonI0Q1RkUwMCc7CiB2YXIgVj1ZS19USEVNRS52YWxzKGMsdC5tfHwnJyksc3Q9ZC5zdHlsZTsKIHN0LnNldFByb3BlcnR5KCctLWdiJyxWLmdiKTtzdC5zZXRQcm9wZXJ0eSgnLS1nYnQnLFYuZ2J0KTtzdC5zZXRQcm9wZXJ0eSgnLS1nYmQnLFYuZ2JkKTsKIHN0LnNldFByb3BlcnR5KCctLXlrcGFsJyxWLnBhbCk7c3Quc2V0UHJvcGVydHkoJy0tZ2JmaWxsJyxWLnBhbCk7c3Quc2V0UHJvcGVydHkoJy0teWtwaW5rJyxWLnBpbmspOwogc3Quc2V0UHJvcGVydHkoJy0tb24nLFYucGluayk7c3Quc2V0UHJvcGVydHkoJy0teWstcmdiJyxWLnJnYik7CiBpZihWLm0pZC5zZXRBdHRyaWJ1dGUoJ2RhdGEtdGhlbWUnLFYubSk7CiBpZihsb2NhbFN0b3JhZ2UuZ2V0SXRlbSgneWstc2hhcGUnKSE9PSdyb3VuZCcpZC5zZXRBdHRyaWJ1dGUoJ2RhdGEtc2hhcGUnLCdzcXVhcmUnKTsKIGlmKGxvY2FsU3RvcmFnZS5nZXRJdGVtKCd5ay1za2luJykmJlYubT09PSdibGFjaycpZC5zZXRBdHRyaWJ1dGUoJ2RhdGEtc2tpbicsJ3lvdXBybycpOwogdmFyIGxnPScnO3RyeXtsZz1KU09OLnBhcnNlKGxvY2FsU3RvcmFnZS5nZXRJdGVtKCd5ay1sYW5nJyl8fCciYXIiJyl9Y2F0Y2goXyl7bGc9J2FyJ30KIHZhciBlbj0obGc9PT0nZW4nKTtkLmxhbmc9ZW4/J2VuJzonYXInO2QuZGlyPWVuPydsdHInOidydGwnOwp9Y2F0Y2goZSl7fX0pKCk7PC9zY3JpcHQ+' | base64 -d > /tmp/ykboot.html
+          test -s /tmp/ykboot.html || { echo "shape: boot script did not decode"; exit 1; }
+          python3 - <<'PYSHAPE'
+          import io,sys,os
+          W='./'
+
+          def rd(f): return io.open(W+f,encoding='utf-8',newline='').read()
+          def wr(f,s): io.open(W+f,'w',encoding='utf-8',newline='').write(s)
+          def rep(s,a,b,label,n=1):
+              c=s.count(a)
+              if c!=n: raise SystemExit('ANCHOR %s expected %d found %d'%(label,n,c))
+              return s.replace(a,b)
+          def cut(s,start_marker,end_marker,label,back_to=None):
+              i=s.find(start_marker)
+              if i<0: raise SystemExit('ANCHOR %s start missing'%label)
+              if back_to:
+                  j=s.rfind(back_to,0,i)
+                  if j<0: raise SystemExit('ANCHOR %s back missing'%label)
+                  i=j
+              j=s.find(end_marker,i)
+              if j<0: raise SystemExit('ANCHOR %s end missing'%label)
+              return s[:i]+s[j+len(end_marker):]
+
+          # ---------------- index.html ----------------
+          s=rd('index.html')
+
+          NEW_BOOT=io.open('/tmp/ykboot.html',encoding='utf-8').read().rstrip('\n')
+          i=s.find("<script>(function(){try{var d=document.documentElement;if(!localStorage.getItem('yk-th'))")
+          if i<0: raise SystemExit('ANCHOR head-boot start missing')
+          j=s.find('</script>',i)+len('</script>')
+          s=s[:i]+NEW_BOOT+s[j:]
+
+          old_helpers="""var hx=function(h){return[1,3,5].map(function(i){return parseInt(h.slice(i,i+2),16)})};
+          var LU=function(h){var r=hx(h).map(function(v){v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*r[0]+.7152*r[1]+.0722*r[2]};
+          var CR=function(a,b){a=LU(a);b=LU(b);if(a<b){var t=a;a=b;b=t}return(a+.05)/(b+.05)};
+          var mix=function(h,t,k){var T=hx(t);return'#'+hx(h).map(function(v,i){return Math.round(v+(T[i]-v)*k).toString(16).padStart(2,'0')}).join('')};
+          var SURF={light:'#ffffff',dark:'#201b3f',black:'#0b0b10'};
+          var MODESET=['','light','dark','black'];
+          var LEGACY={rose:'light',yousa:'black'};
+          function surf(m){if(m)return SURF[m];return matchMedia('(prefers-color-scheme:dark)').matches?SURF.dark:SURF.light}
+          function adj(c,s,n){var t=LU(s)>.4?'#000000':'#ffffff',k=0,x=c;while(CR(x,s)<n&&k<1){k+=.05;x=mix(c,t,k)}return x}
+          function onc(x){return CR(x,'#ffffff')>=CR(x,'#111111')?'#ffffff':'#111111'}
+          function mode(m){if(MODESET.indexOf(m||'')>=0)return m||'';return LEGACY[m]||'dark'}"""
+          s=rep(s,old_helpers,"var LU=YK_THEME.LU,CR=YK_THEME.CR,mix=YK_THEME.mix,surf=YK_THEME.surf,adj=YK_THEME.adj,onc=YK_THEME.onc,mode=YK_THEME.mode;",'helpers')
+
+          s=rep(s,"""  m=mode(m);
+            var x=adj(c,surf(m),4.5);
+            gbc=x;root.style.setProperty('--gb',x);root.style.setProperty('--on',onc(x));
+            root.style.setProperty('--gbt',adj(c,surf(m),4.5));root.style.setProperty('--gbd',adj(c,'#3b3b3b',4.5));""",
+          """  var V=YK_THEME.vals(c,m);
+            m=V.m;var x=V.gb;
+            gbc=x;root.style.setProperty('--gb',V.gb);root.style.setProperty('--on',V.pink);
+            root.style.setProperty('--gbt',V.gbt);root.style.setProperty('--gbd',V.gbd);
+            root.style.setProperty('--ykpal',V.pal);root.style.setProperty('--gbfill',V.pal);root.style.setProperty('--ykpink',V.pink);root.style.setProperty('--yk-rgb',V.rgb);""",'theme-vals')
+
+          s=rep(s,"""  function setPal(){ try{
+                var t=JSON.parse(localStorage.getItem('yk-th')||'{}'),c=(t.c||'').trim();
+                if(!/^#[0-9a-f]{6}$/i.test(c))return;
+                var st=document.documentElement.style;
+                st.setProperty('--ykpal',c);
+                st.setProperty('--ykpink',ink(c));
+                st.setProperty('--gbfill',c);
+                st.setProperty('--on',ink(c));
+              }catch(_){} }""",
+          """  function setPal(){ try{
+                var t=JSON.parse(localStorage.getItem('yk-th')||'{}'),c=(t.c||'').trim();
+                if(!/^#[0-9a-f]{6}$/i.test(c))return;
+                var V=YK_THEME.vals(c,t.m||''),st=document.documentElement.style;
+                st.setProperty('--ykpal',V.pal);
+                st.setProperty('--ykpink',V.pink);
+                st.setProperty('--gbfill',V.pal);
+                st.setProperty('--on',V.pink);
+              }catch(_){} }""",'setPal')
+
+          s=rep(s,""" function pads(){var b=document.getElementById('onbt');if(b){b.style.setProperty('padding-inline','7px','important');b.style.setProperty('box-sizing','border-box','important')}
+            var n=document.getElementById('on-artist-nav');if(n){n.style.setProperty('padding-inline','7px','important');n.style.setProperty('box-sizing','border-box','important')}}
+          """,'','pads')
+          s=rep(s,""" function radio(){
+            var bs=document.querySelectorAll('#r-stations .station .play-circle,.station .play-circle');var ac=accent();
+            for(var i=0;i<bs.length;i++){var e=bs[i];
+             var st=e.style;
+             st.setProperty('background-image','linear-gradient(180deg,#3c3c3c,#171717)','important');
+             st.setProperty('background-color','transparent','important');
+             st.setProperty('border','1px solid #eee','important');
+             st.setProperty('border-radius','12px','important');
+             st.setProperty('color',ac,'important');
+             st.setProperty('box-shadow','inset 0 1px 0 rgba(255,255,255,.18)','important');
+            }}
+          """,'','radio')
+          s=rep(s,"function run(){if(document.hidden||window.__ykScrolling)return;mark();pads();radio()}","function run(){if(document.hidden||window.__ykScrolling)return;mark()}",'run')
+
+          s=rep(s,"background-color:transparent!important;border:1px solid var(--gbfill,var(--gb))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.26),inset 0 -1px 0 rgba(0,0,0,.5)!important;color:var(--gb)!important;width:44px!important",
+                "background-color:transparent!important;border:1px solid var(--gbd,var(--gb))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.26),inset 0 -1px 0 rgba(0,0,0,.5)!important;color:var(--gbd,var(--gb))!important;width:44px!important",'header-css',2)
+
+          s=cut(s,'<script>/* yk-hdrsync:','</script>','hdrsync')
+
+          i=s.find('<style id="yk-ppstyle">')
+          if i<0: raise SystemExit('ANCHOR yk-ppstyle missing')
+          j=s.find('</style>',i)+len('</style>')
+          s=s[:i]+'<style id="yk-ppstyle">html body .tr button#prev,html body .tr button#next{width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;max-width:40px!important;max-height:40px!important;padding:0!important}html body .tr button#prev svg,html body .tr button#next svg{width:20px!important;height:20px!important}</style>'+s[j:]
+
+          i=s.find("var pp=$('pp');['color','box-shadow','border-radius'].forEach")
+          if i<0: raise SystemExit('ANCHOR theme-pp missing')
+          j=s.find("else pp.style.removeProperty(k)});",i)+len("else pp.style.removeProperty(k)});")
+          s=s[:i]+s[j:]
+
+          s=rep(s,"var p=document.getElementById('pp');if(p&&p.style){if(s==='square')p.style.setProperty('border-radius','12px','important');else p.style.removeProperty('border-radius')}",'','shape-apply-pp')
+
+          s=cut(s,'function glow(){','</script>','glow',back_to='<script>')
+
+          s=rep(s,"button:not(.on):not(.selected):not(.pri):not(.dng):not(.fav-heart):not(.pla-play):not(.pla):not(#slp-open):not(#lng):not(.slp-x):not(#wok):not(#upd-go):not(#fok):not(.big),main select{color:#f5f5f5!important}",
+                "button:not(.on):not(.selected):not(.pri):not(.dng):not(.fav-heart):not(.pla-play):not(.pla):not(.play-circle):not(#pp):not(#slp-open):not(#lng):not(#drv):not(.slp-x):not(#wok):not(#upd-go):not(#fok):not(.big),main select{color:#f5f5f5!important}",'color-catchall')
+          s=rep(s,"main button:not(.on):not(.selected):not(.pri):not(.dng):not(.pv-button):not(.play-circle):not(.fav-heart):not(.pla-play):not(.pla):not(#slp-open):not(#lng):not(.slp-x)",
+                "main button:not(.on):not(.selected):not(.pri):not(.dng):not(.pv-button):not(.play-circle):not(.fav-heart):not(.pla-play):not(.pla):not(#drv):not(#slp-open):not(#lng):not(.slp-x)",'bg-catchall')
+          s=rep(s,".play-circle{width:38px;height:38px;border:1px solid #eee;background:linear-gradient(#424242,#171717);color:var(--gb);font-size:0;box-shadow:none}",
+                ".play-circle{width:38px;height:38px;border:1px solid #eee;background:linear-gradient(#424242,#171717);color:#f5f5f5;font-size:0;box-shadow:none}",'playcircle2')
+          s=rep(s,"html body .tr button#pp#pp#pp{position:relative!important;z-index:0!important;background-image:linear-gradient(rgba(255,255,255,0.18) 0%,rgba(255,255,255,0.06) 46%,rgba(255,255,255,0) 50%),linear-gradient(rgb(69,69,69),rgb(21,21,21))!important;background-color:transparent!important;border:1px solid #eee!important;box-shadow:rgba(255,255,255,0.26) 0px 1px 0px 0px inset,rgba(0,0,0,0.5) 0px -1px 0px 0px inset!important;width:54px!important;height:54px!important;min-width:54px!important;min-height:54px!important;color:var(--gbd,var(--gb))!important;border-radius:50%!important}",
+                "html body .tr button#pp#pp#pp{position:relative!important;z-index:0!important;background-image:linear-gradient(rgba(255,255,255,0.18) 0%,rgba(255,255,255,0.06) 46%,rgba(255,255,255,0) 50%),linear-gradient(rgb(69,69,69),rgb(21,21,21))!important;background-color:transparent!important;border:1px solid #eee!important;box-shadow:rgba(255,255,255,0.26) 0px 1px 0px 0px inset,rgba(0,0,0,0.5) 0px -1px 0px 0px inset!important;width:54px!important;height:54px!important;min-width:54px!important;min-height:54px!important;color:var(--gb)!important;border-radius:50%!important}",'pp-color')
+          s=rep(s,':root[data-skin="youpro"] #hctl button{background:linear-gradient(180deg,#4a4d52,#26282b)!important;border:1px solid #9a9da3!important;color:var(--gb)!important}',
+                ':root[data-skin="youpro"] #hctl button{background:linear-gradient(180deg,#4a4d52,#26282b)!important;border:1px solid var(--gbd,var(--gb))!important;color:var(--gb)!important}','hctl-border',2)
+          i=s.find('<style id="yk-accent">')
+          if i<0: raise SystemExit('ANCHOR yk-accent missing')
+          j=s.find('</style>',i)+len('</style>')
+          acc=s[i:j]
+          rule='html body .play-circle{background:var(--gbd,var(--gb))!important}'
+          if acc.count(rule)!=1: raise SystemExit('ANCHOR accent-play-circle missing')
+          acc=acc.replace(rule,'')
+          k=acc.find('>')+1
+          acc=acc[:k]+rule+acc[k:]
+          s=s[:i]+acc+s[j:]
+          wr('index.html',s)
+
+          # ---------------- yk57.js ----------------
+          y=rd('yk57.js')
+          y=rep(y,"html body #r-stations .station .play-circle{width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;max-width:40px!important;max-height:40px!important;border-radius:50%!important;flex:0 0 40px!important;aspect-ratio:1/1;padding:0!important;box-sizing:border-box}",
+                "html body #r-stations .station .play-circle{width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;max-width:40px!important;max-height:40px!important;border-radius:12px!important;flex:0 0 40px!important;aspect-ratio:1/1;padding:0!important;box-sizing:border-box;background-image:linear-gradient(180deg,#3c3c3c,#171717)!important;background-color:transparent!important;border:1px solid #eee!important;color:var(--gbd,var(--gb))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.18)!important}",'yk-pc')
+          wr('yk57.js',y)
+
+          # ---------------- playback-rows.js ----------------
+          p=rd('playback-rows.js')
+          a=p.find(' var GRAD=')
+          if a<0: raise SystemExit('ANCHOR pr start missing')
+          b=p.find('setInterval(pp,250);')
+          if b<0: raise SystemExit('ANCHOR pr interval missing')
+          b=p.find('})();',b)+len('})();')
+          NEW_PR=''' /* the #pp / #prev / #next look is static CSS in index.html (style#yk-ppstyle); this file only carries the playing state */
+           function st(){
+            var p=document.getElementById('pp');if(!p)return;
+            var au=document.querySelector('audio');
+            var on=!!(au&&!au.paused&&!au.ended&&au.readyState>1);
+            if(p.classList.contains('yk-play')!==on)p.classList.toggle('yk-play',on);
+           }
+           ['play','playing','pause','ended','emptied','loadstart'].forEach(function(ev){document.addEventListener(ev,function(){setTimeout(st,0)},true)});
+           if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',st);else st();
+          })();'''
+          p=p[:a]+NEW_PR+p[b:]
+          wr('playback-rows.js',p)
+          print('patched ok')
+          PYSHAPE
+          grep -qF 'id="yk-themevals"' index.html || { echo 'shape: theme values block missing'; exit 1; }
+          grep -qF 'var LU=YK_THEME.LU' index.html || { echo 'shape: helpers not replaced'; exit 1; }
+          grep -qF 'YK_THEME.vals(c,m)' index.html || { echo 'shape: theme() not replaced'; exit 1; }
+          grep -qF 'function radio(){' index.html && { echo 'shape: radio() still present'; exit 1; }
+          grep -qF 'function pads(){' index.html && { echo 'shape: pads() still present'; exit 1; }
+          grep -qF 'yk-hdrsync' index.html && { echo 'shape: hdrsync still present'; exit 1; }
+          grep -qF 'function glow(){' index.html && { echo 'shape: glow still present'; exit 1; }
+          grep -qF "setProperty('padding-inline'" index.html && { echo 'shape: inline padding writer still present'; exit 1; }
+          grep -qF 'border-radius:12px!important' yk57.js || { echo 'shape: station button radius missing in yk57'; exit 1; }
+          grep -qF 'var GRAD=' playback-rows.js && { echo 'shape: per-frame pp writer still present'; exit 1; }
+          grep -qF 'yk-play' playback-rows.js || { echo 'shape: play state toggle missing'; exit 1; }
+          node --check yk57.js && node --check playback-rows.js && echo 'shape: js syntax ok'
+          python3 - <<'PYINL'
+          import re
+          t=open('index.html',encoding='utf-8').read()
+          n=len(re.findall(r'style\.setProperty\([^)]*important',t))
+          print('shape: remaining inline important writes:',n)
+          assert n<200,'inline writers not reduced: %d'%n
+          PYINL
       - name: Build
         working-directory: src
         run: gradle assembleRelease --no-daemon --stacktrace
