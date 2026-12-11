@@ -2230,6 +2230,286 @@ jobs:
           print('shape: remaining inline important writes:',n)
           assert n<200,'inline writers not reduced: %d'%n
           PYINL
+      - name: Static shell b632 (header, row, glue, no late writers)
+        run: |
+          set -e
+          cd src/app/src/main/assets/www
+          python3 - <<'PYS'
+          import io,re,os
+          P="./"
+          def rd(f): return io.open(P+f,encoding="utf-8").read()
+          def wr(f,s): io.open(P+f,"w",encoding="utf-8").write(s)
+
+          # ---- patch_hdr.py ----
+
+
+
+          t=rd('index.html')
+
+          # ---------- 1. static header ----------
+          old_hdr=re.search(r'<header>.*?</header>',t,re.S)
+          assert old_hdr and t.count('<header>')==1, 'header anchor'
+          new_hdr=('<header><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18 5 7l5 5 2-7 2 7 5-5 2 11z"/></svg>'
+           '<h1>YouSaKinG</h1><small id="ver" dir="ltr" data-nt></small>'
+           '<div id="hctl">'
+           '<button type="button" id="slp-open" data-nt dir="ltr"><span class="zz-i" aria-hidden="true"></span></button>'
+           '<button id="lng" data-nt aria-label="اللغة">EN</button>'
+           '</div>'
+           '<button id="drv" type="button" aria-label="وضع القيادة" title="وضع القيادة"><span class="drv-i" aria-hidden="true"></span></button>'
+           '</header>')
+          t=t[:old_hdr.start()]+new_hdr+t[old_hdr.end():]
+
+          # ---------- 2. version text written during parse, right after the header ----------
+          m=re.search(r"const el=\$\('ver'\);if\(!v\)\{el\.textContent=''\}else if\(/-test\$/i\.test\(v\)\)\{.*?\n",t,re.S)
+          assert m, 'ver writer anchor'
+          ver_src=m.group(0)
+          print('--- original ver writer ---')
+          print(ver_src[:600])
+          t=t[:m.start()]+t[m.end():]
+
+          # ---------- 3. radio init: header controls already exist ----------
+          pat=re.compile(r"const hb=document\.createElement\('button'\);hb\.type='button';hb\.id='slp-open';hb\.setAttribute\('data-nt',''\);\nconst lngb=\$\('lng'\);hb\.setAttribute\('dir','ltr'\);const hg=document\.createElement\('div'\);hg\.id='hctl';lngb\.parentNode\.insertBefore\(hg,lngb\);hg\.appendChild\(hb\);hg\.appendChild\(lngb\);lngb\.style\.marginInlineStart='0';\n")
+          assert len(pat.findall(t))==1, 'radio init anchor %d'%len(pat.findall(t))
+          t=pat.sub("const hb=$('slp-open'),lngb=$('lng');\n",t)
+          wr('index.html',t)
+
+          y=rd('yk57.js')
+          pat2=re.compile(r"const hdr=document\.querySelector\('header'\);\nconst btn=document\.createElement\('button'\);btn\.id='drv';btn\.type='button';\nbtn\.innerHTML='<span class=\"drv-i\" aria-hidden=\"true\"></span>';btn\.setAttribute\('aria-label',T\('وضع القيادة','Drive mode'\)\);btn\.setAttribute\('title',T\('وضع القيادة','Drive mode'\)\);\nbtn\.onclick=openD;if\(hdr\)hdr\.appendChild\(btn\);")
+          assert len(pat2.findall(y))==1, 'drv anchor %d'%len(pat2.findall(y))
+          y=pat2.sub("const btn=document.getElementById('drv');\nbtn.setAttribute('aria-label',T('وضع القيادة','Drive mode'));btn.setAttribute('title',T('وضع القيادة','Drive mode'));\nbtn.onclick=openD;",y)
+          wr('yk57.js',y)
+          print('patched header ok')
+
+
+          # ---- patch_ver.py ----
+
+
+          t=rd('index.html')
+          # show what is left where the writer used to be
+          i=t.find("try{")
+          j=t.find("}catch(_){}",i)
+          print('--- region after removal ---')
+          print(repr(t[max(0,i-200):j+40]))
+          # insert the parse-time writer right after </header>
+          assert t.count('</header>')==1
+          NEW=('<script>/* the version label is part of the first frame: it is written during parse, right after the header */\n'
+           '(function(){try{\n'
+           " var v=(typeof YK!=='undefined'&&YK&&typeof YK.appVersion==='function')?YK.appVersion():'';\n"
+           " var el=document.getElementById('ver');if(!el)return;\n"
+           " if(!v){el.textContent=''}\n"
+           " else if(/-test$/i.test(v)){el.style.position='relative';el.innerHTML='<i style=\"position:absolute;bottom:100%;left:0;right:0;text-align:center;font-style:normal;font-size:9px;letter-spacing:.1em;opacity:.75;line-height:1;white-space:nowrap\">test</i>';var b=document.createElement('span');b.textContent='v'+v.replace(/-test$/i,'');el.appendChild(b)}\n"
+           " else{el.textContent='v'+v}\n"
+           '}catch(_){}})();\n'
+           '</script>')
+          t=t.replace('</header>','</header>\n'+NEW,1)
+          wr('index.html',t)
+          print('inserted parse-time version writer')
+
+
+          # ---- patch_hdr2.py ----
+
+
+          t=rd('index.html')
+          moved=[]
+          for sid in ['yk-hdrgap','yk-hdrsize']:
+              m=re.search(r'<style id="%s">.*?</style>'%sid,t,re.S)
+              assert m,'missing '+sid
+              moved.append(m.group(0))
+              t=t[:m.start()]+t[m.end():]
+          ins=''.join(moved)
+          assert t.count('</head>')==1
+          t=t.replace('</head>',ins+'</head>',1)
+          wr('index.html',t)
+          print('moved', [len(x) for x in moved], 'chars into head')
+
+
+          # ---- patch_zz.py ----
+
+
+          y=rd('yk57.js')
+          i=y.find('header #slp-open .zz-i{')
+          assert i>0
+          j=y.find('}',i)
+          rule=y[i:j+1]
+          print('rule chars',len(rule),'backslashes',rule.count('\\'))
+          assert '\\' not in rule
+          # remove from yk57.js
+          y2=y[:i]+y[j+1:]
+          wr('yk57.js',y2)
+          # put in head, before </head>
+          t=rd('index.html')
+          assert t.count('</head>')==1
+          t=t.replace('</head>','<style id="yk-zz">%s</style></head>'%rule,1)
+          wr('index.html',t)
+          print('moved zz-i mask into head; yk57 -%d chars'%(len(y)-len(y2)))
+
+
+          # ---- patch_pin.py ----
+
+
+          t=rd('index.html')
+          pat=re.compile(r"h\.style\.setProperty\('height',HH\+'px','important'\);h\.style\.setProperty\('box-sizing','border-box','important'\);h\.style\.setProperty\('margin-bottom',HM\+'px','important'\);h\.style\.setProperty\('padding-bottom',HP\+'px','important'\)")
+          assert len(pat.findall(t))==1, 'inline header writes: %d'%len(pat.findall(t))
+          t=pat.sub("",t)
+          css='<style id="yk-hdrpin-css">html body header{height:64px!important;box-sizing:border-box!important;margin-bottom:0!important;padding-bottom:0!important}</style>'
+          assert t.count('</head>')==1
+          t=t.replace('</head>',css+'</head>',1)
+          wr('index.html',t)
+          print('header geometry moved to head; inline writes removed')
+
+
+          # ---- patch_hctl.py ----
+
+
+          y=rd('yk57.js')
+          START='#hctl{display:contents!important}html header{direction:ltr!important}'
+          END="html header #lng{order:3;margin-inline-start:0!important}"
+          i=y.find(START); assert i>0
+          j=y.find(END,i); assert j>0
+          j+=len(END)
+          rule=y[i:j]
+          assert '\\' not in rule
+          y2=y[:i]+y[j:]
+          wr('yk57.js',y2)
+          t=rd('index.html')
+          assert t.count('</head>')==1
+          t=t.replace('</head>','<style id="yk-hctl-css">%s</style></head>'%rule,1)
+          wr('index.html',t)
+          print('moved %d chars: %s'%(len(rule),rule[:120]))
+
+
+          # ---- patch_drv.py ----
+
+
+          y=rd('yk57.js')
+          rules=[]
+          for sel in ['header #drv .drv-i{','#onbt .op-i{']:
+              i=y.find(sel)
+              assert i>0, sel
+              j=y.find('}',i)
+              rule=y[i:j+1]
+              assert '\\' not in rule and "'" not in rule
+              rules.append(rule)
+              y=y[:i]+y[j+1:]
+          wr('yk57.js',y)
+          t=rd('index.html')
+          assert t.count('</head>')==1
+          t=t.replace('</head>','<style id="yk-masks">%s</style></head>'%''.join(rules),1)
+          wr('index.html',t)
+          print('moved drv/onbt masks:',[len(r) for r in rules])
+
+
+          # ---- patch_ab.py ----
+
+
+          t=rd('index.html')
+
+          m1=re.search(r'<div class="row"><button id="favb">.*?</div>',t,re.S)
+          m2=re.search(r'<div class="row" style="margin-top:10px;align-items:center"><button id="abA">.*?</div>',t,re.S)
+          assert m1 and m2, 'row anchors'
+          row1=m1.group(0); row2=m2.group(0)
+          inner2=re.search(r'>(<button id="abA">.*)</div>$',row2,re.S).group(1)
+          print('row1:',row1[:120])
+          print('moved:',inner2[:160])
+          new_row1=row1[:-len('</div>')]+inner2+'</div>'
+          t=t[:m1.start()]+new_row1+t[m1.end():]
+          # delete the now empty second row
+          t=t.replace(row2+'\n','',1)
+          assert 'id="abA"' in t and t.count('id="abA"')==1
+          wr('index.html',t)
+
+          y=rd('yk57.js')
+          pat=re.compile(r"function mv\(\)\{[^\n]*\n\}\nmv\(\);setTimeout\(mv,500\);setTimeout\(mv,2000\);")
+          assert len(pat.findall(y))==1, 'mv anchor %d'%len(pat.findall(y))
+          y=pat.sub("",y)
+          wr('yk57.js',y)
+          print('mv() and both timeouts removed')
+
+
+          # ---- patch_rowcss.py ----
+
+
+          merged='#favb,#shuf,#rep,#spd{font-size:0!important;line-height:0;width:56px;min-width:56px;height:44px;padding:0!important;display:inline-flex!important;align-items:center;justify-content:center;gap:2px;position:relative;flex:0 0 56px}#favb::before,#shuf::before,#rep::before,#spd::before{content:"";width:22px;height:22px;background:currentColor;-webkit-mask:var(--ico) center/contain no-repeat;mask:var(--ico) center/contain no-repeat}#favb{--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%2020.5s-7.5-4.6-9.2-9.3C1.6%208%203.5%204.8%206.8%204.8c2%200%203.5%201.1%205.2%203%201.7-1.9%203.2-3%205.2-3%203.3%200%205.2%203.2%204%206.4-1.7%204.7-9.2%209.3-9.2%209.3z%22%2F%3E%3C%2Fsvg%3E")}#favb[data-f="1"]{--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20fill%3D%22%23000%22%20d%3D%22M12%2020.5s-7.5-4.6-9.2-9.3C1.6%208%203.5%204.8%206.8%204.8c2%200%203.5%201.1%205.2%203%201.7-1.9%203.2-3%205.2-3%203.3%200%205.2%203.2%204%206.4-1.7%204.7-9.2%209.3-9.2%209.3z%22%2F%3E%3C%2Fsvg%3E")}#shuf{--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%206h3.5c5%200%206%2012%2011%2012H21M3%2018h3.5c1.8%200%203-1.6%204.1-3.4M14%208.6C15%207.2%2016.2%206%2017.5%206H21%22%2F%3E%3Cpath%20d%3D%22M18%203l3%203-3%203M18%2015l3%203-3%203%22%2F%3E%3C%2Fsvg%3E")}#rep{--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M17%202l4%204-4%204%22%2F%3E%3Cpath%20d%3D%22M3%2011V9a3%203%200%20013-3h15%22%2F%3E%3Cpath%20d%3D%22M7%2022l-4-4%204-4%22%2F%3E%3Cpath%20d%3D%22M21%2013v2a3%203%200%2001-3%203H3%22%2F%3E%3C%2Fsvg%3E")}#spd{--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4.5%2018a9%209%200%201115%200%22%2F%3E%3Cpath%20d%3D%22M12%2014l4-5%22%2F%3E%3C%2Fsvg%3E");width:76px;min-width:76px;flex-basis:76px}#spd::after{content:attr(data-sp);font-size:13px;font-weight:800;line-height:1;margin-inline-start:4px;direction:ltr}#rep[data-r="song"]::after{content:"1";position:absolute;font-size:10px;font-weight:900;line-height:1;left:50%;top:50%;transform:translate(-50%,-52%);color:inherit;margin:0}#rep[data-r="song"]::before{width:26px;height:26px}#favb,#shuf,#rep,#spd{margin:0}.row:has(>#favb){display:flex!important;flex-wrap:nowrap;gap:12px;justify-content:center}#atb{display:none!important}.row:has(>#favb){gap:4px!important;justify-content:flex-start!important;align-items:center;flex-wrap:nowrap!important}#favb,#shuf,#rep{width:34px!important;min-width:34px!important;flex:0 0 34px!important;height:34px!important;min-height:34px!important;border-radius:10px}#spd{width:50px!important;min-width:50px!important;flex:0 0 50px!important;height:34px!important;min-height:34px!important;border-radius:10px}#favb::before,#shuf::before,#rep::before,#spd::before{width:18px!important;height:18px!important}#rep[data-r="song"]::before{width:20px!important;height:20px!important}#rep[data-r="song"]::after{font-size:8px!important}#spd::after{font-size:11px!important;margin-inline-start:2px!important}.row:has(>#favb)>#abA,.row:has(>#favb)>#abB,.row:has(>#favb)>#abX{flex:0 0 auto!important;width:auto!important;min-width:0!important;height:34px!important;min-height:34px!important;padding:0 7px!important;font-size:12px!important;border-radius:10px}.row:has(>#favb)>#abt{flex:1 1 0!important;min-width:0;font-size:10px!important;line-height:1.15;margin-inline-start:4px!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.row:has(>#abA):not(:has(>#favb)){display:none!important}#favb,#shuf,#rep{width:30px!important;min-width:30px!important;flex:0 0 30px!important;height:32px!important;min-height:32px!important}#spd{width:46px!important;min-width:46px!important;flex:0 0 46px!important;height:32px!important;min-height:32px!important}#favb::before,#shuf::before,#rep::before,#spd::before{width:17px!important;height:17px!important}.row:has(>#favb){gap:3px!important}.row:has(>#favb)>#abA,.row:has(>#favb)>#abB,.row:has(>#favb)>#abX{width:28px!important;min-width:28px!important;flex:0 0 28px!important;height:32px!important;min-height:32px!important;padding:0!important;font-size:0!important;position:relative}.row:has(>#favb)>#abA::before,.row:has(>#favb)>#abB::before,.row:has(>#favb)>#abX::before{font-size:13px;font-weight:800;line-height:1}#abA::before{content:"A"}#abB::before{content:"B"}#abX::before{content:"\\2715"}.row:has(>#favb)>#abt{flex:1 1 0!important;min-width:0;font-size:10px!important;line-height:1.1;white-space:normal!important;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;margin-inline-start:3px!important;text-align:start}'
+          y=rd('yk57.js')
+          for sid in ['yk-picons','yk-pcompact','yk-pcompact2']:
+              pat=re.compile(r"const s=document\.createElement\('style'\);s\.id='%s';\ns\.textContent=.*?;\ndocument\.head\.appendChild\(s\);"%sid,re.S)
+              n=len(pat.findall(y))
+              assert n==1,'%s blocks %d'%(sid,n)
+              y=pat.sub('',y)
+          wr('yk57.js',y)
+          t=rd('index.html')
+          assert t.count('</head>')==1
+          t=t.replace('</head>','<style id="yk-pics">%s</style></head>'%merged,1)
+          wr('index.html',t)
+          print('merged css chars',len(merged),'-> head; yk57 now',len(y))
+
+
+          # ---- patch_main.py ----
+
+
+          t=rd('index.html')
+          base='main{max-width:560px;margin:0 auto;padding:12px 16px 96px}'
+          assert t.count(base)==1
+          t=t.replace(base,'main{max-width:560px;margin:0 auto;padding:12px 10px 96px}',1)
+          late='main{padding-inline:10px}'
+          assert t.count(late)==1
+          t=t.replace(late,'',1)
+          wr('index.html',t)
+          print('main padding: single owner, 10px inline from the head')
+
+
+          # ---- patch_glue.py ----
+
+
+          t=rd('index.html')
+
+          # 1. no transition on the first application
+          old_tr="var ms=(el===qEl())?MSQ:MS;\n  var tr=dragging?'none':('top '+ms+'ms ease');"
+          assert t.count(old_tr)==1, 'tr anchor'
+          new_tr="var ms=(el===qEl())?MSQ:MS;\n  var tr=(first||dragging)?'none':('top '+ms+'ms ease');"
+          t=t.replace(old_tr,new_tr,1)
+
+          # declare `first` and clear it after the initial attach
+          old_glue=" function glue(el){"
+          assert t.count(old_glue)==1
+          t=t.replace(old_glue," var first=true;\n function glue(el){",1)
+
+          old_attach=" setInterval(attach,200);attach();"
+          assert t.count(old_attach)==1, 'attach anchor'
+          t=t.replace(old_attach," attach();first=false;",1)
+
+          # 3. drop the self-observing style MutationObserver
+          old_watch=" function watch(el){if(!el||el.__ykW)return;el.__ykW=1;new MutationObserver(function(){glue(el)}).observe(el,{attributes:true,attributeFilter:['style']});glue(el)}"
+          assert t.count(old_watch)==1, 'watch anchor'
+          t=t.replace(old_watch," function watch(el){if(!el||el.__ykW)return;el.__ykW=1;glue(el)}",1)
+
+          # 2. static properties into head CSS, out of glue()
+          old_want="  var want=[['bottom',nh+'px'],['height','auto'],['max-height','none'],['margin-bottom','0px']];\n  for(var i=0;i<want.length;i++){\n   var k=want[i][0],v=want[i][1];\n   if(el.style.getPropertyValue(k)!==v||el.style.getPropertyPriority(k)!=='important'){el.style.setProperty(k,v,'important')}\n  }"
+          assert t.count(old_want)==1, 'want anchor'
+          t=t.replace(old_want,"  var v='--yk-nh',cur=el.style.getPropertyValue(v);if(cur!==nh+'px')el.style.setProperty(v,nh+'px')",1)
+
+          css=('<style id="yk-glue-css">'
+               'html body #t-play>.card:nth-child(2){bottom:var(--yk-nh,57px)!important;height:auto!important;max-height:none!important;margin-bottom:0!important}'
+               'html body #yk-rescard{bottom:var(--yk-nh,57px)!important;height:auto!important;max-height:none!important;margin-bottom:0!important}'
+               '</style>')
+          assert t.count('</head>')==1
+          t=t.replace('</head>',css+'</head>',1)
+          wr('index.html',t)
+          print('glue: first-application transition off, static props in head, self-observer + 200ms interval removed')
+
+          # ---- f(): write top only when the value changes ----
+          f_old='function f(){var b=k.getBoundingClientRect().bottom,e=document.getElementById("yk-sel"),t=b;if(e){var s2=e.getBoundingClientRect().bottom+6;if(s2>t)t=s2}h.style.setProperty("top",t+"px","important")}'
+          f_new='var ykTopW="";function f(){var b=k.getBoundingClientRect().bottom,e=document.getElementById("yk-sel"),t=b;if(e){var s2=e.getBoundingClientRect().bottom+6;if(s2>t)t=s2}var w=t+"px";if(w===ykTopW)return;ykTopW=w;h.style.setProperty("top",w,"important")}'
+          _t=rd('index.html')
+          assert _t.count(f_old)==1, 'f anchor %d'%_t.count(f_old)
+          wr('index.html',_t.replace(f_old,f_new,1))
+          print('f(): writes only on change')
+          PYS
+          grep -qF 'id="hctl"' index.html || { echo "b632: header not static"; exit 1; }
+          grep -qF 'id="yk-pics"' index.html || { echo "b632: row css missing"; exit 1; }
+          grep -qF 'var ykTopW' index.html || { echo "b632: f() guard missing"; exit 1; }
+          grep -qF 'id="yk-glue-css"' index.html || { echo "b632: glue css missing"; exit 1; }
+          node --check yk57.js && node --check playback-rows.js && echo "b632: js ok"
       - name: Build
         working-directory: src
         run: gradle assembleRelease --no-daemon --stacktrace
