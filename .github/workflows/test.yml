@@ -2528,6 +2528,14 @@ jobs:
           io.open(p,'w',encoding='utf-8').write(t)
           assert new_a in t and old_a not in t and old_b not in t
           print('b632 #vz single owner ok')
+          p2='yk57.js'
+          y=io.open(p2,encoding='utf-8').read()
+          oy='html[data-ykvz="4"] #vz{display:block!important;height:26px!important;margin-top:6px}'
+          ny='html[data-ykvz="4"] #vz{display:block!important}'
+          assert y.count(oy)==1, y.count(oy)
+          y=y.replace(oy,ny,1)
+          io.open(p2,'w',encoding='utf-8').write(y)
+          print('vz size owner: head rule only')
           PYS
       - name: Build
         working-directory: src
