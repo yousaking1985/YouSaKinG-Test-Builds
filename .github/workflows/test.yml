@@ -2872,6 +2872,21 @@ jobs:
           wr('yk57.js',p)
           print('b642 ok')
           PYS
+      - name: b643 background-playback status line (drop the guard that kept it hidden)
+        run: |
+          set -e
+          cd src/app/src/main/assets/www
+          python3 - . <<'PYS'
+          import io,sys,os
+          www=sys.argv[1] if len(sys.argv)>1 else "."
+          p=os.path.join(www,'yk57.js')
+          s=io.open(p,encoding='utf-8').read()
+          OLD="const p=document.getElementById('bgst');if(!p||!p.offsetParent)return;"
+          NEW="const p=document.getElementById('bgst');if(!p)return;"
+          assert s.count(OLD)==1, ('count',s.count(OLD))
+          io.open(p,'w',encoding='utf-8').write(s.replace(OLD,NEW,1))
+          print('b644 ok: the background-playback status line can clear hidden again')
+          PYS
       - name: Build
         working-directory: src
         run: gradle assembleRelease --no-daemon --stacktrace
