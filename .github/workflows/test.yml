@@ -2824,6 +2824,26 @@ jobs:
           grep -qF "T(f)||" yk57.js || { echo 'b640: accessible name fallback missing'; exit 1; }
           node --check yk57.js && echo "b640: yk57 syntax ok"
           echo "b640 applied: index.html $(md5sum < index.html | cut -d' ' -f1) yk57.js $(md5sum < yk57.js | cut -d' ' -f1)"
+      - name: b641 header position (library header rule must not squeeze the header box)
+        run: |
+          set -e
+          cd src/app/src/main/assets/www
+          python3 - <<'PYS'
+          import io
+          p='yk57.js'
+          s=io.open(p,encoding='utf-8').read()
+          a="body:has(#t-lib:not([hidden])) header{margin-bottom:0!important;padding-bottom:12px!important}"
+          b="body:has(#t-lib:not([hidden])) header{margin-bottom:0!important;padding-bottom:0!important}"
+          assert s.count(a)==1, s.count(a)
+          s=s.replace(a,b,1)
+          io.open(p,'w',encoding='utf-8').write(s)
+          print('b641: library header rule no longer squeezes the header box')
+
+          PYS
+          grep -qF 'header{margin-bottom:0!important;padding-bottom:0!important}' yk57.js || { echo 'b641: header rule not fixed'; exit 1; }
+          grep -qF 'padding-bottom:12px!important}' yk57.js && { echo 'b641: old padding still present'; exit 1; } || true
+          node --check yk57.js && echo "b641: yk57 syntax ok"
+          echo "b641 applied: yk57.js $(md5sum < yk57.js | cut -d' ' -f1)"
       - name: Build
         working-directory: src
         run: gradle assembleRelease --no-daemon --stacktrace
