@@ -2887,6 +2887,23 @@ jobs:
           io.open(p,'w',encoding='utf-8').write(s.replace(OLD,NEW,1))
           print('b644 ok: the background-playback status line can clear hidden again')
           PYS
+      - name: b644 appearance tab fixed height, credit pinned above the tab bar
+        run: |
+          set -e
+          cd src/app/src/main/assets/www
+          python3 - . <<'PYS'
+          import io,sys,os
+          www=sys.argv[1] if len(sys.argv)>1 else "."
+          p=os.path.join(www,'index.html')
+          h=io.open(p,encoding='utf-8').read()
+          A='#t-look:not([hidden]){min-height:calc(100vh - 141px)!important}'
+          B='#t-look:not([hidden]){height:calc(100vh - 141px)!important;min-height:0!important;overflow:hidden}'
+          C='#t-look .credit{margin-top:auto}'
+          D='#t-look .credit{margin-top:auto;position:sticky;bottom:8px;background:var(--bg);z-index:2}'
+          assert h.count(A)==1 and h.count(C)==1, (h.count(A),h.count(C))
+          io.open(p,'w',encoding='utf-8').write(h.replace(A,B,1).replace(C,D,1))
+          print('b645 ok: appearance tab has a fixed height and the credit block stays pinned above the tab bar')
+          PYS
       - name: Build
         working-directory: src
         run: gradle assembleRelease --no-daemon --stacktrace
