@@ -2887,22 +2887,54 @@ jobs:
           io.open(p,'w',encoding='utf-8').write(s.replace(OLD,NEW,1))
           print('b644 ok: the background-playback status line can clear hidden again')
           PYS
-      - name: b645 appearance footer sits 31 device px above the tab bar
+      - name: b649 appearance scope (option B developer spacing, six linked icons and no thanks line, two background labels, reserved update slot with short EN wording)
         run: |
           set -e
           cd src/app/src/main/assets/www
           python3 - . <<'PYS'
-          import io,sys,os
+          import io,os,sys,hashlib
           www=sys.argv[1] if len(sys.argv)>1 else "."
-          p=os.path.join(www,'index.html')
-          h=io.open(p,encoding='utf-8').read()
-          A='#t-look:not([hidden]){min-height:calc(100vh - 141px)!important}'
-          B='#t-look:not([hidden]){min-height:calc(100vh - 121.8px)!important}'
-          C='.credit{text-align:center;margin:28px 0 8px;color:var(--mute);line-height:1.7}'
-          D='.credit{text-align:center;margin:28px 0 1px;color:var(--mute);line-height:1.7}'
-          assert h.count(A)==1 and h.count(C)==1, (h.count(A),h.count(C))
-          io.open(p,'w',encoding='utf-8').write(h.replace(A,B,1).replace(C,D,1))
-          print('b646 ok: appearance footer sits 31 device px of ink above the tab bar at 3x')
+          P={}
+          P["index.html"]=[
+           ('.hint{color:var(--mute);font-size:.82rem;margin:8px 0 0}\n',
+            '.hint{color:var(--mute);font-size:.82rem;margin:8px 0 0}#updst{min-height:1.6em}\n'),
+           ('.credit{text-align:center;margin:28px 0 8px;color:var(--mute);line-height:1.7}.credit small{display:block;font-size:.72rem;letter-spacing:.2em;text-transform:uppercase}.credit p{margin:2px 0;font-size:.95rem;color:var(--ink)}.credit b{color:var(--gb);font-weight:900}.credit span{font-size:.82rem}\n',
+            '.credit{text-align:center;margin:28px 0 8px;color:var(--mute);line-height:1.7}.credit small{display:block;font-size:.72rem;letter-spacing:.2em;text-transform:uppercase}.credit p{margin:8px 0;font-size:.95rem;color:var(--ink)}.credit b{color:var(--gb);font-weight:900}.credit span{font-size:.82rem}\n'),
+           ('html body #t-look #bgst{font-size:12px!important;line-height:1.3!important}\n',
+            ''),
+           ('#t-look:not([hidden]){min-height:calc(100vh - 141px)!important}\n',
+            '#t-look:not([hidden]){min-height:calc(100vh - 163px)!important}\n'),
+           ('#t-look .credit .yk-fb{width:28px!important;height:28px!important;margin:4px auto 2px!important;border-radius:7px!important}\n',
+            '#t-look .credit .yk-soc{display:flex;align-items:center;justify-content:center;gap:10px;margin:10px 0 0}\n.yk-fb{width:28px!important;height:28px!important;margin:0!important;border-radius:7px!important}\n'),
+           ('    <p class="hint" id="updst" hidden></p>\n',
+            '    <p class="hint" id="updst"></p>\n'),
+           ('    <p class="hint" id="bgst" hidden></p>\n',
+            ''),
+           ('  <div class="credit"><small>المطوّر</small><p>تصميم وتطوير <b>YouSa</b></p><a class="yk-fb" href="https://www.facebook.com/You5a" aria-label="Facebook" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="0" y="0" width="24" height="24" rx="5.4" fill="#1877F2"/><g transform="translate(7.15,4.2) scale(0.0305)"><path fill="#ffffff" d="M279.14 288l14.22-92.66h-88.91v-60.13c0-25.35 12.42-50.06 52.24-50.06h40.42V6.26S260.43 0 225.36 0c-73.22 0-121.08 44.38-121.08 124.72v70.62H22.89V288h81.39v224h100.17V288z"/></g></svg></a><span>شكراً لاستخدامك البرنامج</span>\n',
+            '  <div class="credit"><small>المطوّر</small><p>تصميم وتطوير <b>YouSa</b></p><div class="yk-soc"><a class="yk-fb" href="https://www.facebook.com/You5a" aria-label="Facebook" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="0" y="0" width="24" height="24" rx="5.4" fill="#1877F2"/><g transform="translate(7.15,4.2) scale(0.0305)"><path fill="#ffffff" d="M279.14 288l14.22-92.66h-88.91v-60.13c0-25.35 12.42-50.06 52.24-50.06h40.42V6.26S260.43 0 225.36 0c-73.22 0-121.08 44.38-121.08 124.72v70.62H22.89V288h81.39v224h100.17V288z"/></g></svg></a><a class="yk-fb" href="https://www.instagram.com/youssefhassan85/" aria-label="Instagram" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="ykig" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#f09433"/><stop offset=".25" stop-color="#e6683c"/><stop offset=".5" stop-color="#dc2743"/><stop offset=".75" stop-color="#cc2366"/><stop offset="1" stop-color="#bc1888"/></linearGradient></defs><rect x="0" y="0" width="24" height="24" rx="5.4" fill="url(#ykig)"/><rect x="6.3" y="6.3" width="11.4" height="11.4" rx="3.6" fill="none" stroke="#fff" stroke-width="1.6"/><circle cx="12" cy="12" r="2.85" fill="none" stroke="#fff" stroke-width="1.6"/><circle cx="16.2" cy="7.9" r="1" fill="#fff"/></svg></a><a class="yk-fb" href="https://wa.me/YouSaKinG" aria-label="WhatsApp" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="0" y="0" width="24" height="24" rx="5.4" fill="#25D366"/><path fill="#fff" d="M12 4.9a7 7 0 0 0-6 10.6L5 19.1l3.7-1a7 7 0 1 0 3.3-13.2zm0 1.7a5.3 5.3 0 0 1 0 10.6 5.3 5.3 0 0 1-2.8-.8l-.4-.2-2.1.6.6-2-.2-.4a5.3 5.3 0 0 1 4.9-7.8zm-2.2 2.4c-.2 0-.4.1-.6.3-.2.2-.7.7-.7 1.6 0 .9.7 1.8.8 1.9.1.1 1.3 2.1 3.3 2.9 1.6.6 1.9.5 2.3.5.4-.1 1.2-.5 1.3-1 .2-.5.2-.9.1-1l-.3-.2-1.3-.6c-.2-.1-.3-.1-.5.1l-.6.7c-.1.2-.3.2-.5.1-.2-.1-.9-.3-1.7-1-.6-.5-1-1.1-1.1-1.3-.1-.2 0-.3.1-.4l.4-.5c.1-.2.1-.3.2-.4 0-.2 0-.3 0-.4l-.5-1.3c-.1-.3-.3-.3-.4-.3z"/></svg></a><a class="yk-fb" href="https://t.me/YouSaKinG" aria-label="Telegram" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="0" y="0" width="24" height="24" rx="5.4" fill="#229ED9"/><path fill="#fff" d="M6.2 11.9l10.7-4.1c.5-.2.9.1.8.7l-1.8 8.5c-.1.5-.5.6-.9.4l-2.4-1.8-1.2 1.1c-.1.1-.3.2-.5.2l.2-2.4 4.4-4c.2-.2 0-.3-.3-.1l-5.4 3.4-2.3-.7c-.5-.2-.5-.6.1-.8z"/></svg></a><a class="yk-fb" href="https://www.tiktok.com/@privatetikt0k" aria-label="TikTok" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="0" y="0" width="24" height="24" rx="5.4" fill="#141414" stroke="#4a4a4a" stroke-width="1"/><path fill="#fff" d="M14.7 5.4c.4 1.7 1.5 2.7 3.2 2.9v2.1c-1.2 0-2.2-.4-3.1-1v4.7c0 2.5-1.8 4.2-4.1 4.2-2.3 0-4-1.7-4-4 0-2.3 1.8-4 4.1-3.9.2 0 .4 0 .6.1v2.2c-.2-.1-.4-.1-.6-.1-1.1 0-1.9.8-1.9 1.8 0 1 .8 1.8 1.9 1.8 1.1 0 1.9-.8 1.9-2.1V5.4h2z"/></svg></a><a class="yk-fb" href="https://x.com/YoussefHasssan" aria-label="X" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="0" y="0" width="24" height="24" rx="5.4" fill="#141414" stroke="#4a4a4a" stroke-width="1"/><path fill="#fff" d="M7.1 6.4h2.2l3 4.1 3.5-4.1h1.6l-4.4 5.1 4.7 6.1h-2.2l-3.4-4.4-3.8 4.4H6.7l4.7-5.4z"/></svg></a></div>\n'),
+           ("function st(t){const p=$('updst');p.textContent=t||'';p.hidden=!t}\n",
+            "function st(t){const p=$('updst');p.textContent=t||''}\n"),
+           (" st(r==='latest'?T('أنت على آخر إصدار.','You have the latest version.'):T('معرفتش أتأكد من التحديثات. اتأكد من الإنترنت وجرّب تاني.','Could not check for updates. Check your connection and try again.'))};\n",
+            " st(r==='latest'?T('أنت على آخر إصدار.','You have the latest version.'):T('معرفتش أتأكد من التحديثات. اتأكد من الإنترنت وجرّب تاني.','Couldn\\'t check for updates. Try again.'))};\n"),
+           ("  var bgst=document.getElementById('bgst');if(bgst){bgst.style.marginTop='6px';tools.appendChild(bgst)}\n",
+            ''),
+          ]
+          P["yk57.js"]=[
+           ("function st(){const p=document.getElementById('bgst');if(!p)return;let ok=null;try{if(window.YK&&YK.batState)ok=YK.batState()}catch(_){}\n if(ok===null){p.hidden=true;return}\n p.hidden=false;p.textContent=ok?(en()?'Allowed: the app runs in the background without battery limits':'مسموح: التطبيق شغال في الخلفية بدون قيود بطارية'):(en()?'Battery limits are still on for the app':'لسه عليه قيود البطارية')}\n",
+            "function st(){const b2=document.getElementById('bgbtn');if(!b2)return;let ok=null;try{if(window.YK&&YK.batState)ok=YK.batState()}catch(_){}\n if(ok===true){b2.textContent=en()?'Background playback allowed':'مسموح في الخلفية';b2.style.setProperty('background','var(--gb)','important');b2.style.setProperty('border-color','var(--gb)','important');b2.style.setProperty('color','var(--on)','important')}\n else if(ok===false){b2.textContent=en()?'Allow background playback':'اسمح بالتشغيل في الخلفية';b2.style.removeProperty('background');b2.style.removeProperty('border-color');b2.style.removeProperty('color')}\n else{b2.textContent=en()?'Playback failed':'فشل تشغيل';b2.style.setProperty('background','var(--warn)','important');b2.style.setProperty('border-color','var(--warn)','important');b2.style.setProperty('color','#fff','important')}}\n"),
+          ]
+          for fn,pairs in P.items():
+              p=os.path.join(www,fn)
+              s=io.open(p,encoding="utf-8").read()
+              for old,new in pairs:
+                  assert s.count(old)==1,(fn,s.count(old),old[:50])
+                  s=s.replace(old,new,1)
+              io.open(p,"w",encoding="utf-8").write(s)
+          H={"index.html":"bc5a2e53d3acf18ca557c9489b0e55af","yk57.js":"c290cf8e9e238010956577e4c7c35381"}
+          for fn,h in H.items():
+              got=hashlib.md5(io.open(os.path.join(www,fn),"rb").read()).hexdigest()
+              assert got==h,(fn,got)
+          print("b649 ok: appearance scope applied (option B spacing, six icons, reserved update slot, short EN)")
           PYS
       - name: Build
         working-directory: src
