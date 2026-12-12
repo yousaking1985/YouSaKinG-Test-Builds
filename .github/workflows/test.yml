@@ -2981,6 +2981,28 @@ jobs:
           assert got=="5c3c4c6a074e1a30a92d9c9ab839e1c8",got
           print("b651 ok: bare X in the now-playing card")
           PYS
+      - name: b652 bare close glyphs (values in the owning rules, no overrides)
+        run: |
+          set -e
+          cd src/app/src/main/assets/www
+          python3 - . <<'PYS'
+          import io,os,sys,hashlib
+          www=sys.argv[1] if len(sys.argv)>1 else "."
+          p=os.path.join(www,"index.html")
+          s=io.open(p,encoding="utf-8").read()
+          FR='#np #npx,#np #lsz{background:linear-gradient(#424242,#171717)!important;border:1px solid #eee!important;color:#f5f5f5!important}'
+          FR2='#np #npx{background:none!important;border:0!important;color:#f5f5f5!important}#np #lsz{background:linear-gradient(#424242,#171717)!important;border:1px solid #eee!important;color:#f5f5f5!important}'
+          assert s.count(FR)==1,s.count(FR)
+          s=s.replace(FR,FR2,1)
+          GEN='main button:not(.on):not(.selected):not(.pri):not(.dng):not(.pv-button)'
+          GEN2='main button:not(.on):not(.selected):not(.pri):not(.dng):not(#yk-onx):not(.pv-button)'
+          assert s.count(GEN)==1,s.count(GEN)
+          s=s.replace(GEN,GEN2,1)
+          io.open(p,"w",encoding="utf-8").write(s)
+          got=hashlib.md5(io.open(p,"rb").read()).hexdigest()
+          assert got=="41e304aaeef0ecc576d22666d1c55fdc",got
+          print("b652 ok: bare X on the card and on the online player row")
+          PYS
       - name: Build
         working-directory: src
         run: gradle assembleRelease --no-daemon --stacktrace
