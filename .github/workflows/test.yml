@@ -2774,6 +2774,24 @@ jobs:
           grep -qF "?'Reverb “'" index.html || { echo 'b638: reverb toast missing'; exit 1; }
           grep -qF 'var _L=(document.documentElement.lang==="en")?LE:L;' index.html || { echo 'b638: title line not replaced'; exit 1; }
           echo "b638 strings applied: index.html $(md5sum < index.html | cut -d' ' -f1) size $(wc -c < index.html)"
+      - name: b639 fix stray css text (rule must live inside a style element)
+        run: |
+          set -e
+          cd src/app/src/main/assets/www
+          python3 - <<'PYS'
+          import io
+          p='index.html'
+          h=io.open(p,encoding='utf-8').read()
+          a='html{-webkit-text-size-adjust:100%!important;text-size-adjust:100%!important}'
+          assert h.count(a)==1, h.count(a)
+          h=h.replace(a,'<style id="yk-tsa">'+a+'</style>',1)
+          io.open(p,'w',encoding='utf-8').write(h)
+          print('b639: stray css text wrapped in a style element')
+
+          PYS
+          grep -qF '</style>html{-webkit-text-size-adjust' index.html && { echo "b639: css text still outside a style element"; exit 1; } || true
+          grep -qF '<style id="yk-tsa">html{-webkit-text-size-adjust:100%!important;text-size-adjust:100%!important}</style>' index.html || { echo "b639: style block missing"; exit 1; }
+          echo "b639 applied: index.html $(md5sum < index.html | cut -d' ' -f1) size $(wc -c < index.html)"
       - name: Build
         working-directory: src
         run: gradle assembleRelease --no-daemon --stacktrace
