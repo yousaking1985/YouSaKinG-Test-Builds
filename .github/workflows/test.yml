@@ -2692,6 +2692,88 @@ jobs:
           wr('index.html',h)
           print('b637 fixes ok')
           PYS
+      - name: b638 ui strings (library sheet title + twelve labels)
+        run: |
+          set -e
+          cd src/app/src/main/assets/www
+          python3 - <<'PYS'
+          import io
+          def rd(f): return io.open(f,encoding='utf-8').read()
+          def wr(f,s): io.open(f,'w',encoding='utf-8').write(s)
+          h=rd('index.html')
+          def rep(a,b,n=1):
+              global h
+              c=h.count(a)
+              assert c==n, (c,a[:70])
+              h=h.replace(a,b,n)
+
+          E="(document.documentElement.lang==='en')"
+
+          # --- 1. library sheet title: English side for the title map (same shape as the EA/EE pair beside it)
+          _anchor='"pl": "No playlists here."};'
+          assert h.count(_anchor)==1
+          h=h.replace(_anchor,_anchor+'LE={"all":"All","alb":"Albums","art":"Artists","pl":"Playlists","fav":"Favorites","top":"Most played","rec":"Recent"};',1)
+          rep('var txt=(L[k]||L.all)+" ("+n+")";',
+              'var _L=(document.documentElement.lang==="en")?LE:L;var txt=(_L[k]||_L.all)+" ("+n+")";')
+
+          # --- 2. twelve hardcoded labels, each replaced at the line that owns it
+          rep("tt.textContent='إزالة من قائمة الانتظار؟';",
+              "tt.textContent="+E+"?'Remove from queue?':'إزالة من قائمة الانتظار؟';")
+
+          rep("$('msg').textContent='اتحفظ الإعداد «'+n+'».'",
+              "$('msg').textContent="+E+"?'Preset “'+n+'” saved.':'اتحفظ الإعداد «'+n+'».'")
+
+          rep("$('rmsg').textContent='اتحفظ الصدى «'+n+'».'",
+              "$('rmsg').textContent="+E+"?'Reverb “'+n+'” saved.':'اتحفظ الصدى «'+n+'».'")
+
+          rep("$('spd').textContent='السرعة ×'+tempo;",
+              "$('spd').textContent=("+E+"?'Speed ×':'السرعة ×')+tempo;")
+
+          rep("var cp=btn('انسخ التقرير',1)",
+              "var cp=btn("+E+"?'Copy report':'انسخ التقرير',1)")
+
+          rep("button.textContent=good?'اتنسخ ✓':'مقدرتش أنسخ';setTimeout(function(){button.textContent='انسخ التقرير';},1800);",
+              "button.textContent="+E+"?(good?'Copied ✓':'Could not copy'):(good?'اتنسخ ✓':'مقدرتش أنسخ');setTimeout(function(){button.textContent="+E+"?'Copy report':'انسخ التقرير';},1800);")
+
+          rep("e.target.textContent='تكرار: '+['إيقاف','الكل','أغنية'][rep];",
+              "e.target.textContent="+E+"?'Repeat: '+['Stop','All','Song'][rep]:'تكرار: '+['إيقاف','الكل','أغنية'][rep];")
+
+          rep("cn.textContent='تم اختيار '+chosen.size",
+              "cn.textContent=("+E+"?'Selected ':'تم اختيار ')+chosen.size",2)
+
+          rep("bc.setAttribute('aria-label','خيارات الأغنية');",
+              "bc.setAttribute('aria-label',"+E+"?'Song options':'خيارات الأغنية');")
+
+          rep("ykm.setAttribute('aria-label','خيارات الأغنية');",
+              "ykm.setAttribute('aria-label',"+E+"?'Song options':'خيارات الأغنية');")
+
+          rep("g.setAttribute('aria-label','فتح المجلد');",
+              "g.setAttribute('aria-label',"+E+"?'Open folder':'فتح المجلد');")
+
+          rep("$('qh').textContent='قائمة الانتظار ('+q.length+')';",
+              "$('qh').textContent=("+E+"?'Queue (':'قائمة الانتظار (')+q.length+')';")
+
+          rep("msg.textContent='كلمة السر غلط';",
+              "msg.textContent="+E+"?'Wrong password':'كلمة السر غلط';")
+
+          wr('index.html',h)
+          print('b638 patch ok')
+
+          PYS
+          grep -qF 'LE={"all":"All"' index.html || { echo "b638: title map missing"; exit 1; }
+          grep -qF "?'Remove from queue?'" index.html || { echo 'b638: queue confirm missing'; exit 1; }
+          grep -qF "?'Wrong password'" index.html || { echo 'b638: password text missing'; exit 1; }
+          grep -qF "?'Queue ('" index.html || { echo 'b638: queue header missing'; exit 1; }
+          grep -qF "?'Repeat: '" index.html || { echo 'b638: repeat label missing'; exit 1; }
+          grep -qF "?'Song options'" index.html || { echo 'b638: row menu label missing'; exit 1; }
+          grep -qF "?'Open folder'" index.html || { echo 'b638: open folder label missing'; exit 1; }
+          grep -qF "?'Copy report'" index.html || { echo 'b638: copy report label missing'; exit 1; }
+          grep -qF "?'Speed ×'" index.html || { echo 'b638: speed label missing'; exit 1; }
+          grep -qF "?'Selected '" index.html || { echo 'b638: selected counter missing'; exit 1; }
+          grep -qF "?'Preset “'" index.html || { echo 'b638: preset toast missing'; exit 1; }
+          grep -qF "?'Reverb “'" index.html || { echo 'b638: reverb toast missing'; exit 1; }
+          grep -qF 'var _L=(document.documentElement.lang==="en")?LE:L;' index.html || { echo 'b638: title line not replaced'; exit 1; }
+          echo "b638 strings applied: index.html $(md5sum < index.html | cut -d' ' -f1) size $(wc -c < index.html)"
       - name: Build
         working-directory: src
         run: gradle assembleRelease --no-daemon --stacktrace
