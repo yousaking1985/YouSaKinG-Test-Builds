@@ -2844,6 +2844,34 @@ jobs:
           grep -qF 'padding-bottom:12px!important}' yk57.js && { echo 'b641: old padding still present'; exit 1; } || true
           node --check yk57.js && echo "b641: yk57 syntax ok"
           echo "b641 applied: yk57.js $(md5sum < yk57.js | cut -d' ' -f1)"
+      - name: b642 logo block (drop the late copies of the header size rules)
+        run: |
+          set -e
+          cd src/app/src/main/assets/www
+          python3 - . <<'PYS'
+          import io,sys,os
+          www=sys.argv[1]
+          def rd(f): return io.open(os.path.join(www,f),encoding='utf-8').read()
+          def wr(f,s): io.open(os.path.join(www,f),'w',encoding='utf-8').write(s)
+
+          # 1) index.html: drop the static copy of the header size rules from the yk-early-1 block
+          FRAG=("@media (min-width:341px){html body header h1{font-size:21px!important}html body header #ver{font-size:12px!important}}"
+                "html body header #ver{position:relative!important;top:3.6px!important}"
+                "@media (min-width:341px){html body header #ver{top:2.8px!important}}")
+          h=rd('index.html')
+          assert h.count(FRAG)==1, ('frag count',h.count(FRAG))
+          wr('index.html',h.replace(FRAG,'',1))
+
+          # 2) yk57.js: drop the two late injected copies that carried the same values
+          p=rd('yk57.js')
+          A=";(function(){var s=document.createElement('style');s.id='yk-hd';s.textContent='@media (min-width:341px){html body header h1{font-size:21px!important}html body header #ver{font-size:12px!important}}';document.head.appendChild(s)})();"
+          B=";(function(){var s=document.createElement('style');s.id='yk-hd2';s.textContent='html body header #ver{position:relative!important;top:3.6px!important}@media (min-width:341px){html body header #ver{top:2.8px!important}}';document.head.appendChild(s)})();"
+          assert p.count(A)==1, ('A count',p.count(A))
+          assert p.count(B)==1, ('B count',p.count(B))
+          p=p.replace(A,'',1).replace(B,'',1)
+          wr('yk57.js',p)
+          print('b642 ok')
+          PYS
       - name: Build
         working-directory: src
         run: gradle assembleRelease --no-daemon --stacktrace
