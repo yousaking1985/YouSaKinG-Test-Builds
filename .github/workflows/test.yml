@@ -3003,6 +3003,23 @@ jobs:
           assert got=="41e304aaeef0ecc576d22666d1c55fdc",got
           print("b652 ok: bare X on the card and on the online player row")
           PYS
+      - name: b653 close control nudge (10px inward, one value)
+        run: |
+          set -e
+          cd src/app/src/main/assets/www
+          python3 - . <<'PYS'
+          import io,os,sys,hashlib
+          www=sys.argv[1] if len(sys.argv)>1 else "."
+          p=os.path.join(www,"index.html")
+          s=io.open(p,encoding="utf-8").read()
+          OLD='<div style="align-self:flex-end;display:flex;gap:8px"><button id="lsz" data-nt>A+</button><button id="npx" aria-label="إغلاق">✕</button></div>'
+          NEW='<div style="align-self:flex-end;display:flex;gap:8px;margin-inline-end:10px"><button id="lsz" data-nt>A+</button><button id="npx" aria-label="إغلاق">✕</button></div>'
+          assert s.count(OLD)==1,s.count(OLD)
+          io.open(p,"w",encoding="utf-8").write(s.replace(OLD,NEW,1))
+          got=hashlib.md5(io.open(p,"rb").read()).hexdigest()
+          assert got=="01ef177a5ccf61afd4c642ca05ef0d30",got
+          print("nudge ok: 10px inward")
+          PYS
       - name: Build
         working-directory: src
         run: gradle assembleRelease --no-daemon --stacktrace
