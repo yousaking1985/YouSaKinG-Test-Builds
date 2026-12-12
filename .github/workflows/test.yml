@@ -2792,6 +2792,38 @@ jobs:
           grep -qF '</style>html{-webkit-text-size-adjust' index.html && { echo "b639: css text still outside a style element"; exit 1; } || true
           grep -qF '<style id="yk-tsa">html{-webkit-text-size-adjust:100%!important;text-size-adjust:100%!important}</style>' index.html || { echo "b639: style block missing"; exit 1; }
           echo "b639 applied: index.html $(md5sum < index.html | cut -d' ' -f1) size $(wc -c < index.html)"
+      - name: b640 centre the player-card heart (solo drawing, label kept for screen readers)
+        run: |
+          set -e
+          cd src/app/src/main/assets/www
+          python3 - <<'PYS'
+          import io
+          def rd(f): return io.open(f,encoding='utf-8').read()
+          def wr(f,s): io.open(f,'w',encoding='utf-8').write(s)
+          h=rd('index.html')
+          a='<button id="favb"><span class="yk-hv o"></span> مفضلة</button>'
+          b='<button id="favb"><span class="yk-hv o solo"></span></button>'
+          assert h.count(a)==1, ('favb markup',h.count(a))
+          h=h.replace(a,b,1)
+          a2="$('favb').innerHTML=(f?HV:HV_O)+' مفضلة';"
+          b2="$('favb').innerHTML=f?'<span class=\"yk-hv solo\"></span>':'<span class=\"yk-hv o solo\"></span>';"
+          assert h.count(a2)==1, ('favUI',h.count(a2))
+          h=h.replace(a2,b2,1)
+          wr('index.html',h)
+          y=rd('yk57.js')
+          a3="if(f){f.dataset.f=f.classList.contains('on')?'1':'0';f.setAttribute('aria-label',T(f))}"
+          b3="if(f){f.dataset.f=f.classList.contains('on')?'1':'0';f.setAttribute('aria-label',T(f)||(document.documentElement.lang==='en'?'Favorites':'مفضلة'))}"
+          assert y.count(a3)==1, ('yk57 label',y.count(a3))
+          y=y.replace(a3,b3,1)
+          wr('yk57.js',y)
+          print('b640: player-card heart drawn alone and centred, accessible name kept')
+
+          PYS
+          grep -qF 'id="favb"><span class="yk-hv o solo"></span></button>' index.html || { echo 'b640: heart markup missing'; exit 1; }
+          grep -qF 'yk-hv solo' index.html || { echo 'b640: favUI heart missing'; exit 1; }
+          grep -qF "T(f)||" yk57.js || { echo 'b640: accessible name fallback missing'; exit 1; }
+          node --check yk57.js && echo "b640: yk57 syntax ok"
+          echo "b640 applied: index.html $(md5sum < index.html | cut -d' ' -f1) yk57.js $(md5sum < yk57.js | cut -d' ' -f1)"
       - name: Build
         working-directory: src
         run: gradle assembleRelease --no-daemon --stacktrace
