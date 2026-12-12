@@ -2936,6 +2936,34 @@ jobs:
               assert got==h,(fn,got)
           print("b649 ok: appearance scope applied (option B spacing, six icons, reserved update slot, short EN)")
           PYS
+      - name: b650 playback control (station button glyph states and the two station sheets)
+        run: |
+          set -e
+          cd src/app/src/main/assets/www
+          python3 - . <<'PYS'
+          import io,os,sys,hashlib
+          www=sys.argv[1] if len(sys.argv)>1 else "."
+          P=[
+
+           ('index.html','html body #r-stations .station .play-circle{','html body #r-stations .station .play-circle,html body #yk-abx .fav-clone .play-circle{'),
+
+           ('index.html','[data-playback="playing"] .play-circle::before,[data-playback="buffering"] .play-circle::before{display:none}','[data-playback="buffering"] .play-circle::before{display:none}'),
+
+           ('index.html','[data-playback="playing"] .play-circle,[data-playback="buffering"] .play-circle{font-size:18px;font-weight:800;color:var(--gb)}','[data-playback="buffering"] .play-circle{font-size:18px!important;font-weight:800;color:var(--gbd,var(--gb))}'),
+
+           ('playback-rows.js','if(!window.__ykRadioOn)return mine;','if(!window.__ykRadioOn)return {};'),
+
+          ]
+          for fn,old,new in P:
+              p=os.path.join(www,fn); s=io.open(p,encoding="utf-8").read()
+              assert s.count(old)==1,(fn,s.count(old),old[:40])
+              io.open(p,"w",encoding="utf-8").write(s.replace(old,new,1))
+          H={"index.html":"65a82916bf92ff6f132b351ec3a79787","playback-rows.js":"32b9181278334b509b047674b5866e93"}
+          for fn,h in H.items():
+              got=hashlib.md5(io.open(os.path.join(www,fn),"rb").read()).hexdigest()
+              assert got==h,(fn,got)
+          print("b650 ok: playback-control fixes applied")
+          PYS
       - name: Build
         working-directory: src
         run: gradle assembleRelease --no-daemon --stacktrace
