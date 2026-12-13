@@ -1,0 +1,145 @@
+name: Official APK
+on:
+  workflow_dispatch:
+    inputs:
+      version_code:
+        description: versionCode
+        required: true
+        default: '113'
+      version_name:
+        description: versionName
+        required: true
+        default: '5.4.3'
+jobs:
+  official:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Unpack the source and prepare the page
+        run: bash official_a_unpack.sh
+      - name: Firebase config for push
+        env:
+          GS: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: bash official_b_firebase.sh
+      - name: FCM guard
+        run: bash official_c_fcm.sh
+      - name: Patch chain part 1
+        run: bash official_p1.sh
+      - name: Patch chain part 2
+        run: bash official_p2.sh
+      - name: Patch chain part 3
+        run: bash official_p3.sh
+      - name: Official build cleanup (real update URL, no test-only scripts)
+        run: |
+          grep -rIl "YouSaKinG-Updates-test-disabled" src | while read f; do sed -i 's#YouSaKinG-Updates-test-disabled#YouSaKinG-Updates#g' "$f"; echo "restored $f"; done
+          test "$(grep -rIl 'test-disabled' src | wc -l)" = "0" || { echo "test-disabled still present"; exit 1; }
+          python3 - <<'PY'
+          import io, re
+          P = 'src/app/src/main/assets/www/index.html'
+          s = io.open(P, encoding='utf-8').read(); before = len(s)
+          for bid in ['yk-frrec-js', 'yk-b553-js', 'yk-updcheck-js', 'yk-culprit-js']:
+              s2 = re.sub(r'<script id="%s"[^>]*>.*?</script>' % bid, '', s, flags=re.S)
+              print(bid, 'removed' if len(s2) != len(s) else 'not present')
+              s = s2
+          io.open(P, 'w', encoding='utf-8', newline='').write(s)
+          print('index.html', before, '->', len(s))
+          PY
+          W=src/app/src/main/assets/www/index.html
+          for id in yk-frrec-js yk-b553-js yk-updcheck-js yk-culprit-js; do grep -q "id=\"$id\"" $W && { echo "$id still present"; exit 1; }; done
+          grep -q 'yk-faults-js1' $W || { echo "faults screen lost"; exit 1; }
+          grep -q 'id="yk-diag-js"' $W || { echo "faults script lost"; exit 1; }
+          echo "official cleanup ok"
+      - name: Official identity and the real signing key
+        env:
+          VC: ${{ inputs.version_code }}
+          VN: ${{ inputs.version_name }}
+          RKS: ${{ secrets.SIGN_KS_B64 }}
+          RKP: ${{ secrets.SIGN_KS_PASS }}
+          KA: ${{ secrets.SIGN_KEY_ALIAS }}
+          KP: ${{ secrets.SIGN_KEY_PASS }}
+        run: |
+          G=src/app/build.gradle
+          { test -n "$VC" && test -n "$VN" && test -n "$RKS" && test -n "$RKP"; } || { echo "needs version_code, version_name and the real key"; exit 1; }
+          sed -i "s/applicationId '\([^']*\)\.test'/applicationId '\1'/" $G
+          sed -i -E "s/versionName +[^[:space:]]*/versionName \"$VN\"/" $G
+          sed -i -E "s/versionCode +[0-9]+/versionCode $VC/" $G
+          { test -n "$KA" && test -n "$KP"; } || { echo "needs SIGN_KEY_ALIAS and SIGN_KEY_PASS"; exit 1; }
+          sed -i "s/keyAlias '[^']*'/keyAlias '$KA'/" $G
+          sed -i "s/keyPassword System.getenv('TEST_KS_PASS')/keyPassword System.getenv('OFFICIAL_KEY_PASS')/" $G
+          grep -n "keyAlias\|keyPassword" $G | cut -c1-90
+          grep -n "applicationId\|versionName\|versionCode" $G | cut -c1-100
+          grep -q "applicationId 'com.YouSaKinG.app'" $G || { echo "official package not set"; exit 1; }
+          grep -q "versionCode $VC" $G || { echo "versionCode not set"; exit 1; }
+          grep -q "versionName \"$VN\"" $G || { echo "versionName not set"; exit 1; }
+          printf '%s' "$RKS" | base64 -d > "$PWD/real.p12"
+          test -s "$PWD/real.p12" || { echo "keystore empty"; exit 1; }
+          echo "TEST_KS=$PWD/real.p12" >> "$GITHUB_ENV"
+          echo "TEST_KS_PASS=$RKP" >> "$GITHUB_ENV"
+          echo "OFFICIAL_KEY_PASS=$KP" >> "$GITHUB_ENV"
+          echo "official build: $VN code $VC, published package, real key"
+      - name: Official app name and no test traces
+        run: |
+          python3 - <<'PY'
+          import io,glob,re
+          m='src/app/src/main/AndroidManifest.xml'
+          s=io.open(m,encoding='utf-8').read(); b=s
+          s=re.sub(r'android:label="YouSaKinG Test"','android:label="YouSaKinG"',s)
+          s=re.sub(r'(<application[^>]*?android:label=")[^"@][^"]*(")',r'\1YouSaKinG\2',s,count=1)
+          io.open(m,'w',encoding='utf-8',newline='').write(s)
+          print('manifest label', 'fixed' if s!=b else 'already clean')
+          for p in glob.glob('src/app/src/main/res/values*/strings.xml'):
+              t=io.open(p,encoding='utf-8').read(); t0=t
+              t=re.sub(r'(<string name="app_name"[^>]*>)[^<]*(</string>)',r'\1YouSaKinG\2',t)
+              if t!=t0:
+                  io.open(p,'w',encoding='utf-8',newline='').write(t); print('app_name fixed in',p)
+          bad=[p for p in [m]+glob.glob('src/app/src/main/res/values*/strings.xml') if 'YouSaKinG Test' in io.open(p,encoding='utf-8').read()]
+          assert not bad, bad
+          print('no test label left in manifest or strings')
+          PY
+          ! grep -rIl "YouSaKinG Test" src
+          grep -q 'android:label="YouSaKinG"' src/app/src/main/AndroidManifest.xml || { echo "official label not set"; exit 1; }
+          grep -q 'com.YouSaKinG.app.test' src/app/build.gradle && { echo "test package still there"; exit 1; } || true
+          echo "official identity clean: label YouSaKinG, package com.YouSaKinG.app"
+      - name: Build
+        working-directory: src
+        run: |
+          set +e
+          gradle assembleRelease --no-daemon --stacktrace > /tmp/build.log 2>&1
+          rc=$?
+          if [ $rc -ne 0 ]; then
+            tail -10 /tmp/build.log | while IFS= read -r l; do echo "::error::${l}"; done
+          fi
+          exit $rc
+      - name: Name the APK and print its size and sha256
+        run: |
+          mkdir -p out
+          cp src/app/build/outputs/apk/release/*.apk "out/YouSaKinG-${{ inputs.version_name }}.apk"
+          ls -la out
+          sha256sum out/*.apk
+          stat -c "%n %s bytes" out/*.apk
+      - name: Verify the built APK
+        run: |
+          APK=$(ls src/app/build/outputs/apk/release/*.apk)
+          echo "::notice::size=$(stat -c %s $APK) sha256=$(sha256sum $APK | cut -d' ' -f1)"
+          echo "::notice::assets index=$(unzip -p $APK assets/www/index.html | md5sum | cut -d' ' -f1) yk57=$(unzip -p $APK assets/www/yk57.js | md5sum | cut -d' ' -f1)"
+          AS=$(ls -d $ANDROID_HOME/build-tools/*/apksigner | tail -1)
+          echo "::notice::cert=$($AS verify --print-certs $APK | grep -i 'SHA-256' | head -1 | sed 's/.*: //')"
+          mkdir -p /tmp/x && unzip -q -o $APK -d /tmp/x 'resources.arsc' 'classes*.dex' 'AndroidManifest.xml'
+          echo "::notice::firebase=$(strings -a /tmp/x/resources.arsc | grep -o 'yousaking-updates' | head -1) sender=$(strings -a /tmp/x/resources.arsc | grep -oE '^[0-9]{8,14}$' | head -1) appid=$(strings -a /tmp/x/resources.arsc | grep -o '1:[0-9]*:android:[0-9a-f]*' | head -1)"
+          echo "::notice::topic=$(strings -a /tmp/x/classes*.dex | grep -c 'yk-updates') subscribe=$(strings -a /tmp/x/classes*.dex | grep -c 'subscribeToTopic')"
+          echo "::notice::indexlen=$(unzip -p $APK assets/www/index.html | wc -c) ids=$(unzip -p $APK assets/www/index.html | grep -o 'id="yk-[a-z0-9-]*-js"' | sort -u | tr '\n' ' ')"
+          echo "::notice::testdisabled=$(grep -rIl 'test-disabled' src | wc -l) frrec=$(grep -c 'id="yk-frrec-js"' /tmp/x/../x 2>/dev/null || echo skip) scripts=$(unzip -p $APK assets/www/index.html | grep -o 'id="yk-[a-z0-9-]*-js"' | sort -u | tr '\n' ' ')"
+          echo "::notice::pkg=$(strings -a /tmp/x/AndroidManifest.xml | grep -oE 'com[.]YouSaKinG[.]app[.]test' | head -1) fcm=$(strings -a /tmp/x/classes*.dex | grep -c 'YkFcmService')"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: YouSaKinG-${{ inputs.version_name }}-code${{ inputs.version_code }}
+          path: out/*.apk
