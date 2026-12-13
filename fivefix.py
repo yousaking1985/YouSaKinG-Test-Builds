@@ -500,3 +500,8 @@ assert 'boolean albPage' in jj and 'ykCookies' in jj, 'proxy patch missing'
 
 print('b699: ' + (', '.join(done) if done else 'nothing new (already applied)'))
 print('b699 ok: index.html %d bytes, MainActivity.java %d bytes' % (len(s.encode('utf-8')), len(jj.encode('utf-8'))))
+
+
+# 15. b700: the freeze, the albumaty reasons and the faults password
+import subprocess as _sp700
+_sp700.check_call([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'b700.py'), ROOT])
