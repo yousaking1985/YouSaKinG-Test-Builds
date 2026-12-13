@@ -3303,59 +3303,35 @@ jobs:
           test "$(md5sum < src/app/src/main/assets/www/index.html | cut -d' ' -f1)" = "2b1040c81bad72e96d4252f4c9a9dc61" || { echo "b659 result mismatch"; exit 1; }
           echo "b659 applied: index.html $(wc -c < src/app/src/main/assets/www/index.html) bytes"
           test "$(grep -c 'yk-now.yk-empty{height:48px}' src/app/src/main/assets/www/index.html)" = "1"
-      - name: b660 reserved strip space, faster tick, even gap under the strip
+      - name: b660-b662 static strip, event driven state, even gaps
         run: |
-          python3 - <<'PYB660'
-          p='src/app/src/main/assets/www/index.html'
-          s=open(p,encoding='utf-8').read()
-          def rep(old,new,label):
-              global s
-              n=s.count(old)
-              if n!=1:
-                  raise SystemExit('b660: %s expected 1 match, found %d' % (label,n))
-              s=s.replace(old,new)
-              print('b660 ok:',label)
-          rep('html body #yk-stk:has(#yk-now:not([hidden])){padding-bottom:0!important}',
-              'html body .radio-card:has(#r-stations:not([hidden])) #yk-stk{padding-bottom:60px!important}'
-              'html body .radio-card:has(#r-stations:not([hidden])) #yk-stk:has(#yk-now:not([hidden])){padding-bottom:0!important}',
-              'reserve 60px, 0 when the strip is shown')
-          rep('sfSync();refresh();nowSync();favSync()}catch(e){}},500)',
-              'sfSync();refresh();nowSync();favSync()}catch(e){}},100)','nowSync tick 500->100')
-          rep('html body #yk-stk.yk-nowon+#r-stations{margin-top:-4px}',
-              'html body #yk-stk.yk-nowon+#r-stations{margin-top:0}','nowon margin -4->0')
-          open(p,'w',encoding='utf-8').write(s)
-          PYB660
-          test "$(md5sum < src/app/src/main/assets/www/index.html | cut -d' ' -f1)" = "682cf53da04204a33300f04714795607" || { echo "b660 result mismatch"; exit 1; }
-          echo "b660 applied: index.html $(wc -c < src/app/src/main/assets/www/index.html) bytes"
-          test "$(grep -c 'padding-bottom:60px!important' src/app/src/main/assets/www/index.html)" = "1"
-          test "$(grep -c 'nowSync();favSync()}catch(e){}},100)' src/app/src/main/assets/www/index.html)" = "1"
-          test "$(grep -c 'yk-nowon+#r-stations{margin-top:0}' src/app/src/main/assets/www/index.html)" = "1"
-      - name: b661 strip follows playback on the event, interval is only a fallback
-        run: |
-          python3 - <<'PYB661'
-          p='src/app/src/main/assets/www/index.html'
-          s=open(p,encoding='utf-8').read()
-          def rep(old,new,label):
-              global s
-              n=s.count(old)
-              if n!=1:
-                  raise SystemExit('b661: %s expected 1 match, found %d' % (label,n))
-              s=s.replace(old,new)
-              print('b661 ok:',label)
-          rep('sfSync();refresh();nowSync();favSync()}catch(e){}},100)',
-              'sfSync();refresh();nowSync();favSync()}catch(e){}},1000)','fallback tick 100->1000')
-          rep('YK.radioToggle()}setTimeout(nowSync,120)};',
-              'YK.radioToggle()}nowSync();setTimeout(nowSync,120)};','strip play button syncs at once')
-          rep('function favCur(){try{var s=q[qi];',
-              "/* b661: the strip follows playback the moment it changes, from every path */\n"
-              "['play','playing','pause','ended','emptied','waiting'].forEach(function(k){document.addEventListener(k,function(){try{nowSync()}catch(e){}},true)});\n"
-              "function favCur(){try{var s=q[qi];",'media event listeners')
-          open(p,'w',encoding='utf-8').write(s)
-          PYB661
-          test "$(md5sum < src/app/src/main/assets/www/index.html | cut -d' ' -f1)" = "c80b42ea79e3467ffd25958660c1939f" || { echo "b661 result mismatch"; exit 1; }
-          echo "b661 applied: index.html $(wc -c < src/app/src/main/assets/www/index.html) bytes"
-          test "$(grep -c "document.addEventListener(k,function(){try{nowSync()}catch(e){}},true)" src/app/src/main/assets/www/index.html)" = "1"
-          test "$(grep -c 'nowSync();favSync()}catch(e){}},1000)' src/app/src/main/assets/www/index.html)" = "1"
+          base64 -d <<'B662' | xz -d > /tmp/b662.py
+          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
+          B662
+          python3 /tmp/b662.py
+          test "$(md5sum < src/app/src/main/assets/www/index.html | cut -d' ' -f1)" = "654940f2d0cc1a417e42b6f147a3d261" || { echo "b662 index mismatch"; exit 1; }
+          test "$(md5sum < src/app/src/main/assets/www/yk57.js | cut -d' ' -f1)" = "bb8eb57811d424b29d60a7c192a56ef4" || { echo "b662 yk57 mismatch"; exit 1; }
+          echo "b662 applied: index.html $(wc -c < src/app/src/main/assets/www/index.html) bytes"
       - name: Build
         working-directory: src
         run: gradle assembleRelease --no-daemon --stacktrace
