@@ -82,7 +82,7 @@ idx = rep(idx,
 # 5. quran rows: arrow at 14px from the edge, 16px, vertically centred
 idx = rep(idx,
           '#yk-riw span:last-child{flex:none}',
-          '#yk-riw span:last-child{flex:none;margin-inline-end:3px}',
+          '#yk-riw span:last-child{flex:none;margin-inline-end:1px;transform:translateX(-5.4px)}',
           1, 'yk-riw arrow offset')
 idx = rep(idx,
           "wrap.appendChild(sel);",
@@ -92,8 +92,8 @@ idx = rep(idx,
           "sel.style.setProperty('padding-left','32px','important');"
           "var recArr=document.createElement('span');recArr.id='yk-rec-arr';"
           "recArr.setAttribute('aria-hidden','true');recArr.innerHTML='" + SVG + "';"
-          "recArr.style.cssText='position:absolute;left:14px;top:calc(50% + 4px);"
-          "transform:translateY(-50%);pointer-events:none;display:flex;z-index:4';"
+          "recArr.style.cssText='position:absolute;left:12px;top:calc(50% + 4px);"
+          "transform:translate(-4.9px,-50%);pointer-events:none;display:flex;z-index:4';"
           "wrap.appendChild(recArr);",
           1, 'reciter arrow')
 
@@ -105,6 +105,18 @@ yk = rep(yk,
          'var s=t&&t.closest?t.closest(\'#r-stations>details.radio-category>summary\'):null;'
          'if(s&&!s.parentElement.open)meas()}catch(_){}},true);',
          1, 'meas before open')
+
+# 3. measure again when the app comes back from the background
+yk = rep(yk,
+         "['visibilitychange','focus','pageshow','resume'].forEach(ev=>(ev==='visibilitychange'?document:window).addEventListener(ev,()=>{if(!document.hidden){window.ykRepaint();setTimeout(window.ykRepaint,150);setTimeout(window.ykRepaint,600)}}));",
+         "['visibilitychange','focus','pageshow','resume'].forEach(ev=>(ev==='visibilitychange'?document:window).addEventListener(ev,()=>{if(!document.hidden){if(window.ykMeas)window.ykMeas();requestAnimationFrame(()=>{if(window.ykMeas)window.ykMeas();window.ykRepaint()});setTimeout(()=>{if(window.ykMeas)window.ykMeas();window.ykRepaint()},150);setTimeout(()=>{if(window.ykMeas)window.ykMeas();window.ykRepaint()},600)}}));",
+         1, 'meas on resume')
+
+# 4. other paths that leave --yk-sh stale
+yk = rep(yk,
+         "meas();setInterval(meas,500);addEventListener('resize',meas);window.ykMeas=meas;",
+         "meas();setInterval(meas,500);addEventListener('resize',meas);addEventListener('orientationchange',()=>setTimeout(meas,60));if(window.visualViewport)window.visualViewport.addEventListener('resize',meas);window.ykMeas=meas;",
+         1, 'meas on orientation and visualViewport')
 
 if fails:
     for f in fails:
