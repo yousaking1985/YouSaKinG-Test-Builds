@@ -1,6 +1,7 @@
 set -e
 
 # ---- Static layout in the head, no rearrange (b645)
+(
 set -e
 cd src/app/src/main/assets/www
 python3 - <<'PYS'
@@ -77,8 +78,10 @@ wr('index.html',h)
 print('b644 static layout in the head ok')
 PYS
 
+)
 
 # ---- b646 fixes (Maspero press state, one heart, static font boxes)
+(
 set -e
 cd src/app/src/main/assets/www
 python3 - <<'PYS'
@@ -132,8 +135,10 @@ wr('index.html',h)
 print('b646 fixes ok')
 PYS
 
+)
 
 # ---- b637 fixes (static section padding, boot language for the notification)
+(
 set -e
 cd src/app/src/main/assets/www
 python3 - <<'PYS'
@@ -157,8 +162,10 @@ wr('index.html',h)
 print('b637 fixes ok')
 PYS
 
+)
 
 # ---- b638 ui strings (library sheet title + twelve labels)
+(
 set -e
 cd src/app/src/main/assets/www
 python3 - <<'PYS'
@@ -240,8 +247,10 @@ grep -qF "?'Reverb “'" index.html || { echo 'b638: reverb toast missing'; exit
 grep -qF 'var _L=(document.documentElement.lang==="en")?LE:L;' index.html || { echo 'b638: title line not replaced'; exit 1; }
 echo "b638 strings applied: index.html $(md5sum < index.html | cut -d' ' -f1) size $(wc -c < index.html)"
 
+)
 
 # ---- b639 fix stray css text (rule must live inside a style element)
+(
 set -e
 cd src/app/src/main/assets/www
 python3 - <<'PYS'
@@ -259,8 +268,10 @@ grep -qF '</style>html{-webkit-text-size-adjust' index.html && { echo "b639: css
 grep -qF '<style id="yk-tsa">html{-webkit-text-size-adjust:100%!important;text-size-adjust:100%!important}</style>' index.html || { echo "b639: style block missing"; exit 1; }
 echo "b639 applied: index.html $(md5sum < index.html | cut -d' ' -f1) size $(wc -c < index.html)"
 
+)
 
 # ---- b640 centre the player-card heart (solo drawing, label kept for screen readers)
+(
 set -e
 cd src/app/src/main/assets/www
 python3 - <<'PYS'
@@ -292,8 +303,10 @@ grep -qF "T(f)||" yk57.js || { echo 'b640: accessible name fallback missing'; ex
 node --check yk57.js && echo "b640: yk57 syntax ok"
 echo "b640 applied: index.html $(md5sum < index.html | cut -d' ' -f1) yk57.js $(md5sum < yk57.js | cut -d' ' -f1)"
 
+)
 
 # ---- b641 header position (library header rule must not squeeze the header box)
+(
 set -e
 cd src/app/src/main/assets/www
 python3 - <<'PYS'
@@ -313,8 +326,10 @@ grep -qF 'padding-bottom:12px!important}' yk57.js && { echo 'b641: old padding s
 node --check yk57.js && echo "b641: yk57 syntax ok"
 echo "b641 applied: yk57.js $(md5sum < yk57.js | cut -d' ' -f1)"
 
+)
 
 # ---- b642 logo block (drop the late copies of the header size rules)
+(
 set -e
 cd src/app/src/main/assets/www
 python3 - . <<'PYS'
@@ -342,8 +357,10 @@ wr('yk57.js',p)
 print('b642 ok')
 PYS
 
+)
 
 # ---- b643 background-playback status line (drop the guard that kept it hidden)
+(
 set -e
 cd src/app/src/main/assets/www
 python3 - . <<'PYS'
@@ -358,8 +375,10 @@ io.open(p,'w',encoding='utf-8').write(s.replace(OLD,NEW,1))
 print('b644 ok: the background-playback status line can clear hidden again')
 PYS
 
+)
 
 # ---- b649 appearance scope (option B developer spacing, six linked icons and no thanks line, two background labels, reserved update slot with short EN wording)
+(
 set -e
 cd src/app/src/main/assets/www
 python3 - . <<'PYS'
@@ -408,8 +427,10 @@ for fn,h in H.items():
 print("b649 ok: appearance scope applied (option B spacing, six icons, reserved update slot, short EN)")
 PYS
 
+)
 
 # ---- b650 playback control (station button glyph states and the two station sheets)
+(
 set -e
 cd src/app/src/main/assets/www
 python3 - . <<'PYS'
@@ -437,8 +458,10 @@ for fn,h in H.items():
 print("b650 ok: playback-control fixes applied")
 PYS
 
+)
 
 # ---- b651 bare close glyph in the now-playing card
+(
 set -e
 cd src/app/src/main/assets/www
 python3 - . <<'PYS'
@@ -455,8 +478,10 @@ assert got=="5c3c4c6a074e1a30a92d9c9ab839e1c8",got
 print("b651 ok: bare X in the now-playing card")
 PYS
 
+)
 
 # ---- b652 bare close glyphs (values in the owning rules, no overrides)
+(
 set -e
 cd src/app/src/main/assets/www
 python3 - . <<'PYS'
@@ -478,8 +503,10 @@ assert got=="41e304aaeef0ecc576d22666d1c55fdc",got
 print("b652 ok: bare X on the card and on the online player row")
 PYS
 
+)
 
 # ---- b653 close control nudge (10px inward, one value)
+(
 set -e
 cd src/app/src/main/assets/www
 python3 - . <<'PYS'
@@ -496,8 +523,10 @@ assert got=="01ef177a5ccf61afd4c642ca05ef0d30",got
 print("nudge ok: 10px inward");exec('from pathlib import Path\nimport re,sys,hashlib\nbase=Path(\'.\'); p=base/\'index.html\'; j=base/\'yk57.js\'; s=p.read_text(); h=j.read_text()\ndef rep(s,a,b):\n assert s.count(a)==1,(a,s.count(a)); return s.replace(a,b,1)\ns=rep(s,\':not(.dng):not(#yk-onx):not(.pv-button)\',\':not(.dng):where(:not(.ykib,.yk-bare)):not(.pv-button)\')\ns=rep(s,\'.ykib{width:30px!important;height:36px!important;min-width:30px!important;min-height:36px!important;max-width:30px!important;max-height:36px!important}\', \'.ykib{width:28px!important;height:28px!important;min-width:28px!important;min-height:28px!important;max-width:28px!important;max-height:28px!important}\')\ns,n=re.subn(r\'^    const ykRowMenuOpen=.*\\n\',\'\',s,flags=re.M); assert n==1\ns=rep(s,\'if(n.__ykLp){n.__ykLp=0;return;}\',\'\')\ns,n=re.subn(r"^     var ykT=null;\\n     n\\.addEventListener\\(\'pointerdown\',[^\\n]+ykRowMenuOpen\\(\\)[^\\n]+\\n     \\[\'pointerup\',\'pointercancel\',\'pointerleave\'\\][^\\n]+\\n",\'\',s,flags=re.M); assert n==1\ns,n=re.subn(r\'^/\\* v3\\.8: tap a song[^\\n]+\\nfunction songMenu\\(s,items\\)\\{\\n.*?^\\}\\n\',\'\',s,flags=re.M|re.S); assert n==1\nassert not any(k in s for k in (\'songMenu\',\'ykRowMenuOpen\',\'__ykLp\'))\nh=rep(h,"x.type=\'button\';x.id=\'yk-onx\';", "x.type=\'button\';x.id=\'yk-onx\';x.className=\'yk-bare\';")\np.write_text(s); j.write_text(h)\nfor k in (p,j): print(k.name,hashlib.sha256(k.read_bytes()).hexdigest())\n\nfrom pathlib import Path\nimport sys,hashlib\np=Path(\'index.html\'); s=p.read_text()\ndef rep(a,b):\n global s\n assert s.count(a)==1,(a,s.count(a));s=s.replace(a,b,1)\nrep(\'if(q[qi]===s){try{if(a.paused){a.play()}else{a.pause()}}catch(_){q=l.slice();go(i)}}else{q=l.slice();go(i)}};\', \'if(q[qi]===s){try{if(a.paused){a.play()}else{stopSongAtStart()}}catch(_){q=l.slice();go(i)}}else{q=l.slice();go(i)}};\')\nrep("  h(\'stop\',()=>{a.pause();a.currentTime=0});", "  h(\'stop\',stopSongAtStart);")\nrep("$(\'pp\').onclick=()=>{\\n  if(qi<0)", "function stopSongAtStart(){a.pause();a.currentTime=0}\\n$(\'pp\').onclick=()=>{\\n  if(qi<0)")\np.write_text(s);print(hashlib.sha256(p.read_bytes()).hexdigest())\n\nassert hashlib.sha256(Path(\'index.html\').read_bytes()).hexdigest()==\'00232afb2d998160b20f35ab5e76cdb322f5ec1eb57ad10435aeccc3ad5eda85\'\n\nassert hashlib.sha256(Path(\'yk57.js\').read_bytes()).hexdigest()==\'9e1adfc940a0051b92746b5dd9111a194f6e1b512acd650cdef332620f4b1098\'');exec(__import__('zlib').decompress(__import__('base64').b64decode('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')))
 PYS
 
+)
 
 # ---- b654 owner sweep (values in the owning rules) and the two remaining language strings
+(
 set -e
 cd src/app/src/main/assets/www
 python3 - . <<'PYS'
@@ -521,8 +550,10 @@ for fn,h in OUT.items():
 print("owner sweep ok: one writer per value, two language strings fixed in place")
 PYS
 
+)
 
 # ---- b654 batch (eight fixes, the shape row and the bare dialog X)
+(
 set -e
 cd src/app/src/main/assets/www
 python3 - . <<'PYB'
@@ -546,8 +577,10 @@ for fn,h in OUT.items():
 print("batch ok: eight fixes in the owning rules, shape row restored, dialog X bare")
 PYB
 
+)
 
 # ---- b654 native shell background (never black on a light theme)
+(
 set -e
 python3 - <<'PYN'
 from pathlib import Path
@@ -621,8 +654,10 @@ PYN
 grep -q "setBgColor(String hex)" src/app/src/main/java/com/YouSaKinG/app/MainActivity.java || { echo "native bg patch did not apply"; exit 1; }
 grep -c "web.setBackgroundColor(themeBg());" src/app/src/main/java/com/YouSaKinG/app/MainActivity.java
 
+)
 
 # ---- b656 batch (pm10 buttons follow the shape, playback state from one source, one norm for Albumaty and quran)
+(
 base64 -d > /tmp/b656.patch.gz <<'B656PATCH'
 H4sIAAAAAAAC/+19a5fjxpXY58yvwPSsm4QbZAPgmxz26DU+63g00qiV5HhneucUiSKJJghwUCDZ7Mc5sSNvJH3MP0i8jhztJj4+eZ31L+n+ur8k994qvEiwuzWSbK8jjbq7nrdu3XcVCgXHHY20ykKrhNqcHbL5/FCEw8MZc/1DJgSPxOFqtTp0fYefVSfRzNPmg3u0
 elCpVLT7gPtXtmk3K5ZdsWqaWevW692GWa01ms1mu2G3tAPTNs0HBwcH2uDtgbUalmk12grYO+9olaZpWKZ2AH/a2jvvPNC0FQAJVtXXr9fTT47HPOqPFv4wcgO/rF9AteaOyg+zbZjjBh/5esijRehrnxxXQ7bqYcMlCzU25v0PWMSrfrAq6xWoZVHvQUXTDn+sMU1E
@@ -712,8 +747,10 @@ test "$(grep -c 'svg class="icR"' src/app/src/main/assets/www/index.html)" = "2"
 grep -q 'window.ykNorm=norm' src/app/src/main/assets/www/index.html || { echo "b656 norm missing"; exit 1; }
 grep -q 'ykb.onclick' src/app/src/main/assets/www/yk57.js || { echo "b656 wiring missing"; exit 1; }
 
+)
 
 # ---- b658 square pm10 icon 19px (the only change on top of b657)
+(
 base64 -d > /tmp/b658.patch.gz <<'B658PATCH'
 H4sIAAAAAAAC/+1Z3ZOjuBF/zvwVil17NhnEAP5YG5/npipPuUslVdnKw9XVVUqAwMpg4IT8tT7/79fCMAYjsOf2XlLZwjMedUvdrVbr192Mz4IA4Q3CHJEnkqZPGfee1oTFTyTLqMiedrvdE4t9ujdWYh0h945JDxjju6T9yTbtKbZsbI2QOXbsuTOaG6P5ZDqZz+05
 ejRt03x4fHy8S2uLsKkF0sxJIezlBWFr9lH/iB7PXy8vDwhtCUdRuBwMFoIfjvDX95/++Q8jJTyjwyjxSPRJJJyE1Aip+Jug6+Hg8IojEocD7ddfBz3CewPt5BHhrYb/0eT6AeGDUyGYxsshkJbLAY0H2sI35MIljb+TY0fOBJrPeE6KBAcaF9HZFBYMd7DDZGf8+MM3
@@ -740,8 +777,10 @@ echo "b658 applied: index.html $(wc -c < src/app/src/main/assets/www/index.html)
 test "$(grep -c 'svg.icS{width:19px' src/app/src/main/assets/www/index.html)" = "1"
 test "$(grep -c 'svg.icR{width:22px' src/app/src/main/assets/www/index.html)" = "1"
 
+)
 
 # ---- b659 radio empty strip (centred label) and the compact section box
+(
 python3 - <<'PYB659'
 p='src/app/src/main/assets/www/index.html'
 s=open(p,encoding='utf-8').read()
@@ -785,3 +824,4 @@ test "$(md5sum < src/app/src/main/assets/www/index.html | cut -d' ' -f1)" = "2b1
 echo "b659 applied: index.html $(wc -c < src/app/src/main/assets/www/index.html) bytes"
 test "$(grep -c 'yk-now.yk-empty{height:48px}' src/app/src/main/assets/www/index.html)" = "1"
 
+)
