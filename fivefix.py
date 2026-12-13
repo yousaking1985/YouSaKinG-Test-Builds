@@ -118,6 +118,26 @@ yk = rep(yk,
          "meas();setInterval(meas,500);addEventListener('resize',meas);addEventListener('orientationchange',()=>setTimeout(meas,60));if(window.visualViewport)window.visualViewport.addEventListener('resize',meas);window.ykMeas=meas;",
          1, 'meas on orientation and visualViewport')
 
+# 7. the box fits the screen exactly: no page scroll, so the frame never moves
+yk = rep(yk,
+         "var __v=Math.round(box-sh-2)+'px'",
+         "var __v=Math.round(box-sh-14)+'px'",
+         1, 'list height leaves no page scroll')
+
+# 8. the station list settles on row boundaries (a row is never left half cut)
+idx = rep(idx,
+          'html body #r-stations>details.radio-category[open]>.category-stations{height:var(--yk-rbh,300px)!important;max-height:none!important}',
+          'html body #r-stations>details.radio-category[open]>.category-stations{height:var(--yk-rbh,300px)!important;max-height:none!important;scroll-snap-type:y proximity}',
+          1, 'list scroll snap (index)')
+yk = rep(yk,
+         "height:var(--yk-rbh,300px)!important;max-height:none!important",
+         "height:var(--yk-rbh,300px)!important;max-height:none!important;scroll-snap-type:y proximity",
+         1, 'list scroll snap (yk57)')
+idx = rep(idx,
+          '.station{display:flex;align-items:center;gap:12px;padding:17px 0;border-bottom:1px solid #242424}',
+          '.station{display:flex;align-items:center;gap:12px;padding:17px 0;border-bottom:1px solid #242424;scroll-snap-align:start}',
+          1, 'row snap align')
+
 if fails:
     for f in fails:
         print('FIVEFIX FAIL: ' + f)
