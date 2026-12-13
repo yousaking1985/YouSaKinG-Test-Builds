@@ -505,3 +505,15 @@ print('b699 ok: index.html %d bytes, MainActivity.java %d bytes' % (len(s.encode
 # 15. b700: the freeze, the albumaty reasons and the faults password
 import subprocess as _sp700
 _sp700.check_call([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'b700.py'), ROOT])
+
+# 16. b701: the singer index is scanned as text and cached, every stage is timed
+import subprocess as _sp701
+_sp701.check_call([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'b701.py'), ROOT])
+
+# 17. b702: the albumaty block gets its own normaliser, the password screen opens itself
+import subprocess as _sp702
+_sp702.check_call([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'b702.py'), ROOT])
+
+# 18. b703: the artist list pages 60 at a time with a translated load-more button
+import subprocess as _sp703
+_sp703.check_call([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'b703.py'), ROOT])
