@@ -3303,6 +3303,33 @@ jobs:
           test "$(md5sum < src/app/src/main/assets/www/index.html | cut -d' ' -f1)" = "2b1040c81bad72e96d4252f4c9a9dc61" || { echo "b659 result mismatch"; exit 1; }
           echo "b659 applied: index.html $(wc -c < src/app/src/main/assets/www/index.html) bytes"
           test "$(grep -c 'yk-now.yk-empty{height:48px}' src/app/src/main/assets/www/index.html)" = "1"
+      - name: b660 reserved strip space, faster tick, even gap under the strip
+        run: |
+          python3 - <<'PYB660'
+          p='src/app/src/main/assets/www/index.html'
+          s=open(p,encoding='utf-8').read()
+          def rep(old,new,label):
+              global s
+              n=s.count(old)
+              if n!=1:
+                  raise SystemExit('b660: %s expected 1 match, found %d' % (label,n))
+              s=s.replace(old,new)
+              print('b660 ok:',label)
+          rep('html body #yk-stk:has(#yk-now:not([hidden])){padding-bottom:0!important}',
+              'html body .radio-card:has(#r-stations:not([hidden])) #yk-stk{padding-bottom:60px!important}'
+              'html body .radio-card:has(#r-stations:not([hidden])) #yk-stk:has(#yk-now:not([hidden])){padding-bottom:0!important}',
+              'reserve 60px, 0 when the strip is shown')
+          rep('sfSync();refresh();nowSync();favSync()}catch(e){}},500)',
+              'sfSync();refresh();nowSync();favSync()}catch(e){}},100)','nowSync tick 500->100')
+          rep('html body #yk-stk.yk-nowon+#r-stations{margin-top:-4px}',
+              'html body #yk-stk.yk-nowon+#r-stations{margin-top:0}','nowon margin -4->0')
+          open(p,'w',encoding='utf-8').write(s)
+          PYB660
+          test "$(md5sum < src/app/src/main/assets/www/index.html | cut -d' ' -f1)" = "682cf53da04204a33300f04714795607" || { echo "b660 result mismatch"; exit 1; }
+          echo "b660 applied: index.html $(wc -c < src/app/src/main/assets/www/index.html) bytes"
+          test "$(grep -c 'padding-bottom:60px!important' src/app/src/main/assets/www/index.html)" = "1"
+          test "$(grep -c 'nowSync();favSync()}catch(e){}},100)' src/app/src/main/assets/www/index.html)" = "1"
+          test "$(grep -c 'yk-nowon+#r-stations{margin-top:0}' src/app/src/main/assets/www/index.html)" = "1"
       - name: Build
         working-directory: src
         run: gradle assembleRelease --no-daemon --stacktrace
