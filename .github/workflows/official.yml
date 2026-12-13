@@ -1,0 +1,75 @@
+name: Official APK
+on:
+  workflow_dispatch:
+    inputs:
+      version_code:
+        description: versionCode
+        required: true
+        default: '113'
+      version_name:
+        description: versionName
+        required: true
+        default: '5.4.3'
+jobs:
+  official:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Unpack the source and prepare the page
+        run: bash official_a_unpack.sh
+      - name: Firebase config for push
+        env:
+          GS: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: bash official_b_firebase.sh
+      - name: FCM guard
+        run: bash official_c_fcm.sh
+      - name: Patch chain part 1
+        run: bash official_p1.sh
+      - name: Patch chain part 2
+        run: bash official_p2.sh
+      - name: Patch chain part 3
+        run: bash official_p3.sh
+      - name: Official identity and the real signing key
+        env:
+          VC: ${{ inputs.version_code }}
+          VN: ${{ inputs.version_name }}
+          RKS: ${{ secrets.SIGN_KS_B64 }}
+          RKP: ${{ secrets.SIGN_KS_PASS }}
+        run: |
+          G=src/app/build.gradle
+          { test -n "$VC" && test -n "$VN" && test -n "$RKS" && test -n "$RKP"; } || { echo "needs version_code, version_name and the real key"; exit 1; }
+          sed -i "s/applicationId '\([^']*\)\.test'/applicationId '\1'/" $G
+          sed -i -E "s/versionName +[^[:space:]]*/versionName \"$VN\"/" $G
+          sed -i -E "s/versionCode +[0-9]+/versionCode $VC/" $G
+          grep -n "applicationId\|versionName\|versionCode" $G | cut -c1-100
+          grep -q "applicationId 'com.YouSaKinG.app'" $G || { echo "official package not set"; exit 1; }
+          grep -q "versionCode $VC" $G || { echo "versionCode not set"; exit 1; }
+          grep -q "versionName \"$VN\"" $G || { echo "versionName not set"; exit 1; }
+          printf '%s' "$RKS" | base64 -d > "$PWD/real.p12"
+          test -s "$PWD/real.p12" || { echo "keystore empty"; exit 1; }
+          echo "TEST_KS=$PWD/real.p12" >> "$GITHUB_ENV"
+          echo "TEST_KS_PASS=$RKP" >> "$GITHUB_ENV"
+          echo "official build: $VN code $VC, published package, real key"
+      - name: Build
+        working-directory: src
+        run: gradle assembleRelease --no-daemon --stacktrace
+      - name: Name the APK and print its size and sha256
+        run: |
+          mkdir -p out
+          cp src/app/build/outputs/apk/release/*.apk "out/YouSaKinG-${{ inputs.version_name }}.apk"
+          ls -la out
+          sha256sum out/*.apk
+          stat -c "%n %s bytes" out/*.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: YouSaKinG-${{ inputs.version_name }}-code${{ inputs.version_code }}
+          path: out/*.apk
