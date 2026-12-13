@@ -173,8 +173,15 @@ idx = rep(idx,
 # 12. now-playing strip: X and pause glyphs in the accent colour, button frame untouched
 idx = rep(idx,
           '#yk-now button{flex:none;width:40px;min-width:40px;height:34px;min-height:0;padding:0;margin:0;border-radius:10px;font-size:18px;font-weight:800;box-sizing:border-box}',
-          '#yk-now button{flex:none;width:40px;min-width:40px;height:34px;min-height:0;padding:0;margin:0;border-radius:10px;font-size:18px;font-weight:800;box-sizing:border-box;color:var(--gb)}',
+          '#yk-now button{flex:none;width:40px;min-width:40px;height:34px;min-height:0;padding:0;margin:0;border-radius:10px;font-size:18px;font-weight:800;box-sizing:border-box;color:var(--gb)!important}',
           1, 'now-playing button glyph in accent')
+
+
+# 13. the contrast rule must not force #f5f5f5 on the now-playing glyphs (owner of their colour)
+idx = rep(idx,
+          ':not(.yk-x):not(#pp)',
+          ':not(.yk-x):not(#pp):not(#yk-now-p):not(#yk-now-x)',
+          1, 'contrast rule excludes the now-playing buttons')
 
 if fails:
     for f in fails:
