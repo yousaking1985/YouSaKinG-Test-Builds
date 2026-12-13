@@ -1,6 +1,7 @@
 set -e
 
 # ---- b660-b662 static strip, event driven state, even gaps
+(
 base64 -d <<'B662' | xz -d > /tmp/b662.py
 /Td6WFoAAATm1rRGAgAhARwAAAAQz1jM4BrLCZddADSbSme4Ujxz3WwxrkhpmC4tUFE5nBj6IBVf0/VCoIRKn4WdlmQKCMzjsZCOTykinVGqQVw2/U/pZb30fo9FKxAnc6oBHsWw8YpiRVTG/RD85e/thQ5Cp7ex
 2acydrUDD8HvJvp5wHag/GgLIFfpPhGyd6fEJj1cz76buitX4v1GF2XreE27mO00yyUwPSi6RbgZ6GDzM45lEQeqvks2tKdfBOSiBuqod6j7b3BymVdzwXluMRz9pLBr7oXjaw7nY5LfQKe/2FKWxAWHC0mTE6ah
@@ -29,8 +30,11 @@ test "$(md5sum < src/app/src/main/assets/www/index.html | cut -d' ' -f1)" = "654
 test "$(md5sum < src/app/src/main/assets/www/yk57.js | cut -d' ' -f1)" = "bb8eb57811d424b29d60a7c192a56ef4" || { echo "b662 yk57 mismatch"; exit 1; }
 echo "b662 applied: index.html $(wc -c < src/app/src/main/assets/www/index.html) bytes"
 
+)
 
 # ---- b663 five fixes
+(
 python3 fivefix.py src/app/src/main/assets/www
 echo "b663 ok: $(md5sum < src/app/src/main/assets/www/index.html | cut -d' ' -f1)"
 
+)
