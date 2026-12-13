@@ -1,4 +1,5 @@
 set -e
+(
 python3 - <<'PY'
 import io, os
 ROOT = 'src'
@@ -85,3 +86,5 @@ io.open(p, 'w', encoding='utf-8', newline='').write(YK)
 assert 'hasGms' in io.open(p, encoding='utf-8').read(), 'YkFcm guard not written'
 print('YkFcm.java: gms guard + delayed background subscribe')
 PY
+
+)
