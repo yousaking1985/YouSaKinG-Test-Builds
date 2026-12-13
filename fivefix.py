@@ -169,6 +169,13 @@ idx = rep(idx,
           "var pane=$('r-stations'),vis=!!(pane&&pane.offsetParent),emp=!on;",
           1, 'empty state in DOM before paint')
 
+
+# 12. now-playing strip: X and pause glyphs in the accent colour, button frame untouched
+idx = rep(idx,
+          '#yk-now button{flex:none;width:40px;min-width:40px;height:34px;min-height:0;padding:0;margin:0;border-radius:10px;font-size:18px;font-weight:800;box-sizing:border-box}',
+          '#yk-now button{flex:none;width:40px;min-width:40px;height:34px;min-height:0;padding:0;margin:0;border-radius:10px;font-size:18px;font-weight:800;box-sizing:border-box;color:var(--gb)}',
+          1, 'now-playing button glyph in accent')
+
 if fails:
     for f in fails:
         print('FIVEFIX FAIL: ' + f)
