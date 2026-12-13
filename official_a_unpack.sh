@@ -1,4 +1,5 @@
 set -e
+(
 cat srcb64/r00.txt srcb64/r01.txt srcb64/r02.txt srcb64/r03.txt srcb64/r04.txt srcb64/t05.txt srcb64/t06.txt srcb64/t07.txt | base64 -d > src.zip
 unzip -q src.zip -d src
 W=src/app/src/main/assets/www
@@ -929,3 +930,5 @@ grep -c 'versionName "5.3.9-test"' src/app/build.gradle | sed 's/^/versionName s
 grep -n "versionCode" src/app/build.gradle | head -2
 grep -n "applicationId\|versionCode" src/app/build.gradle | cut -c1-80
 grep -n "android:label" src/app/src/main/AndroidManifest.xml
+
+)
