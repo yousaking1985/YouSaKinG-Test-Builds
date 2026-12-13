@@ -3232,6 +3232,33 @@ jobs:
           test "$(grep -c 'svg class="icR"' src/app/src/main/assets/www/index.html)" = "2"
           grep -q 'window.ykNorm=norm' src/app/src/main/assets/www/index.html || { echo "b656 norm missing"; exit 1; }
           grep -q 'ykb.onclick' src/app/src/main/assets/www/yk57.js || { echo "b656 wiring missing"; exit 1; }
+      - name: b658 square pm10 icon 19px (the only change on top of b657)
+        run: |
+          base64 -d > /tmp/b658.patch.gz <<'B658PATCH'
+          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
+          B658PATCH
+          gunzip -c /tmp/b658.patch.gz > /tmp/b658.patch
+          wc -c /tmp/b658.patch
+          test "$(md5sum < src/app/src/main/assets/www/index.html | cut -d' ' -f1)" = "4643af6c60200faf9acd8538b63a4586" || { echo "b658 base mismatch"; exit 1; }
+          patch -p1 -t --dry-run -d src < /tmp/b658.patch
+          patch -p1 -t -d src < /tmp/b658.patch
+          test "$(md5sum < src/app/src/main/assets/www/index.html | cut -d' ' -f1)" = "23fb54be5760f28ed026e32c49b0e1d8" || { echo "b658 result mismatch"; exit 1; }
+          echo "b658 applied: index.html $(wc -c < src/app/src/main/assets/www/index.html) bytes"
+          test "$(grep -c 'svg.icS{width:19px' src/app/src/main/assets/www/index.html)" = "1"
+          test "$(grep -c 'svg.icR{width:22px' src/app/src/main/assets/www/index.html)" = "1"
       - name: Build
         working-directory: src
         run: gradle assembleRelease --no-daemon --stacktrace
