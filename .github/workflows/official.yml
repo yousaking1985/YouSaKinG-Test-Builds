@@ -38,6 +38,26 @@ jobs:
         run: bash official_p2.sh
       - name: Patch chain part 3
         run: bash official_p3.sh
+      - name: Official build cleanup (real update URL, no test-only scripts)
+        run: |
+          grep -rIl "YouSaKinG-Updates-test-disabled" src | while read f; do sed -i 's#YouSaKinG-Updates-test-disabled#YouSaKinG-Updates#g' "$f"; echo "restored $f"; done
+          test "$(grep -rIl 'test-disabled' src | wc -l)" = "0" || { echo "test-disabled still present"; exit 1; }
+          python3 - <<'PY'
+          import io, re
+          P = 'src/app/src/main/assets/www/index.html'
+          s = io.open(P, encoding='utf-8').read(); before = len(s)
+          for bid in ['yk-frrec-js', 'yk-b553-js', 'yk-updcheck-js']:
+              s2 = re.sub(r'<script id="%s"[^>]*>.*?</script>' % bid, '', s, flags=re.S)
+              print(bid, 'removed' if len(s2) != len(s) else 'not present')
+              s = s2
+          io.open(P, 'w', encoding='utf-8', newline='').write(s)
+          print('index.html', before, '->', len(s))
+          PY
+          W=src/app/src/main/assets/www/index.html
+          for id in yk-frrec-js yk-b553-js yk-updcheck-js; do grep -q "id=\"$id\"" $W && { echo "$id still present"; exit 1; }; done
+          grep -q 'yk-faults-js1' $W || { echo "faults screen lost"; exit 1; }
+          grep -q 'id="yk-diag-js"' $W || { echo "faults script lost"; exit 1; }
+          echo "official cleanup ok"
       - name: Official identity and the real signing key
         env:
           VC: ${{ inputs.version_code }}
@@ -93,6 +113,7 @@ jobs:
           mkdir -p /tmp/x && unzip -q -o $APK -d /tmp/x 'resources.arsc' 'classes*.dex' 'AndroidManifest.xml'
           echo "::notice::firebase=$(strings -a /tmp/x/resources.arsc | grep -o 'yousaking-updates' | head -1) sender=$(strings -a /tmp/x/resources.arsc | grep -oE '^[0-9]{8,14}$' | head -1) appid=$(strings -a /tmp/x/resources.arsc | grep -o '1:[0-9]*:android:[0-9a-f]*' | head -1)"
           echo "::notice::topic=$(strings -a /tmp/x/classes*.dex | grep -c 'yk-updates') subscribe=$(strings -a /tmp/x/classes*.dex | grep -c 'subscribeToTopic')"
+          echo "::notice::testdisabled=$(grep -rIl 'test-disabled' src | wc -l) frrec=$(grep -c 'id="yk-frrec-js"' /tmp/x/../x 2>/dev/null || echo skip) scripts=$(unzip -p $APK assets/www/index.html | grep -o 'id="yk-[a-z0-9-]*-js"' | sort -u | tr '\n' ' ')"
           echo "::notice::pkg=$(strings -a /tmp/x/AndroidManifest.xml | grep -oE 'com[.]YouSaKinG[.]app[.]test' | head -1) fcm=$(strings -a /tmp/x/classes*.dex | grep -c 'YkFcmService')"
       - uses: actions/upload-artifact@v4
         with:
