@@ -3259,6 +3259,50 @@ jobs:
           echo "b658 applied: index.html $(wc -c < src/app/src/main/assets/www/index.html) bytes"
           test "$(grep -c 'svg.icS{width:19px' src/app/src/main/assets/www/index.html)" = "1"
           test "$(grep -c 'svg.icR{width:22px' src/app/src/main/assets/www/index.html)" = "1"
+      - name: b659 radio empty strip (centred label) and the compact section box
+        run: |
+          python3 - <<'PYB659'
+          p='src/app/src/main/assets/www/index.html'
+          s=open(p,encoding='utf-8').read()
+          def rep(old,new,label):
+              global s
+              n=s.count(old)
+              if n!=1:
+                  raise SystemExit('b659: %s expected 1 match, found %d' % (label,n))
+              s=s.replace(old,new)
+              print('b659 ok:',label)
+          rep('.radio-category{margin:12px 0;border:1px solid #303522',
+              '.radio-category{margin:4px 0;border:1px solid #303522','category margin 12->4')
+          rep('cursor:pointer;list-style:none;padding:14px;color:var(--gb);font-size:15px;font-weight:700;background:#14170d}',
+              'cursor:pointer;list-style:none;padding:5px 14px;color:var(--gb);font-size:15px;font-weight:700;background:#14170d}','summary padding 14->5 14')
+          rep('#yk-ab{display:flex;gap:10px;padding:2px 0 0}',
+              '#yk-ab{display:flex;gap:10px;padding:0}','favourites row padding 2->0')
+          rep('#yk-ab button{flex:1;margin:0;min-height:40px;height:40px;',
+              '#yk-ab button{flex:1;margin:0;min-height:34px;height:34px;','favourites button 40->34')
+          rep('#yk-now{display:flex;align-items:center;gap:8px;margin:8px 0 0;',
+              '#yk-now{display:flex;align-items:center;gap:8px;margin:8px 0 8px;','strip margin bottom 0->8')
+          rep(" if(s.hidden===on)s.hidden=!on;if(!on)return;",
+              " var vis=!!(ab&&ab.offsetParent),emp=!on&&vis;if(s.classList.contains('yk-empty')!==emp)s.classList.toggle('yk-empty',emp);if(s.hidden===(on||emp))s.hidden=!(on||emp);var n0=$('yk-now-n');if(emp){var ph=(document.documentElement.lang==='en'?'Your station plays here':'\\u0627\\u0644\\u0645\\u062d\\u0637\\u0629 \\u0647\\u062a\\u0634\\u062a\\u063a\\u0644 \\u0647\\u0646\\u0627');if(n0.textContent!==ph){n0.textContent=ph;n0.scrollLeft=0}}if(!on)return;","nowSync empty state")
+          CSS=('<style id="yk-b3css">'
+               'html body #yk-stk:has(#yk-now:not([hidden])){padding-bottom:0!important}'
+               '#yk-rctl .player-volume{height:38px}'
+               '#yk-rctl .player-volume .pv-control{height:38px}'
+               '#yk-rctl .player-volume .pv-button{width:38px;height:38px!important;min-height:38px!important;padding:2px}'
+               '#yk-rctl .player-volume .pv-range{height:38px}'
+               '#yk-now.yk-empty{height:48px}'
+               '#yk-now.yk-empty .d,#yk-now.yk-empty button{display:none!important}'
+               '#yk-now.yk-empty .ykw{pointer-events:none;cursor:default}'
+               '#yk-now.yk-empty .ykw>.ykn{text-align:center;color:var(--gb)}'
+               '</style>')
+          if s.count('</head>')!=1:
+              raise SystemExit('b659: head marker missing')
+          s=s.replace('</head>',CSS+'</head>')
+          print('b659 ok: css block')
+          open(p,'w',encoding='utf-8').write(s)
+          PYB659
+          test "$(md5sum < src/app/src/main/assets/www/index.html | cut -d' ' -f1)" = "2b1040c81bad72e96d4252f4c9a9dc61" || { echo "b659 result mismatch"; exit 1; }
+          echo "b659 applied: index.html $(wc -c < src/app/src/main/assets/www/index.html) bytes"
+          test "$(grep -c 'yk-now.yk-empty{height:48px}' src/app/src/main/assets/www/index.html)" = "1"
       - name: Build
         working-directory: src
         run: gradle assembleRelease --no-daemon --stacktrace
