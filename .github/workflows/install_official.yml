@@ -1,0 +1,90 @@
+name: Install official inputs
+on:
+  workflow_dispatch:
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Patch test.yml and push
+        run: |
+          python3 - <<'PYEOF'
+          import io
+          P = '.github/workflows/test.yml'
+          lines = io.open(P, encoding='utf-8').read().split('\n')
+          def idx(k, start=0):
+              for i in range(start, len(lines)):
+                  if k in lines[i]:
+                      return i
+              raise SystemExit('anchor missing: ' + k)
+          DELK = ['lookfix applied:', 'updfix applied:', 'b640 applied:', 'b638 strings applied:', 'b553 verified:',
+                  'index.html after headfix', 'drawn hearts only:', 'fcmfix applied:', 'b639 applied:', 'b552 verified:',
+                  'b656 batch applied:', 'sheet2 verified:']
+          lines = [l for l in lines if not any(k in l for k in DELK)]
+          i = idx('workflow_dispatch:')
+          lines[i + 1:i + 1] = [
+              '    inputs:',
+              '      version_code:',
+              '        description: versionCode for an official build (empty = Test build)',
+              '        required: false',
+              "        default: ''",
+              '      version_name:',
+              '        description: versionName for an official build (empty = Test build)',
+              '        required: false',
+              "        default: ''",
+              '      official:',
+              '        description: 1 = official build (published package + real key)',
+              '        required: false',
+              "        default: '0'",
+          ]
+          STEP = [
+              '      - name: Official build identity and the real signing key',
+              "        if: inputs.official == '1'",
+              '        env:',
+              '          VC: ${{ inputs.version_code }}',
+              '          VN: ${{ inputs.version_name }}',
+              '          RKS: ${{ secrets.SIGN_KS_B64 }}',
+              '          RKP: ${{ secrets.SIGN_KS_PASS }}',
+              '        run: |',
+              '          G=src/app/build.gradle',
+              '          { test -n "$VC" && test -n "$VN" && test -n "$RKS" && test -n "$RKP"; } || { echo "official build needs version_code, version_name and the real key"; exit 1; }',
+              '          sed -i "s/applicationId \'\\([^\']*\\)\\.test\'/applicationId \'\\1\'/" $G',
+              '          sed -i -E "s/versionName +[^\\n]*/versionName \\"$VN\\"/" $G',
+              '          sed -i -E "s/versionCode +[0-9]+/versionCode $VC/" $G',
+              '          grep -n "applicationId\\|versionName\\|versionCode" $G | cut -c1-100',
+              '          grep -q "applicationId \'com.YouSaKinG.app\'" $G || { echo "official package not set"; exit 1; }',
+              '          grep -q "versionCode $VC" $G && grep -q "versionName \\"$VN\\"" $G || { echo "version not set"; exit 1; }',
+              '          printf \'%s\' "$RKS" | base64 -d > "$PWD/real.p12"; test -s "$PWD/real.p12" || { echo "keystore empty"; exit 1; }',
+              '          echo "TEST_KS=$PWD/real.p12" >> "$GITHUB_ENV"',
+              '          echo "TEST_KS_PASS=$RKP" >> "$GITHUB_ENV"',
+          ]
+          i = idx('echo "TEST_KS_PASS=$P" >> "$GITHUB_ENV"')
+          lines[i + 1:i + 1] = STEP
+          BLK = [
+              '      - name: Name the APK and print its size and sha256',
+              '        run: |',
+              '          mkdir out',
+              '          if [ "${{ inputs.official }}" = "1" ]; then cp src/app/build/outputs/apk/release/*.apk "out/YouSaKinG-${{ inputs.version_name }}.apk"; else cp src/app/build/outputs/apk/release/*.apk out/YouSaKinG-test-5.3.9-b${{ env.BN }}.apk; fi',
+              '          ls -la out',
+              '          sha256sum out/*.apk',
+              '          stat -c "%n %s bytes" out/*.apk',
+          ]
+          a = idx('Name and compare with the published APK')
+          b = idx('uses: actions/upload-artifact@v4', a)
+          lines[a:b] = BLK
+          i = idx('name: Direct APK link (release asset)')
+          lines[i + 1] = "        if: success() && inputs.official != '1'"
+          i = idx('name: YouSaKinG-test-5.3.9-b')
+          lines[i] = "          name: YouSaKinG-${{ inputs.official == '1' && inputs.version_name || format('test-5.3.9-b{0}', env.BN) }}-code${{ inputs.official == '1' && inputs.version_code || env.BN }}"
+          out = '\n'.join(lines)
+          io.open(P, 'w', encoding='utf-8', newline='').write(out)
+          print('patched test.yml: %d bytes' % len(out.encode('utf-8')))
+
+          PYEOF
+          git config user.email "agent@instinct.com"
+          git config user.name "Instinct Agent"
+          git add .github/workflows/test.yml
+          git commit -m "test.yml: official build inputs" || echo "nothing to commit"
+          git push
