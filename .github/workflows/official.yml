@@ -44,12 +44,18 @@ jobs:
           VN: ${{ inputs.version_name }}
           RKS: ${{ secrets.SIGN_KS_B64 }}
           RKP: ${{ secrets.SIGN_KS_PASS }}
+          KA: ${{ secrets.SIGN_KEY_ALIAS }}
+          KP: ${{ secrets.SIGN_KEY_PASS }}
         run: |
           G=src/app/build.gradle
           { test -n "$VC" && test -n "$VN" && test -n "$RKS" && test -n "$RKP"; } || { echo "needs version_code, version_name and the real key"; exit 1; }
           sed -i "s/applicationId '\([^']*\)\.test'/applicationId '\1'/" $G
           sed -i -E "s/versionName +[^[:space:]]*/versionName \"$VN\"/" $G
           sed -i -E "s/versionCode +[0-9]+/versionCode $VC/" $G
+          { test -n "$KA" && test -n "$KP"; } || { echo "needs SIGN_KEY_ALIAS and SIGN_KEY_PASS"; exit 1; }
+          sed -i "s/keyAlias '[^']*'/keyAlias '$KA'/" $G
+          sed -i "s/keyPassword System.getenv('TEST_KS_PASS')/keyPassword System.getenv('OFFICIAL_KEY_PASS')/" $G
+          grep -n "keyAlias\|keyPassword" $G | cut -c1-90
           grep -n "applicationId\|versionName\|versionCode" $G | cut -c1-100
           grep -q "applicationId 'com.YouSaKinG.app'" $G || { echo "official package not set"; exit 1; }
           grep -q "versionCode $VC" $G || { echo "versionCode not set"; exit 1; }
@@ -58,6 +64,7 @@ jobs:
           test -s "$PWD/real.p12" || { echo "keystore empty"; exit 1; }
           echo "TEST_KS=$PWD/real.p12" >> "$GITHUB_ENV"
           echo "TEST_KS_PASS=$RKP" >> "$GITHUB_ENV"
+          echo "OFFICIAL_KEY_PASS=$KP" >> "$GITHUB_ENV"
           echo "official build: $VN code $VC, published package, real key"
       - name: Build
         working-directory: src
