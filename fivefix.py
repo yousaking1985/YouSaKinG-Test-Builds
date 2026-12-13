@@ -138,6 +138,37 @@ idx = rep(idx,
           '.station{display:flex;align-items:center;gap:12px;padding:17px 0;border-bottom:1px solid #242424;scroll-snap-align:start}',
           1, 'row snap align')
 
+
+# 9. custom-colour dialog: two lines, each with a drawn round bullet (single owner line)
+import re as _re
+_pat = _re.compile(r"im\.box\.querySelector\('\.yk-dp'\)\.textContent=L\(('[^']*'),('[^']*')\);")
+_m = _pat.search(idx)
+if not _m:
+    fails.append('dialog yk-dp line not found')
+else:
+    _ar1, _en1 = _m.group(1), _m.group(2)
+    _ar2 = "'\u0627\u0636\u063a\u0637 \u0645\u0637\u0648\u0651\u0644 \u0639\u0644\u0649 \u0627\u0644\u0644\u0648\u0646 \u0627\u0644\u0645\u062e\u0635\u0635 \u0639\u0644\u0634\u0627\u0646 \u062a\u0645\u0633\u062d\u0647'"
+    _en2 = "'Long-press a custom color to delete it'"
+    _dot = ('<i style="position:absolute;inset-inline-start:0;top:.62em;width:4px;height:4px;'
+            'border-radius:50%;background:currentColor;display:block"></i>')
+    _js = ("im.box.querySelector('.yk-dp').innerHTML=(function(){"
+           "var d='" + _dot + "',b='position:relative;padding-inline-start:12px';"
+           "return '<div style=\"'+b+'\">'+d+L(" + _ar1 + "," + _en1 + ")"
+           "+'</div><div style=\"'+b+';margin-top:6px\">'+d+L(" + _ar2 + "," + _en2 + ")+'</div>'})();")
+    idx = idx[:_m.start()] + _js + idx[_m.end():]
+
+# 10. now-playing strip: station name in the accent colour (property added to the rule that owns the font)
+idx = rep(idx,
+          '#yk-now .ykw>.ykn{font-size:16px;font-weight:800}',
+          '#yk-now .ykw>.ykn{font-size:16px;font-weight:800;color:var(--gb)}',
+          1, 'now-playing station name in accent')
+
+# 11. now-playing strip: the empty state lives in the DOM before the first paint
+idx = rep(idx,
+          "var pane=$('r-stations'),vis=!!(pane&&pane.offsetParent),emp=!on&&vis;",
+          "var pane=$('r-stations'),vis=!!(pane&&pane.offsetParent),emp=!on;",
+          1, 'empty state in DOM before paint')
+
 if fails:
     for f in fails:
         print('FIVEFIX FAIL: ' + f)
