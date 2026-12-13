@@ -83,6 +83,17 @@ jobs:
           ls -la out
           sha256sum out/*.apk
           stat -c "%n %s bytes" out/*.apk
+      - name: Verify the built APK
+        run: |
+          APK=$(ls src/app/build/outputs/apk/release/*.apk)
+          echo "::notice::size=$(stat -c %s $APK) sha256=$(sha256sum $APK | cut -d' ' -f1)"
+          echo "::notice::assets index=$(unzip -p $APK assets/www/index.html | md5sum | cut -d' ' -f1) yk57=$(unzip -p $APK assets/www/yk57.js | md5sum | cut -d' ' -f1)"
+          AS=$(ls -d $ANDROID_HOME/build-tools/*/apksigner | tail -1)
+          echo "::notice::cert=$($AS verify --print-certs $APK | grep -i 'SHA-256' | head -1 | sed 's/.*: //')"
+          mkdir -p /tmp/x && unzip -q -o $APK -d /tmp/x 'resources.arsc' 'classes*.dex' 'AndroidManifest.xml'
+          echo "::notice::firebase=$(strings -a /tmp/x/resources.arsc | grep -o 'yousaking-updates' | head -1) sender=$(strings -a /tmp/x/resources.arsc | grep -oE '^[0-9]{8,14}$' | head -1) appid=$(strings -a /tmp/x/resources.arsc | grep -o '1:[0-9]*:android:[0-9a-f]*' | head -1)"
+          echo "::notice::topic=$(strings -a /tmp/x/classes*.dex | grep -c 'yk-updates') subscribe=$(strings -a /tmp/x/classes*.dex | grep -c 'subscribeToTopic')"
+          echo "::notice::pkg=$(strings -a /tmp/x/AndroidManifest.xml | grep -oE 'com[.]YouSaKinG[.]app[.]test' | head -1) fcm=$(strings -a /tmp/x/classes*.dex | grep -c 'YkFcmService')"
       - uses: actions/upload-artifact@v4
         with:
           name: YouSaKinG-${{ inputs.version_name }}-code${{ inputs.version_code }}
