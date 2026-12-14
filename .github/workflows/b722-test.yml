@@ -41,7 +41,10 @@ jobs:
           grep -q 'ykDurSave' $W || { echo "b722: duration save missing"; exit 1; }
           grep -q 'pdMark' $W || { echo "b722: piped dead-host memory missing"; exit 1; }
           grep -q 'rq._dirty=1' $W || { echo "b722: queue skip-when-hidden missing"; exit 1; }
-          test "$(grep -c "style.setProperty('color','var(--warn)','important')" $W)" = "0" || { echo "b722: inline row styles still there"; exit 1; }
+          grep -q "className='yk-qx'" $W || { echo "b722: queue row class missing"; exit 1; }
+          N=$(grep -c "style.setProperty('color','var(--warn)','important')" $W || true)
+          echo "inline warn-color uses left: $N (2 before b722; 1 is the row-menu delete button)"
+          test "$N" = "1" || { echo "b722: queue row inline styles not removed"; exit 1; }
           echo "b722 applied: $(md5sum < $W | cut -d' ' -f1) $(wc -c < $W) bytes"
       - name: Test signing key (fixed test-only key, so Test builds install over each other)
         env:
@@ -81,4 +84,4 @@ jobs:
             --title "Test b722" --prerelease \
             --notes "Test build on 5.4.7 (code 117) + b722: radio bridge guard, queue renders only when shown and without inline row styles, piped timeouts/dead-host memory/Invidious fallback, library durations." || \
           gh release upload "test-b722" out/YouSaKinG.apk --clobber --repo "${{ github.repository }}"
-          gh release view "test-b722" --repo "${{ github.repository }}" --json assets --jq '.assets[] | .name + "  " + (.size|tostring)'
+          gh release view "test-b722" --repo "${{ github.repository }}" --json assets --jq '.assets[] | .name + " " + (.size|tostring)'
