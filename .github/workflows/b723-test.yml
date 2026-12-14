@@ -59,7 +59,7 @@ jobs:
           W=src/app/src/main/assets/www/index.html
           grep -q 'content="width=360, initial-scale=1' $W || { echo "b723: 360 viewport meta missing"; exit 1; }
           grep -q '<script id="yk-fit-zoom">window.__ykZ=1;</script>' $W || { echo "b723: zoom factor script missing"; exit 1; }
-          grep -q 'style.zoom' $W && { echo "b723: page still writes style.zoom"; exit 1; }
+          if grep -q 'style.zoom' $W; then echo "b723: page still writes style.zoom"; exit 1; fi
           grep -q 'yk-fit-css' $W || { echo "b723: text-size-adjust guard missing"; exit 1; }
           grep -q 'window.__ykZ' $W || { echo "b723: zoom factor not exposed"; exit 1; }
           grep -q 'height/(window.__ykZ||1))+"px"' $W || { echo "b723: header/nav height not divided"; exit 1; }
