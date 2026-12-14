@@ -5,9 +5,7 @@ import hashlib
 import os
 import sys
 
-ZOOM = ('<script id="yk-fit-zoom">(function(){function ap(){try{var Z=Math.min(1,(window.innerWidth||360)/360);'
-        'window.__ykZ=Z;document.documentElement.style.zoom=(Math.abs(Z-1)>0.0005?Z:"")}catch(e){}}'
-        'ap();addEventListener("resize",ap);addEventListener("orientationchange",ap)})();</script>')
+ZOOM = ('<script id="yk-fit-zoom">(function(){window.__ykZ=1;function ap(){try{var d=document.documentElement;d.style.zoom="";var w=d.clientWidth||360;var Z=Math.min(1,w/360);window.__ykZ=Z;d.style.zoom=(Math.abs(Z-1)>0.0005?Z:"");}catch(e){}}ap();function again(){requestAnimationFrame(function(){requestAnimationFrame(function(){ap();try{if(window.ykLibSheet)window.ykLibSheet()}catch(e){}try{dispatchEvent(new Event("resize"))}catch(e){}})})}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",again);else again();addEventListener("resize",function(){requestAnimationFrame(ap)});addEventListener("orientationchange",function(){requestAnimationFrame(ap)});})();</script><style id="yk-fit-css">html,body{-webkit-text-size-adjust:100%;text-size-adjust:100%}</style>')
 
 REPS = [
     # 1) the zoom script, once, right after <head>
