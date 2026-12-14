@@ -34,6 +34,13 @@ jobs:
           W=src/app/src/main/assets/www/index.html
           grep -q 'yk-lpbar' $W || { echo "chain did not reach b717"; exit 1; }
           echo "chain done: $(md5sum < $W | cut -d' ' -f1) $(wc -c < $W) bytes"
+      - name: b724 webview fit (Java)
+        run: |
+          python3 .github/workflows/b724.py src
+          J=src/app/src/main/java/com/YouSaKinG/app/MainActivity.java
+          test "$(grep -c 'setUseWideViewPort(true)' $J)" = "1" || { echo "b724: setUseWideViewPort missing"; exit 1; }
+          test "$(grep -c 'setLoadWithOverviewMode(true)' $J)" = "1" || { echo "b724: setLoadWithOverviewMode missing"; exit 1; }
+          grep -n 'setUseWideViewPort\|setLoadWithOverviewMode' $J
       - name: b722 four core fixes
         run: |
           python3 .github/workflows/b722.py src/app/src/main/assets/www
@@ -50,9 +57,9 @@ jobs:
         run: |
           python3 .github/workflows/b723.py src/app/src/main/assets/www
           W=src/app/src/main/assets/www/index.html
-          grep -q 'id="yk-fit-zoom"' $W || { echo "b723: zoom script missing"; exit 1; }
-          grep -q 'var w=d.clientWidth||360' $W || { echo "b723: zoom factor not from clientWidth"; exit 1; }
-          grep -q 'Math.min(1,w/360)' $W || { echo "b723: zoom not clamped to 1"; exit 1; }
+          grep -q 'content="width=360, initial-scale=1' $W || { echo "b723: 360 viewport meta missing"; exit 1; }
+          grep -q '<script id="yk-fit-zoom">window.__ykZ=1;</script>' $W || { echo "b723: zoom factor script missing"; exit 1; }
+          grep -q 'style.zoom' $W && { echo "b723: page still writes style.zoom"; exit 1; }
           grep -q 'yk-fit-css' $W || { echo "b723: text-size-adjust guard missing"; exit 1; }
           grep -q 'window.__ykZ' $W || { echo "b723: zoom factor not exposed"; exit 1; }
           grep -q 'height/(window.__ykZ||1))+"px"' $W || { echo "b723: header/nav height not divided"; exit 1; }
@@ -80,8 +87,8 @@ jobs:
       - name: Version
         run: |
           G=src/app/build.gradle
-          sed -i -E "s/versionCode +[0-9]+/versionCode 100724/" $G
-          sed -i -E "s/versionName +[\"'][^\"']*[\"']/versionName \"5.4.9-test\"/" $G
+          sed -i -E "s/versionCode +[0-9]+/versionCode 100725/" $G
+          sed -i -E "s/versionName +[\"'][^\"']*[\"']/versionName \"5.4.9b-test\"/" $G
           grep -n "applicationId\|versionCode\|versionName" $G | cut -c1-90
       - name: Build
         working-directory: src
