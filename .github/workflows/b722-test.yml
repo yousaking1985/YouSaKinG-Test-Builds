@@ -1,0 +1,84 @@
+name: b722 test APK
+# Test build on top of the published 5.4.7 chain: the official patch chain (b6xx -> b717)
+# then b722 (four core fixes), signed with the fixed test key and released as test-b722.
+on:
+  workflow_dispatch:
+jobs:
+  b722:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Unpack the source and the test baseline
+        run: bash official_a_unpack.sh
+      - name: Firebase config and the FCM guard
+        env:
+          GS: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          bash official_b_firebase.sh
+          bash official_c_fcm.sh
+      - name: Patch chain up to b717
+        run: |
+          bash official_p1.sh
+          bash official_p2.sh
+          bash official_p3.sh
+          W=src/app/src/main/assets/www/index.html
+          grep -q 'yk-lpbar' $W || { echo "chain did not reach b717"; exit 1; }
+          echo "chain done: $(md5sum < $W | cut -d' ' -f1) $(wc -c < $W) bytes"
+      - name: b722 four core fixes
+        run: |
+          python3 .github/workflows/b722.py src/app/src/main/assets/www
+          W=src/app/src/main/assets/www/index.html
+          grep -q 'id="yk-qcss"' $W || { echo "b722: css rule missing"; exit 1; }
+          grep -q 'ykDurSave' $W || { echo "b722: duration save missing"; exit 1; }
+          grep -q 'pdMark' $W || { echo "b722: piped dead-host memory missing"; exit 1; }
+          grep -q 'rq._dirty=1' $W || { echo "b722: queue skip-when-hidden missing"; exit 1; }
+          test "$(grep -c "style.setProperty('color','var(--warn)','important')" $W)" = "0" || { echo "b722: inline row styles still there"; exit 1; }
+          echo "b722 applied: $(md5sum < $W | cut -d' ' -f1) $(wc -c < $W) bytes"
+      - name: Test signing key (fixed test-only key, so Test builds install over each other)
+        env:
+          FKS: ${{ secrets.TEST_KS_B64 }}
+          FKP: ${{ secrets.TEST_KS_PASS }}
+        run: |
+          if [ -n "$FKS" ] && [ -n "$FKP" ]; then
+            echo "$FKS" | base64 -d > "$PWD/test.p12"
+            P="$FKP"
+            echo "signing with the fixed test key"
+          else
+            P=$(openssl rand -hex 16)
+            echo "::add-mask::$P"
+            keytool -genkeypair -keystore "$PWD/test.p12" -storetype PKCS12 -alias test -keyalg RSA -keysize 2048 -validity 3650 -storepass "$P" -keypass "$P" -dname "CN=YouSaKinG Test"
+            echo "no fixed key found: throwaway key"
+          fi
+          echo "TEST_KS=$PWD/test.p12" >> "$GITHUB_ENV"
+          echo "TEST_KS_PASS=$P" >> "$GITHUB_ENV"
+      - name: Version
+        run: |
+          G=src/app/build.gradle
+          sed -i -E "s/versionCode +[0-9]+/versionCode 118/" $G
+          sed -i -E "s/versionName +[\"'][^\"']*[\"']/versionName \"5.4.8-test\"/" $G
+          grep -n "applicationId\|versionCode\|versionName" $G | cut -c1-90
+      - name: Build
+        working-directory: src
+        run: gradle assembleRelease --no-daemon --stacktrace
+      - name: Release the APK
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p out
+          cp src/app/build/outputs/apk/release/*.apk out/YouSaKinG.apk
+          sha256sum out/YouSaKinG.apk
+          ls -l out/YouSaKinG.apk
+          gh release create "test-b722" out/YouSaKinG.apk --repo "${{ github.repository }}" \
+            --title "Test b722" --prerelease \
+            --notes "Test build on 5.4.7 (code 117) + b722: radio bridge guard, queue renders only when shown and without inline row styles, piped timeouts/dead-host memory/Invidious fallback, library durations." || \
+          gh release upload "test-b722" out/YouSaKinG.apk --clobber --repo "${{ github.repository }}"
+          gh release view "test-b722" --repo "${{ github.repository }}" --json assets --jq '.assets[] | .name + "  " + (.size|tostring)'
