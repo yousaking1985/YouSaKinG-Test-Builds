@@ -51,6 +51,9 @@ jobs:
           python3 .github/workflows/b723.py src/app/src/main/assets/www
           W=src/app/src/main/assets/www/index.html
           grep -q 'id="yk-fit-zoom"' $W || { echo "b723: zoom script missing"; exit 1; }
+          grep -q 'var w=d.clientWidth||360' $W || { echo "b723: zoom factor not from clientWidth"; exit 1; }
+          grep -q 'Math.min(1,w/360)' $W || { echo "b723: zoom not clamped to 1"; exit 1; }
+          grep -q 'yk-fit-css' $W || { echo "b723: text-size-adjust guard missing"; exit 1; }
           grep -q 'window.__ykZ' $W || { echo "b723: zoom factor not exposed"; exit 1; }
           grep -q 'height/(window.__ykZ||1))+"px"' $W || { echo "b723: header/nav height not divided"; exit 1; }
           grep -q 'var Z=window.__ykZ||1,V=function(x){return Math.round(x/Z)}' $W || { echo "b723: lf() not converted"; exit 1; }
@@ -77,7 +80,7 @@ jobs:
       - name: Version
         run: |
           G=src/app/build.gradle
-          sed -i -E "s/versionCode +[0-9]+/versionCode 100723/" $G
+          sed -i -E "s/versionCode +[0-9]+/versionCode 100724/" $G
           sed -i -E "s/versionName +[\"'][^\"']*[\"']/versionName \"5.4.9-test\"/" $G
           grep -n "applicationId\|versionCode\|versionName" $G | cut -c1-90
       - name: Build
