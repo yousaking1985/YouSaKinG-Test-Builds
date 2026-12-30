@@ -15,7 +15,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - run: bash theme4b.sh
+      - run: bash t4_build.sh
         env:
           GS: ${{ secrets.GOOGLE_SERVICES_JSON }}
           FKS: ${{ secrets.TEST_KS_B64 }}
